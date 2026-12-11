@@ -95,7 +95,7 @@ export function play(seed:number,skill:number,tool=0,branch=0,trace=false){
  for(const e of g.events)if(e.kind==='attack')attacks[e.info]=(attacks[e.info]||0)+1
  return {seed,died,frames:frames.slice(1).map(f=>Math.round(f/6)/10),hp:hp.slice(1),...g.stats,attacks}
 }
-if(process.argv[1].endsWith('pilot.ts')){
+if(typeof process!=='undefined'&&process.argv[1].endsWith('pilot.ts')){
  const runs=Number(process.argv[2]||6)
  const list=[]
  for(let skill=0;skill<3;skill++)for(let t=0;t<5;t++){
@@ -106,4 +106,26 @@ if(process.argv[1].endsWith('pilot.ts')){
  }
  console.table(list)
  console.log(play(82441,2,0),play(82441,1,1))
+}
+// Plan on the actual circle obstacles. The pilot supplies button and movement states only.
+export function navigate(g:Game,id:string){
+ const goal=g.actions.find(a=>a.id===id)!
+ if(!goal)throw Error('action '+id+' absent in '+g.stage)
+ if(g.action?.id===id)return {...idle(),use:true}
+ let origin=pos(g.p)
+ const a=aim(origin,goal)
+ if(dist(origin,goal)<70&&canStand(plus(origin,along(a,6)),g.blocks,6))return {...idle(),...along(a)}
+ const queue=[{...origin,first:vec()}],seen=new Set<string>()
+ for(let i=0;i<queue.length;i++){
+ const q=queue[i]
+ if(i>0&&dist(q,goal)<Math.min(goal.reach*.91,id==='well'||id==='works'?37:25))return {...idle(),...q.first}
+ for(const dx of [-1,0,1])for(const dy of [-1,0,1]){
+ if(!dx&&!dy)continue
+ const x=q.x+dx*6,y=q.y+dy*6,key=Math.round(x)+','+Math.round(y)
+ if(seen.has(key)||!canStand({x,y},g.blocks,6.4))continue
+ seen.add(key)
+ queue.push({x,y,first:i===0?vec(dx,dy):q.first})
+ }
+ }
+ return {...idle(),...along(aim(origin,goal))}
 }

@@ -308,7 +308,7 @@ export function animal(kind,f=0,move){
  if(kind==='baker'||kind==='roan')hedgehog(a,f,kind==='roan')
  if(kind==='fen')fen(a,f)
  if(kind==='barnaby')barnaby(a,f,move)
- if(kind==='shrike')return warden(f)
+ if(kind==='shrike')return warden(f,move)
  if(kind==='fisher'||kind==='crow')bird(a,f,kind)
  return a
 }
@@ -350,16 +350,79 @@ KLLLLKgGKKKKGgKLLLK
 ....KwwwckbkwwwK
 .....KcwwwkwwcK
 ......KKccccKK`
-function warden(f){
+// Hand-drawn pin feathers for the collector. The silhouette changes before the floor lights up.
+const pinion=`
+.KK
+.KWK
+.KWWK
+.KWWwK...K
+.KWWWwK.KwK
+.KWWWWcKwwK
+KKwWWWWwwwK...K
+KwwWWWWwwcK..KwK
+.KcwWWwwwcK.KcwK
+.KcwWWwwccKKcwwK
+..KcwwwwcKccwwcK
+.KccwwwccKcwwccK
+..KccwccccwwccK
+..KccwcccwwccKK
+...KscsccwcccsK
+....KssccccssK
+.....KssscsKK
+......KssKKsK
+......KLLLccK
+.....KllLLLsK
+.....KluuLlK
+......KllLLK
+.......KKKK`
+const pinQuill=`
+...K
+..KfK
+.KFHFk
+KFFHFfk
+.kfFfk
+..kgK
+..kgK
+..kgK
+..kgK
+..kgK
+..kGk
+...k`
+const crosswing=`
+.........KKKKKK
+.......KKWWwwccK
+.....KKWWWwwwccK
+...KKWWWWwwwccsK
+.KKcWWWWwwccssK
+KscWWwwwccsKLLK
+.KKsscCCsKllllLK
+...KKssKLLlllllK
+.....KKLLLlllLLK
+.......KKKLLLKK
+..........KKK`.replaceAll('C','c')
+function warden(f,move){
  const a=new Ink(64,64,p)
  let z=[0,2,-2,-4,0][f],w=f===3,q=f===4
  a.stamp(20,36+z,'..KKKKKKKKKKKKKKKKKK .KLLLLLLLLLLLLLLLLLLK KLLggoLLLLLLLLLLgoLLLK KLggggggggggggggggoLLK KbbooogggggggggggbbboK .KboogoggggggggobbbbK ..KLLogggggggggbLLLK ...KLLLboogggobLLLK ....KLLLbboobbLLLK .....KLLLLLbbLLLK ......KLLLKKLLLK .....KLkKK..KLkLK ....KLkK.....KLkLK ....KKK.......KKKK')
  for(let flip of [false,true]){
- a.stamp(flip?38:2,24+z+(q?10:f===1?6:0),mantle,p,flip)
+ if(w&&move==='pin')a.stamp(flip?37:10,9+z,pinion,p,flip)
+ else if(w&&move==='dive')a.stamp(flip?33:13,18+z,pinion,p,flip)
+ else if(w&&(move==='sweep'||move==='fan')&&flip)a.stamp(38,8+z,pinion,p,flip)
+ else if(w&&move==='stamp')a.stamp(flip?30:14,32+z,crosswing,p,flip)
+ else a.stamp(flip?38:2,24+z+(q?10:f===1?6:0)+(w&&move==='wheel'?(flip?5:-5):0),mantle,p,flip)
  a.stamp(flip?38:19,46+z,'..gK..gK .ggK.ggK KgKkKgKk KgK.KgK. kK..kK',p,flip)}
  a.stamp(21,20+z,face)
  a.stamp(22,11+z,'.........K K.......KgK.......K Kk.....KgGgK.....kK Kgg...KgGoogK...ggK .Kgg.KgGoobogK.ggK. .KgoggggbbbggggogK. ..KgoggGGgGGggogK ..KgGgogggggogGgK ..KooobbGGGbboooK ..KggggoGGGoggggK ...KKKKKKKKKKKKK')
- if(w)for(const x of [3,48])a.stamp(x,38+z,'.....F ....FHF ...FHHHF fFFHHHHHFFf ..fFHHHFf ....FHF .....F')
+ if(w&&move==='pin'){
+ for(let j=-2;j<=2;j++)a.stamp(28+10*j,42-Math.abs(j)*3,pinQuill)
+ }else if(w&&move==='dive'){
+ for(let flip of [false,true])a.stamp(flip?32:16,32+z,crosswing,p,flip)
+ a.stamp(29,38,'.KKKKK KfgGgfK .KfgfK .KfFfK ..KfK ...K')
+ }else if(w&&move==='stamp'){
+ a.stamp(23,41,'..KKKKKKKKKKKKKK .KggggggggggggggK .KooobbbbbbbboooK KFFFFFFFFFFFFFFFFK KffFFfFfFFFFFfFFfK .KKKKKKKKKKKKKKKK')
+ }else if(w&&(move==='sweep'||move==='fan')){
+ for(let i=0;i<3;i++)a.stamp(43+6*i,26+i*3,pinQuill)
+ }else if(w)for(const x of [3,48])a.stamp(x,38+z,'.....F ....FHF ...FHHHF fFFHHHHHFFf ..fFHHHFf ....FHF .....F')
  return a
 }
 
@@ -367,4 +430,34 @@ if(process.argv[1].endsWith('locals.mjs')){
  let out=new Ink(10*120,3*164);out.rect(0,0,out.w,out.h,'af915a')
  cast.forEach((k,i)=>[0,3,4].forEach((f,j)=>out.put(animal(k,f).crop(7,0,54,64),i*120,j*164,2)))
  out.save(scratch+'/people.png')
+}
+export function hermit(stage=0,small=0){
+ const a=new Ink(42,34,p)
+ const shell=small?`....kkk
+..kkGggk
+.kGooggok
+kgooggook
+kgoobobok
+.kbbobok
+..kkkkk`:`.......kkkkkk
+.....kkWWAAAgkk
+....kWAGgggohggk
+...kWAgoggggohooK
+..kWAgomkkkkhohhk
+.kWAgomkGGggkhohk
+.kwgoohkgbbokgoobk
+kWAhohhkgoobkobobk
+khhgoookkbbkhhobok
+khomgoogkkkhhhoobk
+.komooohhhhhbobok
+..kkobbboaabbokk
+....kkkkkkkkkk`
+ a.stamp(small?14:11,small?15:8,shell,small?{...p,G:p.T,g:p.u,o:p.U,b:p.l}:p)
+ const dip=stage===1?1:0
+ for(let i of [0,1]){
+ a.stamp((small?14:11)+i*(small?5:10),21+dip,'..DDDD .DorrD DorrD DbrmD Dm..D D',{...p},!!i)
+ if(!small)a.stamp(22+i*6,13+dip,'.kk. kWWk kKKk .ob. .bo. .bb. .bb.')}
+ a.stamp(17,19+dip,small?'..KKKK .korrbk korKrrk .khrbbk ..kkkk':'..kkkkkkkk .korrroorrk korhrorhrrok krhrrrrrhrbk kbrwwkkwwbbk .kbbbbbbonk ..kkkkkkkk')
+ if(!small)a.stamp(27,18+(stage===2?-2:0),'..k..kk .khkkork khrbbrok krrrrobk .krrbbk ..kbbk ...bk')
+ return a
 }

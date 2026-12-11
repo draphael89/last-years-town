@@ -16,10 +16,19 @@ export class World{
  scene(g:Game,t:number){
  const {v}=this,c=v.c,j=g.room.index
  const home=j===0,night=j>=3||g.room.place==='mill'
- const col=g.room.place==='orchard'?1:Number(g.room.wet)
+ const col=j===2?Number(g.room.place==='orchard'):Number(g.room.wet)
  const row=[0,1,3,2,4][j]
  c.drawImage(v.places,col*512,row*288,512,288,0,0,512,288)
  const quiet=this.prefs.motion===false
+ if(g.room.place==='mill'){
+ const n=quiet?0:Math.floor(t/5)%12
+ v.sprite('wheel'+n,106,-19)
+ v.sprite('wheel'+(11-n),376,-19)
+ }
+ if(g.room.place==='works'&&g.room.wet){
+ for(let i=0;i<6;i++)v.rect(248+i*2,60+(quiet?3:Math.floor((t*.4+i*5)%7)),1,2,'#a8ffdb')
+ v.light(255,64,26,'#45d4c644')
+ }
  if(g.room.wet)for(let wave of waves){
  let y=67+((wave.y+t*wave.v*(quiet?.12:.44))%208)
  if(y>92&&y<116||y>207&&y<233)continue
@@ -67,7 +76,7 @@ export class World{
  actors(g,v,t,()=>fx.draw(v))
  const selected=g.action
  for(let a of g.actions){
- if(a.id==='board'||a.id===selected?.id||a.id==='home')continue
+ if(a.id==='board'||a.id===selected?.id||a.id==='home'||a.id==='move')continue
  let dy=a.id==='well'?36:a.id==='shed'||a.id==='notice'?29:a.id==='tenant'?38:a.id==='neighbor'?33:25
  let x=a.x,y=a.y-dy+(quiet?0:Math.round(1.3*Math.sin(t/14+a.x)))
  if(a.id==='orchard'||a.id==='mill')y=a.y

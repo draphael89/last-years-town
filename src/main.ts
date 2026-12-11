@@ -1,5 +1,7 @@
 import Phaser from 'phaser'
 import './style.css'
+import './trim.css'
+import './letter.css'
 import {Game} from './game/game'
 import {STEP,WIDTH,HEIGHT} from './game/math'
 import {storage} from './game/history'
@@ -33,7 +35,7 @@ async function boot(){
  const pix=new Pixel(surface.context,atlas,places)
  const view=this.world=new World(pix,user.prefs)
  const hud=this.hud=new Hud(g,pix,user.prefs,user.settings,user.works)
- const title=this.title=new Title(pix,g,hud,user.prefs,user.settings,()=>{score.unlock();input.clear();g.fx('paper',g.p)})
+ const title=this.title=new Title(pix,g,hud,user.prefs,user.settings,()=>{if(navigator.userActivation?.hasBeenActive!==false)score.unlock();input.clear();g.fx('paper',g.p)})
  const input=this.inputMap=new Input(this.game.canvas,k=>title.open?title.key(k):hud.key(k),()=>score.unlock())
  this.game.canvas.addEventListener('pointerdown',()=>{if(title.open&&!title.notes)title.go()})
  document.getElementById('hud')!.hidden=true

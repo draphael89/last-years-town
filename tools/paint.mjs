@@ -1,8 +1,11 @@
+import {stationery} from './paper.mjs'
+import {trimming} from './gilding.mjs'
+import {wheel,trunks} from './works.mjs'
 import {Ink,mix,rgba,scratch} from './ink.mjs'
 import fs from 'node:fs'
 import {nell,clocks} from './nell.mjs'
 import {press,types} from './press.mjs'
-import {animal,cast} from './locals.mjs'
+import {animal,cast,hermit} from './locals.mjs'
 import {makeTown,makeOrchard,makeWorks,well,box,sluice} from './town.mjs'
 import {ink} from './tones.mjs'
 let atlas=new Ink(2048,2048),x=0,y=0,row=0,index={}
@@ -22,8 +25,10 @@ for(let coat=0;coat<4;coat++){
  }}
 }
 for(let i=0;i<types.length;i++)for(let j=0;j<5;j++)add('tool'+i+'-'+j,press(i,j))
+for(let f=0;f<3;f++){add('crab'+f,hermit(f));add('tiny'+f,hermit(f,1))}
 for(let k of cast)for(let f=0;f<=4;f++){
  add(k+f,animal(k,f))
+ if(k==='shrike'&&f===3)for(let atk of ['pin','sweep','wheel','dive','stamp','fan'])add(k+atk+f,animal(k,f,atk))
  if(k==='barnaby')for(let atk of ['stamp','fan'])add(k+atk+f,animal(k,f,atk))
 }
 for(let [name,fn] of Object.entries({box,well,sluice,dry:(a,x,y)=>sluice(a,x,y,false),wet:(a,x,y)=>sluice(a,x,y,true)})){
@@ -31,6 +36,8 @@ for(let [name,fn] of Object.entries({box,well,sluice,dry:(a,x,y)=>sluice(a,x,y,f
 }
 import {cover} from './frontispiece.mjs'
 import {title,lookout} from './letterhead.mjs'
+for(let i=0;i<12;i++)add('wheel'+i,wheel(i))
+trimming(add);stationery(add)
 add('cover',cover());add('title',title());for(let n=0;n<3;n++)add('lookout'+n,lookout(n))
 atlas.crop(0,0,atlas.w,y+row).save('src/assets/atlas.png')
 fs.writeFileSync('src/assets/index.json',JSON.stringify({index,clocks}))
@@ -38,7 +45,7 @@ console.log(Object.keys(index).length+' cells; '+(y+row)+' px high')
 const pages=new Ink(512*2,288*5)
 for(let j=0;j<2;j++){
  pages.put(makeTown(0,!!j),j*512,0);pages.put(makeTown(1,!!j),j*512,288)
- let older=makeTown(1,!!j)
+ let older=makeTown(1,!!j);trunks(older)
  pages.put(older,j*512,576,1,(c,x,y)=>mix(c,y<64?'405883':'26294d',.42))
  pages.put(makeWorks(true),0,864)
  pages.put(makeOrchard(),512,864)

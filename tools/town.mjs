@@ -1,3 +1,4 @@
+import {millRoom,fountain,trunks} from './works.mjs'
 import {Ink,mix,rgba,brighten,scratch} from './ink.mjs'
 import {spring,fall,deep,leaves,canopy,moss,tree,flower,tuft,stain,grass} from './garden.mjs'
 const k='2d2332',d='522d31',b='814133',h='b16a3a',l='da9652',hi='ffc97d',white='ffe9ad'
@@ -379,7 +380,9 @@ export function makeWorks(mill=false,wet=mill){
  arch(a,254,61,stone)
  for(let i=-2;i<=2;i++)a.rect(252+i*7,31,4,31,'158187')
  }
+ if(mill)millRoom(a);else fountain(a,wet)
  ditch(a,2,wet)
+ if(!mill)trunks(a)
  for(let x=7;x<510;x+=18){leaves(a,x,a.n(3,9),a.pick(deep),3,x)}
  for(let i=0;i<23;i++){
  const x=a.n(11,504)

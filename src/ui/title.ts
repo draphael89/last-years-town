@@ -8,6 +8,7 @@ const specks=Array.from({length:33},()=>({x:r()*512,y:r()*288,v:.4+r()}))
 export class Title{
  open=true
  notes=false
+ selection=0
  time=0
  el=document.getElementById('launch')!
  constructor(public v:Pixel,public g:Game,public hud:Hud,public prefs:Prefs,public save:()=>void,public start:()=>void){
@@ -17,7 +18,13 @@ export class Title{
  this.el.querySelector<HTMLButtonElement>('.main')!.onclick=()=>this.go()
  this.el.querySelector<HTMLButtonElement>('.notes')!.onclick=()=>this.showNotes()
  this.el.querySelector<HTMLButtonElement>('.speaker')!.onclick=()=>{this.prefs.music=this.prefs.sfx=!(this.prefs.music||this.prefs.sfx);this.save();this.sound()}
+ this.el.querySelectorAll<HTMLButtonElement>('nav button').forEach((el,i)=>{el.onpointerenter=()=>this.select(i);el.onfocus=()=>this.select(i)})
+ this.select(0)
  this.sound()
+ }
+ select(i:number){
+ this.selection=i
+ this.el.dataset.active=String(i)
  }
  sound(){
  let on=this.prefs.music||this.prefs.sfx
@@ -45,6 +52,8 @@ export class Title{
  if(this.notes){
  if(code==='Escape'){this.hideNotes();return true}
  return this.hud.key(code)}
+ if(code==='ArrowUp'||code==='ArrowDown'){this.select(1-this.selection);return true}
+ if(this.selection===1&&['Enter','Space','KeyE'].includes(code)){this.showNotes();return true}
  if(['Enter','Space','KeyE','KeyW','KeyA','KeyS','KeyD','KeyJ'].includes(code)){
  this.go();return !['KeyW','KeyA','KeyS','KeyD'].includes(code)}
  if(code==='KeyH'||code==='Tab'||code==='Escape')this.showNotes()
@@ -64,6 +73,8 @@ export class Title{
  let z=Math.floor((t+i*9)/11)%3-1
  v.line(x-3,y+z,x,y+1,'#573d4e');v.line(x,y+1,x+3,y+z,'#573d4e')
  }
+ v.sprite('post'+this.selection,7,119)
+ v.sprite('sound',478,256)
  v.oval(187,206,12,2,'#21182b88')
  v.sprite('lookout'+[0,1,2,1,0,2][cel([410,280,245,225,465,285],t*1000/60)],141,133)
  v.sprite('title',0,19)

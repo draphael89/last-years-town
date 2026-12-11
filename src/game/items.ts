@@ -9,7 +9,7 @@ export const benefits=[
  {name:'Waxed runners',text:'Dodge again sooner. The safe window stays the same.'},
  {name:'Spare strip',text:'Every tool holds two more shots.'},
  {name:'Hot tea',text:'Gain a heart container and mend two hearts.'},
- {name:'Carbon paper',text:'A stolen shot hits twice as hard.'},
+ {name:'Carbon paper',text:'Boost stolen shots to double power.'},
  {name:'Dry powder',text:'Reload a third faster.'},
  {name:'Postage paid',text:'The first shot after reloading skips off walls.'}
 ]

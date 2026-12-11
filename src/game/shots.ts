@@ -1,3 +1,5 @@
+import {wetAt} from '../world/geometry'
+import {footprint} from './carpentry'
 import type {Game} from './game'
 import {along,vec,pos,aim,dist,plus,TAU} from './math'
 import type {Point} from './math'
@@ -18,6 +20,7 @@ export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
  e.hp=0;g.fx('defeat',e,a,e.kind,e.r>13?2:1)
  g.freeze=Math.max(g.freeze,e.r>13?3:2)
  g.stats.settled++
+ if(g.shell===3&&g.p.dash&&++g.heals%2===0){g.p.hp=Math.min(g.p.max,g.p.hp+1);g.fx('heart',g.p)}
  if(e.kind!=='hare')g.cash+=e.r>13?6:2
  }
 }
@@ -33,7 +36,19 @@ function delayed(g:Game,d:Delay){
  g.fx('puff',d,0,'dough')
  if(dist(d,g.p)<13)hurt(g,aim(d,g.p),'The baker’s mixing bowl')
  for(let i=0;i<4;i++)bolt(g,d,i*TAU/4,1.18,d.owner,'dough')
- }else blast(g,d,d.power,39)
+ }else if(d.kind==='cider')blast(g,d,d.power,39)
+ else if(d.kind==='barbs'){
+ const barb=bolt(g,d,Math.PI/2,1.8*d.power,d.owner,'ink');barb.r=3
+ }else{
+ const spread=d.kind==='sickle',twist=d.kind==='wind'
+ const n=spread?10:twist?18:26
+ for(let i=0;i<n;i++){
+ const dir=d.angle+(i-(n-1)*.5)*(spread?.2:TAU/n)
+ const q=bolt(g,d,dir,(spread?1.54:1.3)*d.power,d.owner,spread||twist?'feather':'ink')
+ q.curve=spread?(d.owner==='shrike'?.007:0):twist?(d.total===20?-.009:.009):0
+ }
+ g.fx('tap',d,d.angle,'stamp')
+ }
 }
 function end(g:Game,s:Shot,hits=-1){
  s.life=0
@@ -67,9 +82,22 @@ export function shots(g:Game){
  g.fx('crack',s,a,'bounce')
  }else{if(player){g.fx('crack',s,a,'wall');g.mark(s)}end(g,s)}
  break}
+ if(!player&&s.mat==='ink'&&g.room.wet&&wetAt(s)){
+ s.life=0;g.fx('splash',s,a);g.record('washed',s.id);break
+ }
+ if(!player&&g.screen&&footprint(s,g.screen)){
+ g.fx('crack',s,a,'wood');s.life=0
+ if(--g.screen.pips<=0){g.fx('burst',g.screen,0,'box',12);g.screen=null}
+ break
+ }
  if(!player&&dist(s,p)<s.r+4.2){
  if(p.dash>=SAFE){
- if(!p.tagged&&!p.stamp&&s.mat){p.tagged=true;p.stamp=s.mat;g.fx('steal',p,a,s.mat);g.stats.stolen++}
+ if(!p.tagged&&s.mat){
+ p.tagged=true
+ if(!g.pinned)g.pinUsed=false
+ if(g.shell===1&&g.screen){g.screen.pips=6;g.screen.ticks=225}
+ if(!p.stamp){p.stamp=s.mat;g.fx('steal',p,a,s.mat);g.stats.stolen++}
+ }
  s.life=0
  }else if(!p.inv){hurt(g,a,cause[s.owner as keyof typeof cause]);s.life=0}
  }

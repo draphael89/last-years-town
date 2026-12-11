@@ -1,3 +1,4 @@
+import {stall} from '../game/market'
 import {Pixel,cel,clocks} from './pixel'
 import type {Game} from '../game/game'
 import type {Enemy,Hero} from '../game/types'
@@ -38,7 +39,9 @@ function telegraph(v:Pixel,e:Enemy,t:number){
  if(!e.wind)return
  let k=e.attack!,u=e.wind/e.duration
  const hot=u<.32,c=hot?'#ff3656':'#ffe67e'
- if(k==='cart'||k==='dive'){
+ if(k==='copy'&&e.load===2){
+ for(const dx of [-37,37])target(v,vec(Math.min(474,Math.max(38,e.target.x+dx)),e.target.y),13,u)
+ }else if(k==='cart'||k==='dive'){
  const b=along(e.heading,k==='cart'?178:172)
  const perp=along(e.heading+Math.PI/2,k==='cart'?15:8)
  v.alpha(.15,()=>{for(let i=-1;i<=1;i+=.12)v.line(e.x+perp.x*i,e.y+perp.y*i,e.x+b.x+perp.x*i,e.y+b.y+perp.y*i,danger,2)})
@@ -48,19 +51,19 @@ function telegraph(v:Pixel,e:Enemy,t:number){
  v.line(p.x,p.y,p.x+b.x,p.y+b.y,c,1,5,4)}
  }else if(k==='lob'){
  target(v,e.target,11,u)
- }else if(k==='stamp'||k==='wheel'){
+ }else if(k==='stamp'||k==='wheel'||k==='copy'&&e.load===4){
  v.ring(e.x,e.y,21+Math.round(16*u),'#ff335b99')
  for(let i=0;i<14;i++){let b=along(e.heading+TAU*i/14,22);v.diamond(e.x+b.x,e.y+b.y,2,dark);v.diamond(e.x+b.x,e.y+b.y,1,c)}
  }else{
- const n=k==='sweep'?9:k==='fan'?7:3
+ const n=k==='sweep'?13:k==='fan'&&e.kind!=='fisher'?11:k==='fan'||k==='pin'?5:k==='copy'&&e.load===3?9:k==='call'?4:3
  for(let j=0;j<n;j++){
- const z=e.heading+(j-(n-1)*.5)*.258
+ const z=e.heading+(j-(n-1)*.5)*(n>=9?.2:k==='copy'&&e.load===0?.105:.258)
  const p=plus(e,along(z,16)),q=plus(e,along(z,26+(1-u)*8))
  v.line(p.x,p.y,q.x,q.y,'#35122dce',2,3,3);v.line(p.x,p.y,q.x,q.y,c,1,3,3)
  }
  }
  if(k==='pin'){
- for(let i of [-54,0,54]){
+ for(let i of [-108,-54,0,54,108]){
  let x=e.target.x+i
  if(x<30||x>481)continue
  v.rect(x-4,64,9,194,'#ff275d42')
@@ -81,11 +84,16 @@ function enemy(v:Pixel,e:Enemy,t:number){
  return}
  const f=e.wind?3:e.charge||e.stun>5?4:[0,1,0,2][Math.floor(e.walk/4)%4]
  let k=e.kind as string
+ if(k==='shrike'&&e.wind)k+=e.attack
  if(k==='barnaby'&&e.wind&&(e.attack==='stamp'||e.attack==='fan'))k+=e.attack
  if(k==='hare')hare(v,e,t,e.wind?e.heading:e.dir===1?0:Math.PI,e.coat,e.load)
  else v.sprite(k+f,e.x-32,e.y-(e.r>=14?44:e.kind==='fisher'||e.kind==='crow'?45:50),e.dir<0,e.flash>=3&&!e.wind)
+ if(e.kind==='hare'){
+ v.oval(e.x,e.y+9,10,2,'#42142da6')
+ v.line(e.x-6,e.y+9,e.x+6,e.y+9,'#ff467e',1)
+ }
  if(e.wind){
- const x=e.x,y=e.y-(e.r>=14?34:24)
+ const x=e.x+(e.kind==='baker'?17:e.kind==='barnaby'?24:e.kind==='shrike'?30:0),y=e.y-(e.r>=14?36:e.kind==='baker'?23:28)
  const u=1-e.wind/e.duration
  v.diamond(x,y,6,dark);v.diamond(x,y,5,u>.72?pale:danger)
  v.rect(x-1,y-3,2,4,dark);v.rect(x-1,y+2,2,1,dark)
@@ -118,7 +126,12 @@ function bullets(g:Game,v:Pixel){
  const x=d.x*u+d.origin.x*r,y=d.y*u+d.origin.y*r-37*4*r*u
  v.oval(x,y,6,5,dark);v.oval(x,y,5,4,'#ff5584');v.oval(x,y-1,4,3,'#ffda8d');v.rect(x-2,y-3,3,2,pale)
  }else if(d.kind==='cider'){v.diamond(d.x,d.y,5,dark);v.oval(d.x,d.y,4,3,gold);v.ring(d.x,d.y,8,mint,1,u)}
- else{
+ else if(d.kind==='barbs'){
+ if(d.left>8)continue
+ v.diamond(d.x,65,4,dark);v.diamond(d.x,65,3,danger);v.rect(d.x,65,1,6,pale)
+ }else if(d.kind==='seal'||d.kind==='wind'||d.kind==='sickle'){
+ v.ring(d.x,d.y,12+7*r,'#5a1633',2);v.ring(d.x,d.y,12+7*r,'#ff627a',1,u)
+ }else{
  const c=d.owner==='nell'?mint:danger
  v.ring(d.x,d.y,7,dark);v.ring(d.x,d.y,6,c,1,u)
  const t=along(d.angle,10)
@@ -151,15 +164,48 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  add(f,8,()=>local(v,f,id,t+dx+15,dx>0))}
  }
  }
+ if(g.screen){
+ const s=g.screen,u=s.n,rot=vec(-u.y,u.x)
+ const c1=plus(s,vec(rot.x*23,rot.y*23)),c2=plus(s,vec(-rot.x*23,-rot.y*23))
+ v.alpha(s.ticks<42&&s.ticks%8<4?.53:1,()=>{
+ v.line(c1.x-3,c1.y-3,c2.x-3,c2.y-3,'#2b1727',7)
+ v.line(c1.x-2,c1.y-2,c2.x-2,c2.y-2,'#9d4c29',5)
+ v.line(c1.x-2,c1.y-2,c2.x-2,c2.y-2,'#e48e3b',3)
+ v.line(c1.x-2,c1.y-2,c2.x-2,c2.y-2,'#ffcf68',1)
+ for(let i=0;i<s.pips;i++){const b=(i-(s.pips-1)/2)*5;v.diamond(s.x+b*rot.x,s.y+b*rot.y,2,dark);v.diamond(s.x+b*rot.x,s.y+b*rot.y,1,mint)}
+ })
+ }
+ if(g.room.old&&g.stage==='fight'&&g.time<205){
+ let owner=g.room.old
+ v.alpha(g.time<165?.95:(205-g.time)/40,()=>hare(v,{x:owner.boarded?124:104,y:67},t,.41,owner.coat,owner.tool))
+ }
+ if(g.stage==='clear'&&g.room.index<4){
+ const n=[0,1,0,2][Math.floor(t/13)%4]
+ for(let j of [-2,-1,0]){
+ let p=vec(stall.x+j*16,stall.y+3+j*2)
+ add(p,7,()=>v.sprite((j?'tiny':'crab')+n,p.x-22,p.y-19))
+ }
+ }
+ if(g.stage==='home'){
+ // Counterweight cable links the brass pin to the shop shutter below.
+ v.line(269,44,305,44,'#553039',2)
+ v.line(269,44,305,44,'#f4b951')
+ v.line(305,44,305,72,'#704235',2)
+ v.oval(305,44,4,4,dark);v.oval(305,44,3,3,gold);v.rect(304,43,2,2,dark)
+ v.rect(301,g.year.boarded?48:62,9,8,dark);v.rect(303,g.year.boarded?48:62,5,7,'#bc682d')
+ }
  if(g.year.boarded&&g.stage==='home'||g.room.index===1&&g.pinned>0){
  board(v,256,50)
  if(g.stage!=='home'){
  v.rect(239,67,34,4,dark);v.rect(240,68,32*g.pinned/240,2,gold)}
  }
- if(g.room.old?.boarded&&g.room.index!==0)board(v,103,56)
+ if(g.stage==='home'?g.year.boarded:g.room.old?.boarded&&g.stage!=='duel'&&g.stage!=='clear'){
+ board(v,103,55);v.rect(100,50,6,7,'#ffebb3');v.rect(101,53,4,1,'#cc7537')
+ }
  if(g.stage==='tenant'&&g.room.old){
  let old=g.room.old
- add(oldSpot,9,()=>hare(v,oldSpot,t,aim(oldSpot,p),old.coat,old.tool))}
+ const waiting=old.boarded?vec(125,82):oldSpot
+ add(waiting,9,()=>hare(v,waiting,t,aim(waiting,p),old.coat,old.tool))}
  if(g.stage==='clear'&&(!g.cache||g.room.index===4)){
  add(chest,9,()=>{v.sprite('box',chest.x-32,chest.y-43)
  v.rect(chest.x-1,chest.y-13,3,17,gold);v.rect(chest.x-8,chest.y-6,17,2,gold)
@@ -177,5 +223,11 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  v.alpha(.77,()=>hare(v,p,t,p.angle,p.coat,p.item,p))
  }
  drawFx()
+ if(g.stage==='duel'){
+ // The current Nell has a bright chevron at her feet even if both coats match.
+ const x=p.x,y=p.y+10
+ v.line(x-4,y,x,y+2,dark,2);v.line(x,y+2,x+4,y,dark,2)
+ v.line(x-4,y,x,y+2,mint);v.line(x,y+2,x+4,y,mint)
+ }
  bullets(g,v)
 }

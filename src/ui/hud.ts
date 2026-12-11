@@ -1,3 +1,6 @@
+import {drawLetter} from './letter'
+import {Trim} from './trim'
+import {shells} from '../game/market'
 import type {Game} from '../game/game'
 import {tools,stampName,benefits} from '../game/items'
 import {magazine} from '../game/player'
@@ -20,13 +23,14 @@ const key=(s:string)=>'<kbd>'+s+'</kbd>'
 export class Hud{
  paused=false
  selected=0
- lastTool=-1
+ trim:Trim
  lastDialog:Dialog|null|undefined=undefined
  lastStage=''
  changed=()=>{}
  unstick=()=>{}
  get blocked(){return this.paused||!!this.g.dialog||this.g.done}
  constructor(public g:Game,public pix:Pixel,public prefs:Prefs,public save:()=>void,public writable:()=>boolean){
+ this.trim=new Trim(pix,prefs)
  $('pause').onclick=()=>this.pause()
  $('prompt').onclick=()=>{if(!this.blocked)this.g.action?.act()}
  }
@@ -56,7 +60,7 @@ export class Hud{
  this.unstick()
  if(this.paused){
  if(i===0)this.pause()
- else if(i===1){this.paused=false;this.g.finish(false);this.menu()}
+ else if(i===1){this.paused=false;this.g.lastHit='';this.g.finish(false);this.menu()}
  }else if(this.g.done){
  if(i>1)return
  this.g.home()
@@ -77,14 +81,14 @@ export class Hud{
  title='On break'
  body= g.room.index===0?'Board up last year’s houses. Take the well down. One tap per address, even when the Tree grows two of you.': tools[p.item].name+' · '+tools[p.item].effect+' Dodge through a shot to steal its property.'
  extra='<div class="help">'+['WASD|Move','Mouse|Aim and fire','Space|Dodge','E|Use or speak','F|Board or pry','Q|Swap tools','R|Reload','J|Auto-aim and fire'].map(s=>{let [k,v]=s.split('|');return '<span>'+key(k)+' '+v+'</span>'}).join('')+'</div>'
- extra+='<div class="tiny">'+(p.perks.length?p.perks.map(i=>benefits[i].name).join(' • '):this.writable()?'Local saves • '+g.book.wins+' charters signed':'Local saves unavailable')+'</div>'
+ extra+='<div class="tiny">'+(p.perks.length?p.perks.map(i=>benefits[i].name).join(' • '):g.shell>=0?shells[g.shell].name+' · '+shells[g.shell].detail:this.writable()?'Local saves • '+g.book.wins+' charters signed':'Local saves unavailable')+'</div>'
  opts=[['Resume','']]
  if(g.room.index!==0)opts.push(['End this year','Return to a new spring. This counts as a loss.'])
  }else if(g.done){
  const won=g.stage==='won'
  by='Spring '+g.year.number+'  /  '+g.room.name
  title=won?'Signed in duplicate':'Another spring'
- body=(won?g.ending:g.lastHit+' took your last heart.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
+ body=(won?g.ending:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
  extra='<div class="tiny">'+g.stats.settled+' claims settled • '+g.stats.stolen+' shots stolen • '+Math.floor(g.elapsed/3600)+'m '+Math.floor(g.elapsed%3600/60)+'s</div>'
  opts=[['Back to Plum Street','See who came home.'],['Quick descent','R  ·  Straight to last year’s town.']]
  }else if(g.dialog){
@@ -95,8 +99,8 @@ export class Hud{
  panel.innerHTML='<div class="tiny">'+by+'</div><h1>'+title+'</h1><p>'+body+'</p>'+extra
  for(let [i,[s,t]]of opts.entries()){
  const btn=document.createElement('button');btn.className='button pick'
- btn.innerHTML='<b>0'+(i+1)+'</b><span>'+s+(t?'<small>'+t+'</small>':'')+'</span><em>›</em>'
- btn.onclick=()=>this.activate(i);btn.onpointerenter=()=>{this.selected=i;this.highlight()}
+ btn.innerHTML='<b>'+(i+1)+'</b><span>'+s+(t?'<small>'+t+'</small>':'')+'</span>'
+ btn.onclick=()=>this.activate(i);btn.onpointermove=()=>{if(this.selected!==i){this.selected=i;this.highlight()}}
  panel.append(btn)
  }
  if(this.paused){
@@ -107,6 +111,7 @@ export class Hud{
  btn.onclick=()=>{this.prefs[id]=!this.prefs[id];this.save();sync();btn.blur()};sync();controls.append(btn)}
  panel.append(controls)
  }
+ drawLetter(panel,this.pix,this.g,this.paused,this.prefs)
  box.replaceChildren(panel);this.highlight();this.changed()
  }
  draw(){
@@ -115,20 +120,16 @@ export class Hud{
  if(this.blocked)return
  const place=g.room.index?['','Last Year',g.room.place==='mill'?'Millrace':'Cider Walk','Two Years Ago','First Tap'][g.room.index]:'Plum Street'
  html('place','<small>'+(g.room.index?'0'+g.room.index:'Spring '+g.book.year)+'</small>'+place)
- html('hearts',Array.from({length:p.max},(_,i)=>'<i class="heart'+(i<p.hp?'':' empty')+'"></i>').join(''))
- html('charge','<i style="width:'+Math.round(100*(1-p.dashCD/(p.perks.includes(0)?31:39)))+'%"></i>')
+ this.trim.draw(g)
+ $('vitals').setAttribute('aria-label',p.hp+' of '+p.max+' hearts')
  set('pay',String(g.cash))
- if(this.lastTool!==p.item){
- this.lastTool=p.item;const thumb=$('thumb')as HTMLCanvasElement,c=thumb.getContext('2d')!
- const idx=data.index as Record<string,number[]>,[sx,sy]=idx['tool'+p.item+'-2']
- c.clearRect(0,0,28,24);c.drawImage(this.pix.atlas,sx+22,sy+18,26,24,0,0,26,24)
- }
  set('gun',tools[p.item].short)
- html('ammo',Array.from({length:magazine(p)},(_,i)=>'<i class="'+(i<p.load[p.item]?'':'used')+'"></i>').join(''))
+ $('slot').setAttribute('aria-label',tools[p.item].short+' '+p.load[p.item]+' of '+magazine(p))
  set('stamp',p.stamp?stampName[p.stamp]:'')
- html('board',g.room.index<=1&&(g.wave<2)?key('F')+(g.pinned>0||g.stage==='home'&&g.year.boarded?' Pry door':g.pinUsed?' Pin spent':' Board door'):'')
+ const flank=g.room.index<=1&&g.wave<2&&!g.pried
+ html('board',g.stage==='clear'||g.stage==='tenant'?'':key('F')+(g.pinned>0||g.stage==='home'&&g.year.boarded?' Pry door':g.screen?' Pull pin':g.pinUsed?' Steal a shot':flank?' Board door':' Brace plank'))
  const boss=g.enemies.find(e=>e.kind==='hare'||e.r>13)
- html('boss',boss?(boss.kind==='hare'?'Last Year’s Nell':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector')+'<div><i style="width:'+Math.ceil(100*boss.hp/boss.max)+'%"></i></div>':'')
+ html('boss',boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
  let a=g.action
  html('prompt',a?key('E')+' '+a.label:'')
  if(a){
@@ -142,7 +143,7 @@ export class Hud{
  let tip=quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('Q')+' Swap':g.time<560?'Find the matching receipt downstairs.':''):
  g.room.index===1&&g.time<258&&g.book.year<=2?key('Space')+' Cross a shot to steal it':
  g.stage==='clear'&&g.room.index===1?'←  Orchard            Millrace  →':
- g.stage==='tenant'?'Meet the other Nell at the north door':''
+ g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?'Spend stamps at the shell queue':''
  html('tip',g.toastT?'':tip)
  }
 }

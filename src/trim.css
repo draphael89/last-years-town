@@ -1,0 +1,44 @@
+/* Text floats on the scene. All silhouettes, badges, tools and counters use the world pixel grid. */
+button{appearance:none;display:inline-block;font:inherit;color:inherit;line-height:1;cursor:pointer;border:0;background:none;outline:none;text-shadow:inherit;pointer-events:auto;touch-action:manipulation}
+button:focus-visible{outline:.22cqw solid var(--gold);outline-offset:.28cqw}
+#hud,#launch{--stroke:.31cqw;--offset:.13cqw;--outline:#1e1629;text-shadow:0 .21cqw var(--outline);-webkit-text-stroke:var(--stroke) var(--outline);paint-order:stroke fill}
+#hud:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 28% 20% at 8% 5%,#181126c2,transparent),radial-gradient(ellipse 19% 17% at 94% 6%,#181126b0,transparent),linear-gradient(0deg,#150f2599,transparent 12%)}
+#trim{inset:0;width:100%;height:100%;image-rendering:pixelated}
+#vitals{top:7.08cqw;left:13cqw;font-size:2.32cqw}
+#right{top:1.33cqw;right:.95cqw;display:flex;align-items:center;gap:1.05cqw}
+#place{font-size:2.58cqw;text-align:right;letter-spacing:.012em;line-height:.93}
+#place small,.tiny{font:400 1.04cqw var(--small);letter-spacing:-.03em;color:var(--gold);vertical-align:.19cqw}
+#place small{display:block;letter-spacing:.01em;color:#ffdc78;line-height:.98;margin-bottom:.21cqw}
+#pause{width:5.2cqw;height:5.16cqw;padding:0}
+#pause:hover{background:radial-gradient(#ffce4899,#ffffff00 70%)}
+#slot{bottom:3.14cqw;left:9.77cqw;letter-spacing:.012em;font-size:2.25cqw;line-height:1}
+#stamp{bottom:5.54cqw;left:9.77cqw;color:var(--mint);font-size:1.9cqw}
+#board{right:5.1cqw;bottom:1.55cqw;font-size:2cqw;color:#ffe9ac}
+#boss{top:1.12cqw;left:50%;transform:translateX(-50%);text-align:center;font-size:2.43cqw;letter-spacing:.017em;color:var(--paper)}
+#prompt,#toast,#tip,#banner{left:50%;transform:translateX(-50%);white-space:nowrap}
+#prompt{font-size:2.36cqw;pointer-events:auto;cursor:pointer;letter-spacing:.02em;padding:0 .25cqw;--outline:#382037;-webkit-text-stroke:.37cqw var(--outline);line-height:.96;color:#fffae3}
+#prompt:after{content:'';display:block;position:absolute;bottom:-1.52cqw;left:calc(50% - .58cqw);height:1cqw;width:1.2cqw;background:#ffdf71;clip-path:polygon(0 0,100% 0,100% 35%,75% 35%,75% 68%,56% 68%,56% 100%,42% 100%,42% 68%,25% 68%,25% 35%,0 35%)}
+kbd{font:inherit;line-height:1.1;min-width:1.24em;text-align:center;padding:.02em .25em .065em;display:inline-block;color:#311d2e;font-size:.86em;-webkit-text-stroke:0;background:linear-gradient(#fffbe2 12%,#ffe3a5 12% 87%,#cc7939 87%);box-shadow:0 0 0 .155cqw #27182d,0 .22cqw #27182d;text-shadow:none;margin-right:.16em;border-radius:.24cqw}
+#toast,#tip{bottom:1.55cqw;font-size:2.08cqw;padding:.36cqw .84cqw;color:#fff2ce;letter-spacing:.014em}
+#tip kbd:not(:first-child){margin-left:.67cqw}
+#banner{top:9%;font-size:3.5cqw;color:#fff1c9;-webkit-text-stroke:.43cqw #22182c}
+#hud:has(#toast:not([hidden])) #board{display:none}
+#launch{display:block;position:absolute;pointer-events:none}
+#launch nav{position:absolute;left:0;top:0}
+#launch button{position:absolute;letter-spacing:.025em;line-height:1;width:19cqw;padding:.06cqw 0 .2cqw;color:#ffedc6;--outline:#49232a;-webkit-text-stroke:.2cqw var(--outline);text-shadow:0 .18cqw var(--outline);white-space:nowrap}
+#launch button.main{left:6.27cqw;top:25.88cqw;height:5.65cqw;font-size:3.8cqw}
+#launch button.main b{font-weight:400;font-size:.87em;margin:0 .2em}
+#launch button.notes{left:4.86cqw;top:32.59cqw;height:4.85cqw;font-size:2.96cqw}
+#launch[data-active="0"] .main,#launch[data-active="1"] .notes{color:#482330;text-shadow:0 .13cqw #fff5ad;-webkit-text-stroke:0}
+#launch button:focus-visible{outline:none}
+#launch .stamp{position:absolute;bottom:2.15cqw;left:2.4cqw;color:#fff2cf;font:1.1cqw var(--small);letter-spacing:.03em;-webkit-text-stroke:.22cqw #1b1527}
+#launch aside{position:absolute;right:1.4cqw;bottom:.94cqw;width:5.3cqw;height:5.44cqw}
+#launch aside button{height:100%;width:100%;display:grid;place-items:center}
+#launch svg{height:2.65cqw;width:2.65cqw}
+#stage:has(#launch:not([hidden])) canvas{cursor:pointer}
+#curtain .tiny{margin-right:.45cqw}
+@media (pointer:coarse){
+#slot{left:9.78cqw;top:9.35cqw;bottom:auto;line-height:1;transform:none}
+#stamp{left:9.78cqw;top:13.3cqw;bottom:auto}
+}
+

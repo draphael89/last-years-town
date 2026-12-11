@@ -44,10 +44,19 @@ function release(g:Game,e:Enemy){
  s.curve=curve
  }}
  const ring=(n:number,speed:number,mat:Material,dir=theta,curve=0)=>fan(n,TAU/n,speed,mat,dir,curve)
+ // Follow-through comes from the original mark on the ground. It never retargets.
+ const after=(kind:'barbs'|'seal'|'wind'|'sickle',left:number,direction:number,point:Point=e)=>{
+ g.delays.push({...pos(point),origin:pos(e),angle:direction,owner:e.kind,total:left,left,kind,power:fast})
+ }
  switch(at){
  case 'band':fan(3,.245,1.52,'band');break
  case 'call':fan(4,.38,1.27,'feather',theta,.007);break
- case 'fan':fan(e.kind==='fisher'?5:7,.278,1.4,'feather');break
+ case 'fan':{
+ if(e.kind==='fisher'){fan(5,.29,1.4,'feather');break}
+ fan(11,.2,1.65,'feather')
+ after('sickle',23,theta)
+ if(e.kind==='shrike'||e.hp<e.max*.5)after('sickle',45,theta+.106)
+ break}
  case 'lob':g.delays.push({...e.target,kind:'lob',origin:pos(e),angle:theta,left:48,total:48,owner:e.kind,power:1});break
  case 'dive':case 'cart':{
  e.charge=at==='cart'?37:28
@@ -57,8 +66,9 @@ function release(g:Game,e:Enemy){
  g.blocks.push(barrier(site,'cart',11,28))
  }
  break}
- case 'stamp':ring(e.kind==='hare'?12:22,1.28,'ink')
- if(e.kind==='barnaby'&&e.hp<e.max*.55||e.kind==='shrike')ring(20,.88,'ink',theta+.144,.006)
+ case 'stamp':ring(e.kind==='hare'?14:26,1.38,'ink')
+ if(e.kind!=='hare')after('seal',23,theta+Math.PI/26)
+ if(e.kind==='barnaby'&&e.hp<e.max*.55||e.kind==='shrike')after('seal',49,theta)
  g.fx('stomp',e);break
  case 'copy':
  switch(e.load){
@@ -69,13 +79,13 @@ function release(g:Game,e:Enemy){
  case 4:ring(17,1.18,'ink',theta,.009);break
  }break
  case 'pin':{
- for(const x of [e.target.x-54,e.target.x,e.target.x+54])if(x>30&&x<481){
- for(let j=0;j<5;j++){
- const q=bolt(g,vec(x,66+j*15),Math.PI/2,1.78,e.kind,'ink');q.r=3
- }}
- fan(3,.38,1.48,'feather');break}
- case 'wheel':ring(20,1.21,'feather',theta,.012);ring(14,.89,'ink',theta+.2,-.01);break
- case 'sweep':fan(11,.203,1.64,'feather',theta,-.008);fan(9,.248,1.14,'feather',theta,.009);break
+ for(let j=-2;j<=2;j++){
+ const x=e.target.x+j*54
+ if(x>30&&x<481)for(let n=0;n<6;n++)after('barbs',2+8*n,Math.PI/2,vec(x,65))
+ }
+ fan(5,.31,1.53,'feather');break}
+ case 'wheel':ring(23,1.36,'feather',theta,.009);after('wind',20,theta+.11);after('wind',42,theta+.26);break
+ case 'sweep':fan(13,.179,1.64,'feather',theta,-.008);after('sickle',22,theta+.084);after('sickle',41,theta-.17);break
  }
  e.cycle++;e.cd=species[e.kind].cd+(e.id%6)-(e.hp<e.max*.4&&e.r>12?11:0)
  if(!e.charge){e.stun=9;e.attack=null}
@@ -86,6 +96,12 @@ function travel(g:Game,e:Enemy){
  const d=dist(g.p,e),a=aim(e,g.p),toward=clamp((d-spec.reach)/48,-1,1)
  const orbit=(Math.floor(e.age/126)+e.id)%2?1:-1
  let b=a+orbit*Math.acos(toward)*.86
+ if(e.r>=14){
+ const upcoming=spec.pattern[e.cycle%spec.pattern.length]
+ if(upcoming==='stamp'||upcoming==='wheel'){
+ const center=vec(g.room.index===1?(e.x<256?183:327):256,164)
+ b=aim(e,center);factor*=1.8
+ }}
  if(d<46)b=a+Math.PI
  if(e.x<=48||e.x>=464||e.y<90||e.y>237)b=aim(e,vec(256,156))
  const delta=along(b,spec.speed*factor)
@@ -111,7 +127,7 @@ export function think(g:Game){
  const velocity=cart?4.75:6
  move(e,along(e.heading,velocity),g.blocks,e.r)
  if(dist(g.p,e)<e.r+4)hurt(g,e.heading,cart?'Barnaby’s hand truck':'A diving beak')
- if(!cart&&e.charge%7===0)for(let sign of [-1,1])bolt(g,e,e.heading+sign*Math.PI*.5,1.17,e.kind,'feather')
+ if((!cart||e.hp<e.max*.55)&&e.charge%7===0)for(let sign of [-1,1])bolt(g,e,e.heading+sign*Math.PI*.5,1.17,e.kind,'feather')
  if(dist(e,p)<1.2||!e.charge){
  e.charge=0;e.stun=18;e.attack=null;g.fx('stomp',e,e.heading,'land',.6)}
  continue

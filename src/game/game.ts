@@ -1,3 +1,4 @@
+import type {Screen} from './carpentry'
 import type {Action,Dialog,Enemy,Fx,FxName,Pad,Room,Stage,Shot,Delay,Floor,Place} from './types'
 import {hero} from './types'
 import {dist,nearest,pos,vec,type Point} from './math'
@@ -32,7 +33,14 @@ export class Game{
  entered=0
  track=false
  events:{frame:number,at:number,kind:string,id:number,info:string}[]=[]
+ screen:Screen|null=null
+ stock:number[]=[]
+ shell=-1
+ tea=false
+ heals=0
+ witness=false
  cash=0
+ get capacity(){return magazine(this.p)}
  transition=0
  wave=0
  waveAt=0
@@ -54,7 +62,7 @@ export class Game{
  get isHard(){return this.book.ward==='upstairs'&&this.book.wins>0}
  get done(){return this.stage==='lost'||this.stage==='won'}
  get actions(){return interactions(this)}
- get action(){return nearest(this.p,this.actions.filter(a=>dist(a,this.p)<=a.reach))}
+ get action(){const actions=this.actions.filter(a=>dist(a,this.p)<=a.reach);return nearest(this.p,actions.filter(a=>a.id!=='move'))||nearest(this.p,actions)}
  constructor(book=fresh(),save=(b:Book)=>{}){
  this.book=book;this.year=draft(book);this.save=save;this.home()
  }
@@ -72,16 +80,18 @@ export class Game{
  cancel(){if(this.dialog?.cancel){this.dialog=null;this.onChange()}}
  home(){
  this.p=hero();this.year=draft(this.book);this.p.coat=this.year.coat
- this.stats=stats();this.cash=0;this.elapsed=0;this.lastHit='';this.ending='';this.branch=0;this.gift=false
+ this.stats=stats();this.cash=0;this.elapsed=0;this.lastHit='';this.ending='';this.branch=0;this.gift=false;this.shell=-1;this.heals=0;this.witness=false
+ const off=(this.year.number-1)%5
+ this.stock=[0,1,2,3,4].map(v=>(v+off)%5)
  this.room={index:0,name:'Plum Street',place:'spring',old:null,wet:false,boarded:false,seed:this.year.plan.seed}
  this.stage='home';this.clearRoom()
- this.blocks=walls(this.year.plan)
+ this.blocks=walls(this.year.plan);this.blocks.forEach(b=>b.hp=Infinity)
  this.p.pocket=[0,1]
  if(this.book.ward==='share')this.p.hp=this.p.max=7
- this.fx('spring',this.p)
+ this.fx('spring',this.p);this.p.angle=.36
  }
  clearRoom(){
- this.dialog=null;this.time=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.marks=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
+ this.dialog=null;this.screen=null;this.tea=false;this.time=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.marks=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
  Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0})
@@ -89,6 +99,7 @@ export class Game{
  this.onChange()
  }
  enter(index:Exclude<Floor,0>,place:Place){
+ if(this.room.index===0)this.year.marks=this.marks.slice(-8)
  const old=index===1?this.book.history[0]||null:index===3?this.book.history[1]||null:null
  const plan=old?.plan||(index===1?this.year.plan:choosePlan((this.year.plan.seed^Math.imul(18677,index+this.branch*6))>>>0))
  this.room={index,place,old,seed:plan.seed,wet:place==='mill'||place==='works'&&!this.year.wet||index===1&&this.year.wet||index===3&&!!old?.wet,boarded:!!old?.boarded,
@@ -103,7 +114,7 @@ export class Game{
  }
  rescue(id:Resident){
  if(!this.book.saved.includes(id)){
- this.book.saved.push(id);this.year.tenants.push(id)
+ this.book.saved.push(id)
  const t=({fen:2,pip:3,roan:4})[id]
  if(!this.book.unlocks.includes(t))this.book.unlocks.push(t)
  this.save(this.book);this.record('rescue',0,id);this.fx('heart',this.p)
@@ -112,7 +123,7 @@ export class Game{
  finish(won:boolean){
  if(this.done)return
  this.year.ending=won?'won':'lost';this.year.tool=this.p.item
- this.year.spot=pos(this.p);this.year.marks=this.marks.slice(-16);this.year.floor=this.room.index
+ this.year.spot=pos(this.p);this.year.marks=this.year.marks.concat(this.marks).slice(-16);this.year.floor=this.room.index
  this.year.coat=this.p.coat
  this.book=archive(this.book,this.year);this.save(this.book)
  this.stage=won?'won':'lost';this.dialog=null;this.toastT=this.bannerT=0
@@ -125,6 +136,7 @@ export class Game{
  if(this.transition>0){this.transition--;return}
  if(this.freeze){this.freeze--;if(input.dodge)this.p.buffer=6;if(input.shoot)this.p.shoot=6;return}
  this.time++
+ if(this.screen&&--this.screen.ticks<=0){this.fx('pry',this.screen);this.screen=null}
  if(this.room.index>0)this.elapsed++
  if(this.bannerT)this.bannerT--
  if(this.toastT)this.toastT--

@@ -18,6 +18,7 @@ function reload(g:Game){
  const p=g.p
  if(p.reload||p.load[p.item]===magazine(p))return
  p.reload=reloadTime(p);g.fx('reload',p)
+ if(g.shell===4){g.shots=g.shots.filter(s=>s.owner==='nell'||dist(s,p)>26);g.fx('burst',p,0,'stamp',26)}
 }
 function fire(g:Game){
  const p=g.p,t=p.item,w=tools[t],first=p.load[t]===magazine(p),a=p.angle
@@ -25,9 +26,10 @@ function fire(g:Game){
  const origin=plus(p,along(a,7)),m=p.stamp
  g.fx('fire',origin,a,m?'stamp':String(t),m?2:1)
  if(m)g.stats.counters++
- for(let i=0,n=t===3?5:m==='feather'?3:1;i<n;i++){
+ if(m&&g.shell===2)g.delays.push({...pos(origin),left:30,total:30,kind:'echo',angle:a,owner:'nell',power:w.power*1.8,origin:pos(origin)})
+ for(let i=0,n=t===3?g.shell===0&&!p.load[t]?7:5:m==='feather'||g.shell===0&&!p.load[t]?3:1;i<n;i++){
  const b=a+(i-(n-1)*.5)*(t===3?.132:.15)
- let shot=bolt(g,origin,b,w.speed*(m==='band'?1.25:1),'nell',m,w.power*(m?(p.perks.includes(3)?2.8:1.75):1))
+ let shot=bolt(g,origin,b,w.speed*(m==='band'?1.25:1),'nell',m,w.power*(m?(p.perks.includes(3)?3.5:1.75):1))
  shot.tool=t;shot.bounce=m==='band'?2:first&&p.perks.includes(5)?1:0
  if(t===3)shot.life=30
  if(t===2)shot.life=42

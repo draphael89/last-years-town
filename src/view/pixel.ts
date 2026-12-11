@@ -13,7 +13,8 @@ export async function load(url:string){
 export const assets=async()=>Promise.all([load(atlasUrl),load(placesUrl)])
 export class Pixel{
  white:HTMLCanvasElement
- constructor(public c:CanvasRenderingContext2D,public atlas:HTMLImageElement,public places:HTMLImageElement){
+ constructor(public c:CanvasRenderingContext2D,public atlas:HTMLImageElement,public places:HTMLImageElement,white?:HTMLCanvasElement){
+ if(white){this.white=white;return}
  const a=makeCanvas(atlas.width,atlas.height)
  a.drawImage(atlas,0,0);a.globalCompositeOperation='source-in';a.fillStyle='#fff5c5';a.fillRect(0,0,a.canvas.width,a.canvas.height)
  this.white=a.canvas
