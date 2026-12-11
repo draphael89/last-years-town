@@ -8,6 +8,7 @@ import {Pixel,assets} from './view/pixel'
 import {Input} from './ui/input'
 import {Hud} from './ui/hud'
 import {Score} from './audio/score'
+import {Title} from './ui/title'
 import {idle} from './game/types'
 
 async function boot(){
@@ -16,6 +17,7 @@ async function boot(){
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)user.prefs.motion=false
  class Street extends Phaser.Scene{
  world!:World
+ title!:Title
  hud!:Hud
  inputMap!:Input
  elapsed=0
@@ -31,7 +33,10 @@ async function boot(){
  const pix=new Pixel(surface.context,atlas,places)
  const view=this.world=new World(pix,user.prefs)
  const hud=this.hud=new Hud(g,pix,user.prefs,user.settings,user.works)
- const input=this.inputMap=new Input(this.game.canvas,k=>hud.key(k),()=>score.unlock())
+ const title=this.title=new Title(pix,g,hud,user.prefs,user.settings,()=>{score.unlock();input.clear();g.fx('paper',g.p)})
+ const input=this.inputMap=new Input(this.game.canvas,k=>title.open?title.key(k):hud.key(k),()=>score.unlock())
+ this.game.canvas.addEventListener('pointerdown',()=>{if(title.open&&!title.notes)title.go()})
+ document.getElementById('hud')!.hidden=true
  hud.unstick=()=>input.clear()
  hud.changed=()=>{if(!user.prefs.sfx&&!user.prefs.music)score.ctx?.suspend();else if(score.ctx)score.unlock()}
  const blur=()=>{input.clear();if(!hud.blocked&&g.room.index!==0)hud.pause();void score.ctx?.suspend()}
@@ -41,6 +46,7 @@ async function boot(){
  document.getElementById('loading')!.hidden=true
  if(import.meta.env.DEV&&new URLSearchParams(location.search).has('lab')){
  g.track=true
+ if(!new URLSearchParams(location.search).has('intro'))title.go()
  Object.assign(window,{lab:{g,view,hud,input,score,scene:this,idle,step:(n=1,pad={})=>{
  this.manual=true
  for(let i=0;i<n;i++)this.simulate({...idle(),...pad},true)
@@ -65,6 +71,10 @@ async function boot(){
  }
  update(_:number,delta:number){
  if(!this.world||this.manual)return
+ if(this.title.open){
+ this.title.time+=delta/STEP;this.title.draw();score.update(g,this.title.notes)
+ return
+ }
  this.elapsed+=Math.min(85,delta)
  while(this.elapsed+1e-5>=STEP){
  this.elapsed-=STEP

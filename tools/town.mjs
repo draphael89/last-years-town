@@ -394,3 +394,4 @@ export function makeWorks(mill=false,wet=mill){
  }
  return a
 }
+export {cord,lantern,fence,arch,pipe,windowBox,shingle,terra,plum,stone,pine,slate}

@@ -22,7 +22,7 @@ export class Input{
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyF','KeyE','Tab','Enter'].includes(e.code)&&!(e.target instanceof HTMLButtonElement&&['Enter','Space','Tab'].includes(e.code)))e.preventDefault()
  if(e.repeat)return
  this.audio()
- if(this.callback(e.code))return
+ if(this.callback(e.code)){e.preventDefault();return}
  this.held.add(e.code);this.pressed.add(e.code)
  })
  window.addEventListener('keyup',e=>this.held.delete(e.code))

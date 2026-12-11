@@ -29,6 +29,9 @@ for(let k of cast)for(let f=0;f<=4;f++){
 for(let [name,fn] of Object.entries({box,well,sluice,dry:(a,x,y)=>sluice(a,x,y,false),wet:(a,x,y)=>sluice(a,x,y,true)})){
  let pic=new Ink(64,64);fn(pic,32,44);add(name,pic)
 }
+import {cover} from './frontispiece.mjs'
+import {title,lookout} from './letterhead.mjs'
+add('cover',cover());add('title',title());for(let n=0;n<3;n++)add('lookout'+n,lookout(n))
 atlas.crop(0,0,atlas.w,y+row).save('src/assets/atlas.png')
 fs.writeFileSync('src/assets/index.json',JSON.stringify({index,clocks}))
 console.log(Object.keys(index).length+' cells; '+(y+row)+' px high')
