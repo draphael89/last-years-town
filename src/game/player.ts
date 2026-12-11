@@ -1,0 +1,90 @@
+import type {Game} from './game'
+import {dist,aim,along,vec,nearest,plus,pos} from './math'
+import {move,wetAt} from '../world/geometry'
+import {tools} from './items'
+import type {Hero,Pad,Delay} from './types'
+import {bolt,blast} from './shots'
+export const magazine=(p:Hero,i=p.item)=>tools[i].cap+(p.perks.includes(1)?2:0)
+export const reloadTime=(p:Hero)=>Math.round(tools[p.item].reload*(p.perks.includes(4)?.67:1))
+export const SAFE=9
+export function equip(g:Game,t:number,fill=true){
+ const p=g.p
+ if(!p.pocket.includes(t))p.pocket.push(t)
+ p.item=t;p.reload=0;p.kick=0
+ if(fill)p.load[t]=magazine(p)
+ g.fx('choose',p)
+}
+function reload(g:Game){
+ const p=g.p
+ if(p.reload||p.load[p.item]===magazine(p))return
+ p.reload=reloadTime(p);g.fx('reload',p)
+}
+function fire(g:Game){
+ const p=g.p,t=p.item,w=tools[t],first=p.load[t]===magazine(p),a=p.angle
+ p.cd=w.gap;p.kick=6;p.load[t]--;p.shoot=0
+ const origin=plus(p,along(a,7)),m=p.stamp
+ g.fx('fire',origin,a,m?'stamp':String(t),m?2:1)
+ if(m)g.stats.counters++
+ for(let i=0,n=t===3?5:m==='feather'?3:1;i<n;i++){
+ const b=a+(i-(n-1)*.5)*(t===3?.132:.15)
+ let shot=bolt(g,origin,b,w.speed*(m==='band'?1.25:1),'nell',m,w.power*(m?(p.perks.includes(3)?2.8:1.75):1))
+ shot.tool=t;shot.bounce=m==='band'?2:first&&p.perks.includes(5)?1:0
+ if(t===3)shot.life=30
+ if(t===2)shot.life=42
+ }
+ if(t===1)g.delays.push({...pos(origin),left:60,total:60,kind:'echo',angle:a,owner:'nell',power:w.power,origin:pos(origin)})
+ p.stamp=null
+ if(!p.load[t])reload(g)
+}
+export function player(g:Game,input:Pad){
+ const p=g.p
+ for(const k of ['cd','kick','inv','hurt','dashCD','dash','buffer','shoot']as const)if(p[k]>0)p[k]--
+ if(input.shoot)p.shoot=6
+ if(input.dodge)p.buffer=6
+ if(input.aim&&dist(p,input.aim)>1)p.angle=aim(p,input.aim)
+ else if(input.shoot){
+ const target=nearest(p,g.enemies.filter(e=>e.wait<=0&&!e.stun))
+ if(target)p.angle=aim(p,target)
+ }
+ if(input.swap&&p.pocket.length>1&&p.dash<=0){
+ equip(g,p.pocket[(p.pocket.indexOf(p.item)+1)%p.pocket.length],false)
+ g.say(tools[p.item].name,55)}
+ if(p.reload>0&&--p.reload===0){p.load[p.item]=magazine(p);g.fx('ready',p)}
+ if(input.reload||!p.load[p.item])reload(g)
+ const len=Math.hypot(input.x,input.y)
+ p.moving=len>.09
+ if(p.moving){p.travel=Math.atan2(input.y,input.x);if(!input.aim&&!input.shoot)p.angle=p.travel}
+ if(p.buffer&&!p.dashCD){
+ p.buffer=0;p.dash=24;p.dashCD=p.perks.includes(0)?31:39;p.dashAngle=p.moving?p.travel:p.angle;p.tagged=false;g.fx('jump',p,p.dashAngle);g.stats.dodges++
+ }
+ const before=pos(p)
+ if(p.dash>0){
+ const d=p.dash>20?4.5:p.dash>12?3.6:p.dash>7?2.3:.75
+ move(p,along(p.dashAngle,d),g.blocks,6)
+ for(const a of g.delays)if(a.kind==='cider'&&dist(a,p)<17)a.left=1
+ }else{
+ if(p.moving){
+ const localSpeed=len>1?1:len
+ move(p,along(p.travel,(g.stage==='home'?2.08:1.87)*localSpeed),g.blocks)
+ p.walk+=dist(before,p)
+ if(Math.floor(p.walk/19)!==Math.floor((p.walk-dist(before,p))/19))g.fx(g.room.wet&&wetAt(p)?'splash':'step',p,p.travel)
+ }else p.walk=0
+ if(p.shoot&&p.cd===0&&p.reload===0&&p.load[p.item])fire(g)
+ }
+ if(p.dash&&g.room.wet&&wetAt(p)&&p.dash%3===0)g.fx('splash',p,p.dashAngle)
+}
+export function hurt(g:Game,angle:number,source:string){
+ const p=g.p
+ if(p.inv||p.dash>=SAFE||g.stage==='home'||g.done||g.stage==='clear')return
+ p.hp--;p.inv=86;p.hurt=16;g.stats.hits++;g.fx('ouch',p,angle);g.freeze=3;g.lastHit=source
+ // Clear a small personal space on impact so a single mistake is a single heart.
+ g.shots.forEach(s=>{if(s.owner!=='nell'&&dist(s,p)<33)s.life=0})
+ if(p.hp<=0)g.finish(false)
+}
+export function givePerk(p:Hero,i:number){
+ if(!p.perks.includes(i)){
+ p.perks.push(i)
+ if(i===1)p.load=p.load.map(x=>x+2)
+ if(i===2){p.max++;p.hp=Math.min(p.max,p.hp+2)}
+ }
+}

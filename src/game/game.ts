@@ -1,0 +1,141 @@
+import type {Action,Dialog,Enemy,Fx,FxName,Pad,Room,Stage,Shot,Delay,Floor,Place} from './types'
+import {hero} from './types'
+import {dist,nearest,pos,vec,type Point} from './math'
+import {archive,draft,fresh,type Book,type Resident} from './history'
+import {walls,START,choosePlan,type Barrier,WELL} from '../world/geometry'
+import {equip,magazine,player} from './player'
+import {shots} from './shots'
+import {think} from './enemies'
+import {interactions,progress,pin,begin} from './town'
+import {tools} from './items'
+const stats=()=>({dodges:0,hits:0,stolen:0,settled:0,counters:0,rooms:0})
+export class Game{
+ book:Book
+ year:ReturnType<typeof draft>
+ save:(b:Book)=>void
+ room!:Room
+ p=hero()
+ stage:Stage='home'
+ stats=stats()
+ blocks:Barrier[]=[]
+ shots:Shot[]=[]
+ enemies:Enemy[]=[]
+ delays:Delay[]=[]
+ fxQueue:Fx[]=[]
+ marks:Point[]=[]
+ dialog:Dialog|null=null
+ serial=0
+ tick=0
+ time=0
+ freeze=0
+ elapsed=0
+ entered=0
+ track=false
+ events:{frame:number,at:number,kind:string,id:number,info:string}[]=[]
+ cash=0
+ transition=0
+ wave=0
+ waveAt=0
+ next=0
+ pinned=0
+ pinUsed=false
+ pried=false
+ staged=false
+ cache=false
+ branch=0
+ gift=false
+ lastHit=''
+ ending=''
+ banner=''
+ bannerT=0
+ toast=''
+ toastT=0
+ onChange=()=>{}
+ get isHard(){return this.book.ward==='upstairs'&&this.book.wins>0}
+ get done(){return this.stage==='lost'||this.stage==='won'}
+ get actions(){return interactions(this)}
+ get action(){return nearest(this.p,this.actions.filter(a=>dist(a,this.p)<=a.reach))}
+ constructor(book=fresh(),save=(b:Book)=>{}){
+ this.book=book;this.year=draft(book);this.save=save;this.home()
+ }
+ record(kind:string,id=0,info=''){if(this.track)this.events.push({frame:this.tick,at:this.time,kind,id,info})}
+ say(s:string,n=126){this.toast=s;this.toastT=n}
+ announce(s:string,n=104){this.banner=s;this.bannerT=n}
+ fx(name:FxName,p:Point,angle=0,tone='',amount=1){this.fxQueue.push({name,...pos(p),angle,tone,amount})}
+ mark(p:Point){this.marks.push(pos(p));if(this.marks.length>38)this.marks.shift()}
+ show(d:Dialog){this.dialog=d;this.onChange()}
+ choose(i:number){
+ const opt=this.dialog?.choices[i]
+ if(!opt)return
+ this.dialog=null;this.fx('paper',this.p);opt.action();this.onChange()
+ }
+ cancel(){if(this.dialog?.cancel){this.dialog=null;this.onChange()}}
+ home(){
+ this.p=hero();this.year=draft(this.book);this.p.coat=this.year.coat
+ this.stats=stats();this.cash=0;this.elapsed=0;this.lastHit='';this.ending='';this.branch=0;this.gift=false
+ this.room={index:0,name:'Plum Street',place:'spring',old:null,wet:false,boarded:false,seed:this.year.plan.seed}
+ this.stage='home';this.clearRoom()
+ this.blocks=walls(this.year.plan)
+ this.p.pocket=[0,1]
+ if(this.book.ward==='share')this.p.hp=this.p.max=7
+ this.fx('spring',this.p)
+ }
+ clearRoom(){
+ this.dialog=null;this.time=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.marks=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
+ this.shots=[];this.delays=[];this.enemies=[]
+ this.entered++;this.transition=16;this.bannerT=this.toastT=0
+ Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0})
+ this.p.load=this.p.load.map((_,i)=>magazine(this.p,i))
+ this.onChange()
+ }
+ enter(index:Exclude<Floor,0>,place:Place){
+ const old=index===1?this.book.history[0]||null:index===3?this.book.history[1]||null:null
+ const plan=old?.plan||(index===1?this.year.plan:choosePlan((this.year.plan.seed^Math.imul(18677,index+this.branch*6))>>>0))
+ this.room={index,place,old,seed:plan.seed,wet:place==='mill'||place==='works'&&!this.year.wet||index===1&&this.year.wet||index===3&&!!old?.wet,boarded:!!old?.boarded,
+ name:{spring:'Plum Street',autumn:'Last Year’s Town',orchard:'The Cider Walk',mill:'The Millrace',rain:'Two Springs Down',works:'The First Tap'}[place]}
+ this.stage='fight';this.year.floor=index
+ this.clearRoom()
+ this.blocks=walls(plan,index!==2&&index!==4)
+ this.fx('drop',this.p)
+ this.announce(this.room.name)
+ begin(this)
+ this.record('enter',index,place)
+ }
+ rescue(id:Resident){
+ if(!this.book.saved.includes(id)){
+ this.book.saved.push(id);this.year.tenants.push(id)
+ const t=({fen:2,pip:3,roan:4})[id]
+ if(!this.book.unlocks.includes(t))this.book.unlocks.push(t)
+ this.save(this.book);this.record('rescue',0,id);this.fx('heart',this.p)
+ }
+ }
+ finish(won:boolean){
+ if(this.done)return
+ this.year.ending=won?'won':'lost';this.year.tool=this.p.item
+ this.year.spot=pos(this.p);this.year.marks=this.marks.slice(-16);this.year.floor=this.room.index
+ this.year.coat=this.p.coat
+ this.book=archive(this.book,this.year);this.save(this.book)
+ this.stage=won?'won':'lost';this.dialog=null;this.toastT=this.bannerT=0
+ this.record('spring',this.year.number,this.year.ending)
+ this.fx(won?'victory':'defeat',this.p,0,'nell',2);this.onChange()
+ }
+ step(input:Pad){
+ this.tick++
+ if(this.done||this.dialog)return
+ if(this.transition>0){this.transition--;return}
+ if(this.freeze){this.freeze--;if(input.dodge)this.p.buffer=6;if(input.shoot)this.p.shoot=6;return}
+ this.time++
+ if(this.room.index>0)this.elapsed++
+ if(this.bannerT)this.bannerT--
+ if(this.toastT)this.toastT--
+ if(input.use&&!this.p.dash){
+ const act=this.action
+ if(act){act.act();return}
+ }
+ if(input.pin)pin(this)
+ player(this,input)
+ think(this)
+ shots(this)
+ if(!this.done)progress(this)
+ }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "last-years-town",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build && node tools/portable.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "art": "node tools/paint.mjs",
+    "check": "tsc --noEmit && npm test"
+  },
+  "dependencies": {
+    "@fontsource/jersey-10": "^5.3.1",
+    "@fontsource/silkscreen": "^5.3.1",
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  }
+}

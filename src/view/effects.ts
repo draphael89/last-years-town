@@ -1,0 +1,84 @@
+import type {Game} from '../game/game'
+import type {Fx} from '../game/types'
+import {Pixel} from './pixel'
+import {along,TAU,type Point,vec,prng} from '../game/math'
+type Mote=Point&{v:Point,z:number,dz:number,size:number,life:number,ttl:number,col:string,kind:string}
+export class Effects{
+ motes:Mote[]=[]
+ scars:Mote[]=[]
+ rings:{p:Point,n:number,ttl:number,size:number,c:string}[]=[]
+ flashes:{p:Point,n:number,a:number,c:string}[]=[]
+ rng=prng(71)
+ kick=vec()
+ trauma=0
+ shake=vec()
+ age=0
+ clear(){this.motes=[];this.scars=[];this.rings=[];this.flashes=[];this.trauma=0;this.kick=vec();this.shake=vec()}
+ scatter(p:Point,n:number,palette:string[],speed=1,life=20,kind='spark',a=0,arc=TAU){
+ for(let i=0;i<n;i++){
+ const v=along(a+(this.rng()-.5)*arc,(.34+this.rng())*speed)
+ const ttl=Math.round(life*(.6+this.rng()*.7))
+ this.motes.push({x:p.x,y:p.y,v,z:0,dz:kind==='chip'?1.7+this.rng()*1.4:0,size:this.rng()>.68?2:1,life:ttl,ttl,col:palette[Math.floor(this.rng()*palette.length)],kind})
+ }}
+ pulse(p:Point,size:number,c:string,ttl=13){this.rings.push({p,n:ttl,ttl,size,c})}
+ trigger(f:Fx,reduced:boolean){
+ const gold=['#fff6a2','#ffa637','#ffe476','#fffce4'],mint=['#5dfae2','#d4fff1','#7adac2'],warm=['#ffab46','#e4763c','#fff086','#763c32'],red=['#ff275b','#ff9493','#ffdc86']
+ const a=f.angle,o=f.tone
+ let shake=0
+ switch(f.name){
+ case 'fire':{
+ const c=o==='stamp'||o==='1'?mint:gold
+ this.flashes.push({p:f,a,c:c[0],n:4})
+ this.scatter(f,6,c,1.7,10,'spark',a,1.4);this.scatter(f,1,warm,.9,32,'chip',a+1.9,.65)
+ if(!reduced)this.kick=along(a+Math.PI,f.amount>1?2:o==='3'?1.8:.96)
+ break}
+ case 'hit':this.scatter(f,6,o?mint:gold,1.8,10,'spark',a,3.6);break
+ case 'defeat':this.scatter(f,19*f.amount,gold,2.8,22);this.scatter(f,9,['#fff7da','#fcdb94','#9c654f'],1.3,36,'chip');this.pulse(f,f.amount*17,'#ffed9fbb');shake=f.amount*1.65;break
+ case 'burst':this.scatter(f,18,o==='box'?warm:gold,2.5,16);this.scatter(f,9,warm,1.3,37,'chip');this.pulse(f,f.amount,'#f9d16f');shake=1.55;break
+ case 'ouch':this.pulse(f,33,'#ff7482');this.scatter(f,19,red,2.3,21);shake=3.2;break
+ case 'steal':this.pulse(f,26,mint[1]);this.scatter(f,16,mint,2.3,19);break
+ case 'jump':this.scatter(f,11,['#fce09e','#fff2b2','#c9935a'],1,18,'dust',a+Math.PI,2.5);break
+ case 'step':this.scatter(f,2,['#ebd898','#d2a867'],.56,10,'dust',a+Math.PI,1.9);break
+ case 'stomp':case 'puff':this.scatter(f,14,o==='land'?warm:red,1.5,12);this.pulse(f,22,'#ff5f6caa');shake=1.8*f.amount;break
+ case 'crack':this.scatter(f,4,gold,1,9,'spark',a+Math.PI,2);break
+ case 'pry':case 'nail':this.scatter(f,8,warm,1.35,18,'chip');break
+ case 'splash':case 'water':this.scatter(f,6,mint,1.1,11,'dust');break
+ case 'heart':case 'choose':this.scatter(f,12,gold,1.05,20);break
+ case 'reload':this.scatter(f,3,warm,1.2,24,'chip',a+1,2.1);break
+ }
+ if(!reduced)this.trauma=Math.max(this.trauma,shake)
+ }
+ step(){
+ this.age++;this.shake=along(this.age*2.6,this.trauma)
+ this.trauma=Math.max(0,this.trauma*.73-.08);this.kick.x*=.55;this.kick.y*=.55
+ for(const m of this.motes){
+ m.life--;m.x+=m.v.x;m.y+=m.v.y;m.v.x*=.92;m.v.y*=.92
+ if(m.kind==='chip'){
+ m.z+=m.dz;m.dz-=.24
+ if(m.z<0){m.z=0;m.dz=-m.dz*.4}
+ if(m.life<=0)this.scars.push(m)
+ }}
+ this.scars=this.scars.slice(-65)
+ this.motes=this.motes.filter(m=>m.life>0).slice(-350)
+ this.rings=this.rings.filter(m=>--m.n>0)
+ this.flashes=this.flashes.filter(m=>--m.n>0)
+ }
+ ground(v:Pixel){
+ v.alpha(.56,()=>{for(const m of this.scars)v.rect(m.x,m.y+7,m.size+1,1,m.col)})
+ }
+ draw(v:Pixel){
+ for(let {p,n,ttl,size,c}of this.rings)v.alpha(n/ttl,()=>v.ring(p.x,p.y,size*(1-(n/ttl)**2),c,1))
+ for(const m of this.motes){
+ const s=m.size*(m.life/m.ttl>.32?1:.6)
+ let y=m.y-m.z+(m.kind==='chip'||m.kind==='dust'?7:0)
+ if(m.kind==='chip'){v.rect(m.x,m.y+8,2,1,'#2b203966');v.rect(m.x-1,y,3,2,'#512a38')}
+ v.rect(m.x,y,s+(m.kind==='chip'?1:0),s,m.col)
+ }
+ for(const f of this.flashes){
+ let p=f.p,t=along(f.a,8),x=p.x+t.x,y=p.y+t.y
+ v.light(x,y,22,'#f9903f6a')
+ for(let k=0;k<5;k++){const e=along(f.a+k*TAU/5,f.n*(k===0?3.2:1.7));v.line(x,y,x+e.x,y+e.y,f.c,2)}
+ v.diamond(x,y,f.n,'#fffcc1')
+ }
+ }
+}

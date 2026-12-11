@@ -1,0 +1,181 @@
+import {Pixel,cel,clocks} from './pixel'
+import type {Game} from '../game/game'
+import type {Enemy,Hero} from '../game/types'
+import {type Point,along,aim,plus,dist,vec,sector,TAU} from '../game/math'
+import {SAFE} from '../game/player'
+import {stampName,type Material} from '../game/items'
+import {WELL,LEVER,SHED} from '../world/geometry'
+import {neighbor,oldSpot,tenants,chest,rack} from '../game/town'
+const danger='#ff2959',dark='#301434',pale='#fff6ca',mint='#63f9e5',gold='#ffbe38'
+export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:number,p?:Hero,pacifist=false){
+ const dash=p?.dash||0,dir=sector(dash?p!.dashAngle:angle),flip=dir>4,k=flip?8-dir:dir
+ const clip=dash?'roll':p&&p.hurt>5?'hurt':p?.moving?'run':'idle'
+ const i=cel(clocks[clip],clip==='roll'?(24-dash)*1000/60:clip==='hurt'?(16-p!.hurt)*1000/60:clip==='run'?p!.walk*11.59:time*1000/60)
+ const x=Math.round(at.x)-24,y=Math.round(at.y)-30,flash=!!p&&p.hurt>13
+ const a=along(angle,-Math.max(0,(p?.kick||0)-2))
+ const tool=()=>{
+ if(!dash&&!pacifist)v.sprite('tool'+item+'-'+k,x+a.x,y+a.y+(p?.reload?2:0),flip,flash)}
+ if(k>=3)tool()
+ v.sprite('nell'+coat+'-'+k+'-'+clip+i,x,y,flip,flash)
+ if(k<3)tool()
+ if(dash>=SAFE){
+ v.alpha(.74,()=>v.ring(at.x,at.y,11,gold,1,.78))
+ const v1=along(p!.dashAngle+Math.PI,21)
+ for(let j of [-4,0,4])v.line(at.x+v1.x*.45,at.y+j+v1.y*.45,at.x+v1.x,at.y+j+v1.y,j===0?pale:'#ffe89595')
+ }
+ if(p?.reload){
+ let n=[40,41,47,50,40][p.item]
+ if(p.perks.includes(4))n=Math.round(n*.67)
+ v.rect(at.x-8,at.y+13,17,3,dark);v.rect(at.x-7,at.y+14,15*(1-p.reload/n),1,'#ffe578')
+ }
+ if(p?.stamp){v.light(at.x,at.y,17,'#27ffd84a');v.diamond(at.x+9,at.y-17,4,dark);v.diamond(at.x+9,at.y-17,3,mint);v.diamond(at.x+9,at.y-17,1,pale)}
+}
+function local(v:Pixel,p:Point,id:string,t:number,flip=false){
+ const i=id==='vale'?Math.floor(t/14)%5:cel([350,120,270,170],1000*t/60)
+ v.sprite(id+(i===3&&id!=='vale'?1:i),p.x-32,p.y-50,flip)
+}
+function telegraph(v:Pixel,e:Enemy,t:number){
+ if(!e.wind)return
+ let k=e.attack!,u=e.wind/e.duration
+ const hot=u<.32,c=hot?'#ff3656':'#ffe67e'
+ if(k==='cart'||k==='dive'){
+ const b=along(e.heading,k==='cart'?178:172)
+ const perp=along(e.heading+Math.PI/2,k==='cart'?15:8)
+ v.alpha(.15,()=>{for(let i=-1;i<=1;i+=.12)v.line(e.x+perp.x*i,e.y+perp.y*i,e.x+b.x+perp.x*i,e.y+b.y+perp.y*i,danger,2)})
+ for(let s of [-1,1]){
+ let p=vec(e.x+s*perp.x,e.y+s*perp.y)
+ v.line(p.x,p.y,p.x+b.x,p.y+b.y,dark,2,5,4)
+ v.line(p.x,p.y,p.x+b.x,p.y+b.y,c,1,5,4)}
+ }else if(k==='lob'){
+ target(v,e.target,11,u)
+ }else if(k==='stamp'||k==='wheel'){
+ v.ring(e.x,e.y,21+Math.round(16*u),'#ff335b99')
+ for(let i=0;i<14;i++){let b=along(e.heading+TAU*i/14,22);v.diamond(e.x+b.x,e.y+b.y,2,dark);v.diamond(e.x+b.x,e.y+b.y,1,c)}
+ }else{
+ const n=k==='sweep'?9:k==='fan'?7:3
+ for(let j=0;j<n;j++){
+ const z=e.heading+(j-(n-1)*.5)*.258
+ const p=plus(e,along(z,16)),q=plus(e,along(z,26+(1-u)*8))
+ v.line(p.x,p.y,q.x,q.y,'#35122dce',2,3,3);v.line(p.x,p.y,q.x,q.y,c,1,3,3)
+ }
+ }
+ if(k==='pin'){
+ for(let i of [-54,0,54]){
+ let x=e.target.x+i
+ if(x<30||x>481)continue
+ v.rect(x-4,64,9,194,'#ff275d42')
+ v.line(x,67,x,257,dark,2,5,4);v.line(x,67,x,257,c,1,5,4)}
+ }
+}
+function target(v:Pixel,p:Point,r:number,part:number){
+ v.oval(p.x,p.y,r,r,'#71143b5a')
+ v.ring(p.x,p.y,r,dark,2);v.ring(p.x,p.y,r,'#ff5973')
+ v.ring(p.x,p.y,r-2,pale,1,1-part)
+ v.rect(p.x-3,p.y,7,1,danger);v.rect(p.x,p.y-3,1,7,danger)
+}
+function enemy(v:Pixel,e:Enemy,t:number){
+ if(e.wait>0){
+ const r=Math.max(7,Math.min(20,6+e.wait/3))
+ v.oval(e.x,e.y,r,4,'#3f193b55');v.ring(e.x,e.y,r,'#70254288',1)
+ v.diamond(e.x,e.y-5,5,dark);v.diamond(e.x,e.y-5,4,gold);v.rect(e.x,e.y-7,1,3,dark);v.rect(e.x,e.y-3,1,1,dark)
+ return}
+ const f=e.wind?3:e.charge||e.stun>5?4:[0,1,0,2][Math.floor(e.walk/4)%4]
+ let k=e.kind as string
+ if(k==='barnaby'&&e.wind&&(e.attack==='stamp'||e.attack==='fan'))k+=e.attack
+ if(k==='hare')hare(v,e,t,e.wind?e.heading:e.dir===1?0:Math.PI,e.coat,e.load)
+ else v.sprite(k+f,e.x-32,e.y-(e.r>=14?44:e.kind==='fisher'||e.kind==='crow'?45:50),e.dir<0,e.flash>=3&&!e.wind)
+ if(e.wind){
+ const x=e.x,y=e.y-(e.r>=14?34:24)
+ const u=1-e.wind/e.duration
+ v.diamond(x,y,6,dark);v.diamond(x,y,5,u>.72?pale:danger)
+ v.rect(x-1,y-3,2,4,dark);v.rect(x-1,y+2,2,1,dark)
+ v.rect(x-8,y+6,16,2,dark);v.rect(x-7,y+6,14*u,1,pale)
+ }
+ if(e.pin){v.rect(e.x-6,e.y+7,13,2,dark);v.rect(e.x-5,e.y+7,11,1,mint)}
+ if(e.hp<e.max&&e.r<14&&e.kind!=='hare'){
+ v.rect(e.x-7,e.y+12,15,3,dark);v.rect(e.x-6,e.y+13,Math.max(1,13*e.hp/e.max),1,'#ff7757')}
+}
+export function projectile(v:Pixel,x:number,y:number,m:Material){
+ v.oval(x+1,y+5,4,1,'#30153366')
+ v.oval(x,y,5,5,'#280f30');v.oval(x,y,4,4,'#ac103d')
+ v.oval(x,y-1,4,3,'#ff295c');v.oval(x,y,3,3,'#ff4161')
+ v.oval(x,y-1,2,2,'#fffce5');v.rect(x-1,y-2,2,1,'#ffffff')
+ if(m==='ink'){v.rect(x-1,y-6,3,2,dark);v.rect(x-1,y+4,3,2,dark)}
+ if(m==='feather'){v.rect(x+4,y,3,1,danger);v.rect(x-6,y,3,1,danger)}
+ if(m==='dough'){v.rect(x-2,y+2,5,1,'#ffa267')}
+}
+function bullets(g:Game,v:Pixel){
+ for(let s of g.shots)if(s.owner==='nell'){
+ const c=s.mat||s.echo?mint:gold
+ v.line(s.x,s.y,s.x-s.v.x*1.4,s.y-s.v.y*1.4,c+'bf',2)
+ v.oval(s.x,s.y,3,3,dark);v.oval(s.x,s.y,2,2,c)
+ v.rect(s.x-1,s.y-1,2,2,pale)
+ if(s.tool===2){v.rect(s.x-1,s.y-5,3,2,'#78d467');v.rect(s.x-2,s.y-1,5,4,'#ed7822')}
+ }
+ for(const d of g.delays){
+ const r=d.left/d.total,u=1-r
+ if(d.kind==='lob'){
+ const x=d.x*u+d.origin.x*r,y=d.y*u+d.origin.y*r-37*4*r*u
+ v.oval(x,y,6,5,dark);v.oval(x,y,5,4,'#ff5584');v.oval(x,y-1,4,3,'#ffda8d');v.rect(x-2,y-3,3,2,pale)
+ }else if(d.kind==='cider'){v.diamond(d.x,d.y,5,dark);v.oval(d.x,d.y,4,3,gold);v.ring(d.x,d.y,8,mint,1,u)}
+ else{
+ const c=d.owner==='nell'?mint:danger
+ v.ring(d.x,d.y,7,dark);v.ring(d.x,d.y,6,c,1,u)
+ const t=along(d.angle,10)
+ v.line(d.x,d.y,d.x+t.x,d.y+t.y,c,2)
+ }
+ }
+ for(let s of g.shots)if(s.owner!=='nell')projectile(v,s.x,s.y,s.mat||'ink')
+}
+export function board(v:Pixel,x:number,y:number){
+ for(let s of [-1,1]){
+ v.line(x-11,y-6*s,x+9,y+6*s,dark,4)
+ v.line(x-11,y-6*s,x+9,y+6*s,'#bb6936',3)
+ v.line(x-11,y-6*s,x+9,y+6*s,'#ffce77',1)
+ for(let i of [-1,1])v.rect(x+8*i,y+1+i*s*5,2,2,dark)
+ }
+}
+export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
+ const p=g.p
+ const layers:{y:number,draw:()=>void}[]=[]
+ function add(a:Point,w:number,draw:()=>void,y=a.y){
+ v.shadow(a,w)
+ layers.push({y,draw})
+ }
+ if(g.stage==='home'){
+ add(LEVER,8,()=>v.sprite(g.room.wet?'wet':'dry',LEVER.x-32,LEVER.y-37))
+ add(neighbor,9,()=>local(v,neighbor,'vale',t))
+ for(let id of g.book.saved){
+ let s=tenants[id].place
+ for(let dx of [-11,10]){let f=vec(s.x+dx,s.y+(dx>0?3:0))
+ add(f,8,()=>local(v,f,id,t+dx+15,dx>0))}
+ }
+ }
+ if(g.year.boarded&&g.stage==='home'||g.room.index===1&&g.pinned>0){
+ board(v,256,50)
+ if(g.stage!=='home'){
+ v.rect(239,67,34,4,dark);v.rect(240,68,32*g.pinned/240,2,gold)}
+ }
+ if(g.room.old?.boarded&&g.room.index!==0)board(v,103,56)
+ if(g.stage==='tenant'&&g.room.old){
+ let old=g.room.old
+ add(oldSpot,9,()=>hare(v,oldSpot,t,aim(oldSpot,p),old.coat,old.tool))}
+ if(g.stage==='clear'&&(!g.cache||g.room.index===4)){
+ add(chest,9,()=>{v.sprite('box',chest.x-32,chest.y-43)
+ v.rect(chest.x-1,chest.y-13,3,17,gold);v.rect(chest.x-8,chest.y-6,17,2,gold)
+ v.light(chest.x,chest.y-4,21,'#ffab424c')})}
+ for(let b of g.blocks){
+ if(b.kind==='well')add(b,21,()=>v.sprite('well',b.x-32,b.y-35),b.y+4)
+ else add(b,11,()=>v.sprite('box',b.x-32,b.y-38))
+ }
+ for(let e of g.enemies){telegraph(v,e,t);add(e,e.wait?0:e.r,()=>enemy(v,e,t))}
+ for(const d of g.delays)if(d.kind==='lob')target(v,d,13,d.left/d.total)
+ add(p,p.dash?6:8,()=>v.alpha(p.inv&&p.inv%7<3?.57:1,()=>hare(v,p,t,p.angle,p.coat,p.item,p)),p.y+1)
+ layers.sort((a,b)=>a.y-b.y).forEach(a=>a.draw())
+ // Keep the identity legible if a tall landmark covers a crossing.
+ if(g.blocks.some(b=>b.y>=p.y-4&&Math.abs(b.x-p.x)<b.r+4&&b.y-p.y<(b.kind==='well'?34:14))||g.enemies.some(e=>e.r>=14&&dist(e,p)<32&&e.y>=p.y)){
+ v.alpha(.77,()=>hare(v,p,t,p.angle,p.coat,p.item,p))
+ }
+ drawFx()
+ bullets(g,v)
+}

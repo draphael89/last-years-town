@@ -1,0 +1,184 @@
+import type {Game} from './game'
+import {spawn} from './enemies'
+import {benefits,tools} from './items'
+import {equip,givePerk,magazine} from './player'
+import {vec,type Point} from './math'
+import {WELL,LEVER,SHED,NOTICE,LEFT,RIGHT,SOUTH} from '../world/geometry'
+import type {Action,Option,Kind} from './types'
+import type {Resident} from './history'
+export const house=vec(100,78),rack=vec(403,91),oldSpot=vec(260,97),neighbor=vec(148,148),chest=vec(256,110)
+export const tenants={
+ fen:{name:'Fen',job:'Lock tender',line:'Someone’s using my teeth marks as a signature.',tool:2,place:vec(369,162),address:'Pump house',trade:'Reinforced seal. Stolen shots deal double damage.'},
+ pip:{name:'Pip',job:'Postmaster',line:'We’ve sorted it. I take odd numbers. I take the other odd numbers.',tool:3,place:vec(91,213),address:'Post office',trade:'The old route has quicker deliveries. Reload faster.'},
+ roan:{name:'Roan',job:'Grocer',line:'He sold me my own potatoes. Twice. Good potatoes, mind.',tool:4,place:vec(420,202),address:'Green stall',trade:'Two grocers will pack a bigger strip for the same price.'}
+} as const
+const option=(name:string,description:string,action=()=>{},icon?:string):Option=>({name,description,action,icon})
+const more=()=>option('Back to the street','')
+function letter(g:Game,by:string,title:string,body:string){
+ g.show({id:'letter',by,title,body,choices:[more()],cancel:true})
+}
+function board(g:Game){
+ g.year.boarded=!g.year.boarded
+ g.fx(g.year.boarded?'nail':'pry',SHED)
+ g.say(g.year.boarded?'Linked shutters · hold the flank for 4s':'Shutters open · keep the brass pin')
+ g.record('board',+g.year.boarded)
+}
+function changeWater(g:Game){
+ g.year.wet=!g.year.wet;g.room.wet=g.year.wet
+ g.fx('water',LEVER)
+ g.say(g.year.wet?'Water to Plum Street · slow grounded tenants':'Water to the pump room · dry crossing here')
+ g.record('water',+g.year.wet)
+}
+function kit(g:Game){
+ g.show({id:'tool',title:'Borrow a tool',by:'Street works • May 1',body:'Two hooks on your belt. The Nailer stays. The tool in your hands at year’s end goes to the next tenant.',
+ choices:[...g.book.unlocks.map(t=>option(tools[t].name,tools[t].effect,()=>{
+ g.p.pocket=t===0?[0,g.p.pocket.find(a=>a!==0)??1]:[0,t];equip(g,t);g.say(tools[t].name)
+ },'tool'+t)),more()],cancel:true})
+}
+export function interactions(g:Game):Action[]{
+ const a:Action[]=[]
+ function add(id:string,p:Point,label:string,act:()=>void,reach=32,key='E'){a.push({...p,id,label,act,reach,key})}
+ if(g.stage==='home'){
+ add('well',WELL,'Descend the well',()=>g.enter(1,'autumn'),67)
+ add('shed',SHED,g.year.boarded?'Pry open':'Board both shutters',()=>board(g),35)
+ add('water',LEVER,g.year.wet?'Close sluice':'Flood the trench',()=>changeWater(g),28)
+ add('tools',rack,'Borrow a tool',()=>kit(g),38)
+ add('notice',NOTICE,'Town register',()=>letter(g,'Department of Water','Annual instructions','Each spring the Tree grows a fresh town. Board the empty houses below. One bucket per address. Change tools with Q. Board the north door with F.'),29)
+ add('home',house,'9 Plum Street',()=>letter(g,'9 Plum Street • Nell','A second receipt','A rent receipt under my door. Paid yesterday. My handwriting. I make the loop of the nine that way.'),28)
+ add('neighbor',neighbor,'Talk to Mrs. Vale',()=>letter(g,'Mrs. Vale  •  sweeping since April','Mind the step',g.book.year===1?'Last spring I left my broom on the landing. It’s gone now. But every morning at six, I hear someone sweeping underneath.':'Have you seen the other you? She’s down there using your '+tools[g.book.history[0]?.tool??0].name+'. I’d ask for it back.'),27)
+ for(const id of g.book.saved){
+ const t=tenants[id]
+ add(id,t.place,t.name+' & '+t.name,()=>g.show({id:'twins',by:t.address+' • Two licenses',title:t.name+' & '+t.name,body:'“'+t.line+'”',cancel:true,
+ choices:[option(tools[t.tool].name,tools[t.tool].effect,()=>{g.p.pocket=[0,t.tool];equip(g,t.tool)},'tool'+t.tool),...g.gift?[]:[option('One favor this year',t.trade,()=>{g.gift=true;givePerk(g.p,({fen:3,pip:4,roan:1})[id]);g.fx('choose',g.p);g.say('A favor from '+t.name)})],more()]}),28)
+ }
+ }else if(g.stage==='fight'&&g.room.index===1&&g.wave<2){
+ add('board',SHED,g.pinned>0?'Pry the shutter':'Seal the flank',()=>pin(g),40)
+ }
+ if(g.stage==='tenant')add('tenant',oldSpot,'Speak to Nell',()=>meet(g),45)
+ if(g.stage==='clear'){
+ if(g.room.index===1||g.room.index===3)add('house',house,'Read the door',()=>letter(g,'9 Plum Street','The nail heads','Smooth wood on this side. She drove the nails from inside.'),31)
+ if(!g.cache)add('reward',chest,'Open the parcel',()=>reward(g),34)
+ if(g.room.index===1){
+ add('orchard',LEFT,'Cider Walk · orchard',()=>route(g,0),41)
+ add('mill',RIGHT,'Millrace · cellar',()=>route(g,1),41)
+ }else if(g.room.index===2)add('down',SOUTH,'Two springs down',()=>g.enter(3,'rain'),41)
+ else if(g.room.index===3)add('works',WELL,'Enter the waterworks',()=>g.enter(4,'works'),48)
+ else if(g.room.index===4)add('charter',chest,'Sign the water charter',()=>verdict(g),38)
+ }
+ return a
+}
+export function pin(g:Game){
+ if(g.stage==='home'){board(g);return}
+ if(g.stage!=='fight'||g.room.index!==1||g.wave>=2){g.say('No incoming flank here',65);return}
+ if(g.pinned>0){
+ g.pinned=0;g.pried=true;g.pinUsed=true
+ g.fx('pry',SHED);g.say('Pried open · recover a strip and 3 stamps')
+ g.cash+=3;g.p.load[g.p.item]=magazine(g.p);g.p.reload=0
+ return}
+ if(g.pinUsed){g.say('Pin spent',52);return}
+ g.pinUsed=true;g.pinned=240;g.fx('nail',SHED);g.say('North door held · F to pry')
+}
+function route(g:Game,i:number){g.branch=i;g.enter(2,i?'mill':'orchard')}
+export function meet(g:Game){
+ const old=g.room.old
+ if(!old)return
+ g.show({id:'tenant',title:'Nell, tenant',by:'9 Plum Street  /  Spring '+old.number,body:'“I paid on Tuesday. I’ve got the receipt. You can have the '+tools[old.tool].name+' when I’ve finished with it.”',
+ choices:[option('Contest the claim','Duel for her '+tools[old.tool].name+'.',()=>{g.stage='duel';spawn(g,'hare',oldSpot,36,26,old.tool,old.coat);g.announce('The other Nell',72)},'tool'+old.tool),
+ option('Leave her the key','Skip the duel. Mend one heart.',()=>{heal(g,1);land(g)})],cancel:true})
+}
+function heal(g:Game,n:number){g.p.hp=Math.min(g.p.max,g.p.hp+n);g.fx('heart',g.p)}
+function verdict(g:Game){
+ g.show({id:'end',by:'The water charter • final line',title:'How many live at No. 9?',body:'There’s a blank under your name. The ink’s still wet.',choices:[
+ option('Two households','A second tap. Start next spring with a spare heart.',()=>{g.book.ward='share';g.ending='Both kettles boil at six.';g.finish(true)}),
+ option('One household','Keep the old rule. A tougher town next spring.',()=>{g.book.ward='upstairs';g.ending='Your tap runs hot. Below, someone knocks.';g.finish(true)})]})
+}
+function reward(g:Game){
+ const j=g.room.index
+ const t=j===1?2:j===2?g.branch?4:3:1
+ let list=benefits.map((_,i)=>i).filter(i=>!g.p.perks.includes(i))
+ const i=list[(g.room.seed+g.year.number)%list.length]
+ const choices=[option(tools[t].name,tools[t].effect,()=>{equip(g,t);g.cache=true},'tool'+t)]
+ if(i!==undefined)choices.push(option(benefits[i].name,benefits[i].text,()=>{givePerk(g.p,i);g.cache=true;g.fx('choose',g.p)}))
+ if(g.p.hp<g.p.max)choices.push(option('Packed lunch','Mend two hearts.',()=>{heal(g,2);g.cache=true}))
+ g.show({id:'cache',title:'Unclaimed parcel',by:'Lost property • Take one',body:'Anything left goes back to the sender.',choices,cancel:true})
+}
+function rescue(g:Game,id:Resident){
+ const t=tenants[id]
+ g.show({id:'rescue',title:'A second '+t.name,by:t.address+'  /  Request for a key',body:({
+ fen:'“I cut that sluice by hand. Ask the fellow upstairs how many fingers he lost doing it.” He shows you four perfect fingers.',
+ pip:'“I’ve got seven years of mail in my bag. Six of them are for me.”',
+ roan:'“The new grocer owes me for the scales. Can I ride up with you?”'
+ })[id],choices:[option('Cut a second key','Two tenants at one address. Unlock '+tools[t.tool].name+' upstairs.',()=>{g.rescue(id);g.say(t.name+' has a key · new part in the village tune')},'tool'+t.tool)]})
+}
+function land(g:Game){
+ g.stage='clear';g.shots=[];g.delays=[];g.stats.rooms++;g.fx('clear',g.p)
+ g.cache=g.room.index===4
+ const id:Resident= g.room.index===1?'fen':g.room.index===2?g.branch?'roan':'pip':'roan'
+ if(g.room.index!==4&&!g.book.saved.includes(id))rescue(g,id)
+ else if(g.room.index!==4)g.say('Street clear · a parcel by the shed')
+ if(g.room.index===4)g.say('Take the charter from the desk')
+}
+function resolved(g:Game){
+ g.shots=[];g.delays=[]
+ if(g.room.old&&g.stage!=='duel'){
+ g.stage='tenant';g.announce('Someone still lives here');g.say('Find your old key at the north door',165)
+ }else if(g.stage==='duel'){
+ let t=g.room.old!.tool
+ land(g);equip(g,t);if(t===0)givePerk(g.p,5)
+ g.say(t?'Inherited '+tools[t].name:'Inherited a Nailer · first shot bounces')
+ }else land(g)
+}
+type Group=[Kind,number,number][]
+const waves:Record<number,Group[]>={
+ 1:[[['squirrel',96,108],['baker',420,179]],[['squirrel',232,82],['squirrel',279,82],['baker',250,88]]],
+ 2:[[['fisher',93,110],['crow',421,180],['squirrel',399,90]],[['baker',109,204],['fisher',392,117],['squirrel',169,102]]],
+ 3:[[['crow',95,116],['baker',441,121],['fisher',203,88]],[['fisher',70,204],['squirrel',450,111],['crow',242,98],['baker',413,190]]],
+ 4:[[['crow',89,155],['fisher',389,103],['squirrel',175,88]]]
+}
+function send(g:Game,index:number){
+ let w=waves[g.room.index][index]
+ if(g.room.index===2&&g.branch)w=index?[['crow',105,93],['baker',422,211],['squirrel',190,93]]:[['baker',115,205],['fisher',429,106],['squirrel',137,93]]
+ for(const [i,[k,x,y]] of w.entries()){
+ let xx=g.room.index>1&&g.room.seed%2?512-x:x
+ spawn(g,k,vec(xx,y),30+i*13,22+i*15)
+ }
+ g.wave=index+1;g.waveAt=g.time;g.next=0
+ g.record('wave',index+1)
+ if(index&&g.room.index===1){g.fx('burst',SHED,0,'box',15);g.pinned=0}
+}
+export function begin(g:Game){
+ if(g.room.index===1){
+ g.pinned=g.year.boarded?240:0;g.pinUsed=g.year.boarded
+ if(g.room.boarded){g.cash+=3;g.say('Last spring’s boards · 3 stamps in the cracks')}
+ }
+ send(g,0)
+}
+export function progress(g:Game){
+ const j=g.room.index
+ if(j===0||g.stage==='clear'||g.stage==='tenant')return
+ if(g.stage==='duel'||g.stage==='boss'){if(!g.enemies.length)resolved(g);return}
+ if(g.wave<waves[j].length){
+ if(!g.next&&(!g.enemies.length||g.time-g.waveAt>570)){
+ g.next=g.time+67;g.staged=true
+ if(j===1)g.say(g.pinned?'Footsteps behind the boards':'Flank incoming · F to board',65)}
+ if(g.next&&g.time>=g.next){
+ if(j===1&&g.pinned>0){
+ if(g.pinned===240)g.record('blocked')
+ if(g.pinned%40===0)g.fx('nail',SHED)
+ g.pinned--
+ return}
+ send(g,g.wave)
+ }
+ return}
+ if(g.enemies.length)return
+ if(!g.next){
+ g.next=g.time+79;g.shots=[];g.delays=[]
+ if(j===1||j===4)g.say(j===1?'“You boarded my porch. My turnips went bad.”':'“One tap. One address. Pick a Nell.”',168)
+ return}
+ if(g.time<g.next)return
+ if(j===1||j===4){
+ const k=j===1?'barnaby':'shrike'
+ g.stage='boss';spawn(g,k,vec(256,90),47,28)
+ g.record('boss',j,k)
+ }else resolved(g)
+}

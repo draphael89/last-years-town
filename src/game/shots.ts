@@ -1,0 +1,100 @@
+import type {Game} from './game'
+import {along,vec,pos,aim,dist,plus,TAU} from './math'
+import type {Point} from './math'
+import type {Material} from './items'
+import type {Shot,Enemy,Delay} from './types'
+import {hurt,SAFE} from './player'
+export function bolt(g:Game,p:Point,a:number,speed:number,owner:Shot['owner'],mat:Material|null,damage=1){
+ const s:Shot={...pos(p),id:g.serial++,age:0,v:along(a,speed),owner,mat,damage,life:405,r:owner==='nell'?2.5:3.2,bounce:0,echo:false,tool:0,hits:[],curve:0}
+ g.shots.push(s);return s
+}
+export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
+ if(e.hp<=0||e.wait>0||g.done)return
+ e.flash=4;e.hp-=n
+ if(e.r<14)e.knock=along(a,m==='ink'?4:1.3)
+ if(m==='ink')e.pin=e.r>14?16:52
+ g.fx('hit',e,a,m||'')
+ if(e.hp<=0){
+ e.hp=0;g.fx('defeat',e,a,e.kind,e.r>13?2:1)
+ g.freeze=Math.max(g.freeze,e.r>13?3:2)
+ g.stats.settled++
+ if(e.kind!=='hare')g.cash+=e.r>13?6:2
+ }
+}
+export function blast(g:Game,p:Point,n:number,rad=31,except=-1){
+ g.fx('burst',p,0,'stamp',rad)
+ for(const e of g.enemies)if(e.id!==except&&dist(p,e)<e.r+rad)damage(g,e,n,aim(p,e),'ink')
+}
+function delayed(g:Game,d:Delay){
+ if(d.kind==='echo'||d.kind==='enemyEcho'){
+ const ours=d.owner==='nell',s=bolt(g,d,d.angle,ours?6:1.64,d.owner,ours?null:'ink',d.power)
+ s.echo=true;s.tool=1;g.fx('tap',d,d.angle,'echo')
+ }else if(d.kind==='lob'){
+ g.fx('puff',d,0,'dough')
+ if(dist(d,g.p)<13)hurt(g,aim(d,g.p),'The baker’s mixing bowl')
+ for(let i=0;i<4;i++)bolt(g,d,i*TAU/4,1.18,d.owner,'dough')
+ }else blast(g,d,d.power,39)
+}
+function end(g:Game,s:Shot,hits=-1){
+ s.life=0
+ if(s.owner==='nell'){
+ if(s.mat==='dough')blast(g,s,15,34,hits)
+ if(s.tool===2){
+ if(hits>=0)blast(g,s,18,31,hits)
+ else g.delays.push({...pos(s),origin:pos(s),angle:0,kind:'cider',owner:'nell',left:60,total:60,power:26})
+ }
+ }
+}
+const cause={squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
+export function shots(g:Game){
+ const p=g.p
+ for(const d of g.delays)if(--d.left===0)delayed(g,d)
+ g.delays=g.delays.filter(d=>d.left>0)
+ for(const s of g.shots){
+ if(s.life<=0||g.done)continue
+ const player=s.owner==='nell'
+ s.age++
+ if(--s.life<=0){end(g,s);continue}
+ if(s.curve)s.v=along(Math.atan2(s.v.y,s.v.x)+s.curve,Math.hypot(s.v.x,s.v.y))
+ const count=player?Math.ceil(Math.hypot(s.v.x,s.v.y)/3):1
+ for(let n=0;n<count&&s.life>0;n++){
+ s.x+=s.v.x/count;s.y+=s.v.y/count
+ const a=Math.atan2(s.v.y,s.v.x)
+ if(s.x<28||s.x>484||s.y<65||s.y>258){
+ if(s.bounce>0){s.bounce--
+ if(s.x<28||s.x>484)s.v.x=-s.v.x
+ if(s.y<65||s.y>258)s.v.y=-s.v.y
+ g.fx('crack',s,a,'bounce')
+ }else{if(player){g.fx('crack',s,a,'wall');g.mark(s)}end(g,s)}
+ break}
+ if(!player&&dist(s,p)<s.r+4.2){
+ if(p.dash>=SAFE){
+ if(!p.tagged&&!p.stamp&&s.mat){p.tagged=true;p.stamp=s.mat;g.fx('steal',p,a,s.mat);g.stats.stolen++}
+ s.life=0
+ }else if(!p.inv){hurt(g,a,cause[s.owner as keyof typeof cause]);s.life=0}
+ }
+ if(!s.life)break
+ const obstacle=g.blocks.find(b=>b.hp>0&&dist(s,b)<b.r+s.r*.5)
+ if(obstacle){
+ if(obstacle.hp!==Infinity){
+ obstacle.hp-=player?s.damage:6
+ if(obstacle.hp<=0)g.fx('burst',obstacle,a,'box',16)}
+ if(s.bounce>0){
+ const normal=aim(obstacle,s),theta=2*normal+Math.PI-a
+ s.bounce--;s.v=along(theta,Math.hypot(s.v.x,s.v.y))
+ Object.assign(s,plus(obstacle,along(normal,obstacle.r+s.r+1)))
+ }else{if(player)g.fx('crack',s,a,'stone');end(g,s)}
+ break}
+ if(!player)continue
+ for(const e of g.enemies){
+ if(e.wait||e.hp<=0||s.hits.includes(e.id)||dist(e,s)>e.r+s.r)continue
+ damage(g,e,s.damage,a,s.tool===4?'ink':s.mat)
+ s.hits.push(e.id)
+ if(s.tool!==4){end(g,s,e.id);break}
+ }
+ }
+ }
+ g.shots=g.shots.filter(s=>s.life>0)
+ g.enemies=g.enemies.filter(e=>e.hp>0)
+ g.blocks=g.blocks.filter(b=>b.hp>0)
+}
