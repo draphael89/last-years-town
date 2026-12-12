@@ -11,5 +11,10 @@ chunk=chunk.replace(/<script[^>]*?src="([^"]+)"[^>]*><\/script>/g,(_,file)=>{
 })
 chunk=chunk.replace('</body>',()=>body.join('\n')+'</body>')
 if(!body.length||chunk.includes('src="./assets/')||chunk.includes('url(./assets/'))throw Error('Non-portable build')
+// The single-file edition carries the same third-party notices when it travels offline.
+const licenses=['phaser/LICENSE.md','@fontsource/jersey-10/LICENSE','@fontsource/silkscreen/LICENSE']
+const credits=licenses.map(path=>path+'\n'+fs.readFileSync('node_modules/'+path,'utf8')).join('\n\n')
+const notice='<script id="licenses" type="text/plain">'+credits.replaceAll(/<\/script/gi,'<\\/script')+'</script>'
+chunk=chunk.replace('</body>',()=>notice+'</body>')
 fs.writeFileSync(dir+'Last Year’s Town.html',chunk)
 console.log('Portable HTML',Math.round(chunk.length/1024)+' KiB')

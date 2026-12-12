@@ -43,6 +43,6 @@ export class Ink{
  }
  crop(x,y,w,h){let a=new Ink(w,h);a.put(this,-x,-y);return a}
  flip(){let a=new Ink(this.w,this.h);this.buf.forEach((c,i)=>a.buf[i+this.w-1-2*(i%this.w)]=c);return a}
- save(file){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,PNG.sync.write({width:this.w,height:this.h,data:Buffer.from(this.buf.buffer)}))}
+ save(file){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,PNG.sync.write({width:this.w,height:this.h,data:Buffer.from(this.buf.buffer)},{filterType:0,deflateStrategy:0}))}
 }
 export const scratch=process.env.BB_SCRATCH || 'art-source/review'
