@@ -12,7 +12,7 @@ import {equip,magazine,player} from './player'
 import {shots} from './shots'
 import {think} from './enemies'
 import {interactions,progress,pin,begin} from './town'
-import {tools} from './items'
+import {tools,type Material} from './items'
 const stats=()=>({dodges:0,hits:0,stolen:0,settled:0,counters:0,rooms:0,snaps:0,reloads:0,bossSnaps:0,bossReloads:0})
 export class Game{
  book:Book
@@ -87,7 +87,7 @@ export class Game{
  record(kind:string,id=0,info=''){if(this.track)this.events.push({frame:this.tick,at:this.time,kind,id,info})}
  say(s:string,n=126){this.toast=s;this.toastT=n}
  announce(s:string,n=104){this.banner=s;this.bannerT=n}
- fx(name:FxName,p:Point,angle=0,tone='',amount=1){this.fxQueue.push({name,...pos(p),angle,tone,amount})}
+ fx(name:FxName,p:Point,angle=0,tone='',amount=1,material?:Material|null){this.fxQueue.push({name,...pos(p),angle,tone,amount,material})}
  mark(p:Point){this.marks.push(pos(p));if(this.marks.length>38)this.marks.shift()}
  show(d:Dialog){this.dialog=d;this.fx('speak',this.p,0,d.id);this.onChange()}
  choose(i:number){

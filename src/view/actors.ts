@@ -55,7 +55,15 @@ export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:
  }else if(p?.snap){
  v.diamond(at.x-11,at.y-8,4,dark);v.diamond(at.x-11,at.y-8,3,gold);v.rect(at.x-12,at.y-9,2,2,pale)
  }
- if(p?.stamp){v.light(at.x,at.y,17,'#27ffd84a');v.diamond(at.x+9,at.y-17,4,dark);v.diamond(at.x+9,at.y-17,3,mint);v.diamond(at.x+9,at.y-17,1,pale)}
+ if(p?.stamp){
+ const x=at.x+(Math.cos(p.angle)>0?-14:14),y=at.y-20
+ v.light(at.x,at.y,17,'#27ffd84a')
+ v.sprite('charge-'+p.stamp,x-6,y-6)
+ for(let i=0;i<p.counter;i++){
+ const xx=x+4*(i-(p.counter-1)/2)
+ v.rect(xx-2,y+6,4,4,dark);v.rect(xx-1,y+7,2,2,mint)
+ }
+ }
 }
 function local(v:Pixel,p:Point,id:string,t:number,flip=false){
  const i=id==='vale'?Math.floor(t/14)%5:cel([350,120,270,170],1000*t/60)
@@ -164,19 +172,33 @@ function enemy(v:Pixel,e:Enemy,t:number){
 }
 export function projectile(v:Pixel,x:number,y:number,m:Material){
  v.oval(x+1,y+5,4,1,'#30153366')
- v.oval(x,y,5,5,'#280f30');v.oval(x,y,4,4,'#ac103d')
- v.oval(x,y-1,4,3,'#ff295c');v.oval(x,y,3,3,'#ff4161')
- v.oval(x,y-1,2,2,'#fffce5');v.rect(x-1,y-2,2,1,'#ffffff')
- if(m==='ink'){v.rect(x-1,y-6,3,2,dark);v.rect(x-1,y+4,3,2,dark)}
- if(m==='feather'){v.rect(x+4,y,3,1,danger);v.rect(x-6,y,3,1,danger)}
- if(m==='dough'){v.rect(x-2,y+2,5,1,'#ffa267')}
+ v.sprite('threat-'+m,x-6,y-6)
 }
 function bullets(g:Game,v:Pixel){
  for(let s of g.shots)if(s.owner==='nell'){
  const c=s.mat||s.echo?mint:gold
- v.line(s.x,s.y,s.x-s.v.x*1.4,s.y-s.v.y*1.4,c+'bf',2)
- v.oval(s.x,s.y,3,3,dark);v.oval(s.x,s.y,2,2,c)
- v.rect(s.x-1,s.y-1,2,2,pale)
+ const x=s.x,y=s.y
+ const unit=along(Math.atan2(s.v.y,s.v.x))
+ v.line(x,y,x-s.v.x*1.4,y-s.v.y*1.4,c+'9b',2)
+ if(s.mat&&s.tool!==3&&s.tool!==6)v.sprite('charge-'+s.mat,x-6,y-6)
+ else if(s.tool===0){
+ const q=plus(s,vec(-5*unit.x,-5*unit.y))
+ v.line(x-1,y-1,q.x-1,q.y-1,dark,4)
+ v.line(x,y,q.x,q.y,c,2);v.line(q.x-unit.y*2,q.y+unit.x*2,q.x+unit.y*2,q.y-unit.x*2,pale)
+ v.rect(x,y,2,2,pale)
+ }else if(s.tool===1){
+ const slant=unit.x>=0?-1:1
+ v.rect(x-3,y-3,7,7,dark);v.rect(x-2,y-2,5,5,s.echo?mint:'#fff1bc')
+ v.rect(x-1,y-1,3,1,'#563547');v.rect(x-1,y+1,2,1,'#986047')
+ v.rect(x+slant*3,y-2,1,4,mint)
+ }else if(s.tool===3){
+ v.diamond(x,y,3,dark);v.diamond(x,y,2,c);v.rect(x-1,y-1,2,1,pale)
+ }else if(s.tool===4){
+ v.oval(x,y,5,4,dark);v.oval(x,y,4,3,c);v.diamond(x,y,2,'#784036');v.line(x-1,y,x+1,y,pale)
+ }else{
+ v.oval(x,y,3,3,dark);v.oval(x,y,2,2,c)
+ v.rect(x-1,y-1,2,2,pale)
+ }
  if(s.tool===5){
  const spin=along(s.age*.44,4)
  v.line(s.x-spin.x,s.y-spin.y,s.x+spin.x,s.y+spin.y,dark,3)

@@ -29,7 +29,7 @@ export class Effects{
  let shake=0
  switch(f.name){
  case 'fire':{
- const c=o==='stamp'||o==='1'?mint:gold
+ const c=f.material||o==='1'?mint:gold
  this.flashes.push({p:f,a,c:c[0],n:4})
  this.scatter(f,6,c,1.7,10,'spark',a,1.4);this.scatter(f,1,warm,.9,32,'chip',a+1.9,.65)
  if(!reduced)this.kick=along(a+Math.PI,f.amount>1?2:o==='3'?1.8:.96)

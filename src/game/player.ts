@@ -44,7 +44,7 @@ function fire(g:Game){
  const last=!p.load[t],boost=(last&&has(g,'pea')?3:1)*(p.bonus&&has(g,'bobbin')?2:1)*(p.snap?1.5:1)*(has(g,'poise')&&p.focus>=20?1.8:1)
  const power=w.power*boost*(m?(p.perks.includes(3)?3.5:1.75):1)
  const echo=has(g,'amber')
- g.fx('fire',origin,a,m?'stamp':String(t),m||boost>1?2:1)
+ g.fx('fire',origin,a,String(t),m||boost>1?2:1,m)
  if(m)g.stats.counters++
  if(m&&g.shell===2)g.delays.push({...pos(origin),left:30,total:30,kind:'echo',angle:a,owner:'nell',power:power*.9,origin:pos(origin)})
  const split=m==='feather'||g.shell===0&&last||first&&has(g,'reed')

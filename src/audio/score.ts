@@ -63,6 +63,7 @@ export class Score{
  const trill=(pitches:number[],v=.1)=>pitches.forEach((a,i)=>play(a,a*.998,v,.33,'triangle',.064*i))
  this.pan=Math.max(-.62,Math.min(.62,(f.x-256)/335))
  const m=f.tone
+ const signature={band:1175,ink:784,dough:659,feather:1568} as const
  switch(f.name){
  case 'fire':{
  const pitch=Number([218,376,138,106,172,514,282][+m]||410)*(1+Math.random()*.05)
@@ -73,13 +74,21 @@ export class Score{
  if(m==='6'){play(480,212,.068,.18,'sawtooth');play(610,238,.062,.16,'sawtooth',.018)}
  if(m==='3'){play(1320,415,.36,.23,'hiss');play(127,43,.32,.24,'sine');play(2130,420,.17,.14,'hiss',.061)}
  if(m==='2'){play(780,246,.23,.175,'hiss');play(181,392,.14,.084,'sine',.042)}
- if(m==='stamp'||m==='1')play(930,480,.1,.13,'sine')
+ if(m==='1')play(930,480,.1,.13,'sine')
+ if(f.material){
+ const voice=signature[f.material]
+ play(voice,voice*.88,.108,.105,'sine',.015)
+ play(voice*1.49,voice*1.4,.061,.132,'triangle',.043)
+ }
  break}
  case 'hit':if(this.ctx.currentTime-this.lastHit<.022)break;this.lastHit=this.ctx.currentTime;play(610,134,.144,.075);play(2700,890,.158,.081,'hiss');play(143,53,.125,.123,'sine');break
  case 'crack':play(1440,990,.027,.065);break
  case 'step':play(460,230,.053,.058,'hiss');break
  case 'jump':play(800,4300,.23,.16,'hiss');play(220,520,.09,.088);break
- case 'steal':trill([790,1185,1580]);break
+ case 'steal':{
+ const pitch=signature[m as keyof typeof signature]||790
+ trill([pitch*.5,pitch*.75,pitch],.13)
+ break}
  case 'ouch':play(340,70,.19,.26,'sawtooth');play(770,110,.35,.29,'hiss');break
  case 'defeat':play(160,48,.31,.25);play(990,160,.34,.26,'hiss');if(m==='nell')trill([392,330,294,220],.22);else if(f.amount>1)trill([392,494,587,784],.152);else play(609,1104,.058,.102);break
  case 'snap':trill([880,1760],.14);play(1610,680,.106,.092,'square');break
