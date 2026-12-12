@@ -26,9 +26,9 @@ export const keepsakes=[
  {id:'shellac',name:'Shellac',effect:'Striking a pinned foe doubles damage. Every fifth hit pins.',brief:'Pinned targets take ×2'},
  {id:'star',name:'Lodestar',effect:'Your rounds bend toward nearby targets. Bursts reach 50% farther.',brief:'Seeking shots · larger bursts'},
  {id:'flywheel',name:'Mill penny',effect:'Run to cut a third off the time between shots.',brief:'Run to raise fire rate'},
- {id:'wattle',name:'Wattle comb',effect:'Each shot your plank stops sends three paper wasps back.',brief:'Block with F to call wasps'},
+ {id:'wattle',name:'Wattle comb',effect:'Each shot your plank stops sends three paper wasps back.',brief:'Block shots to call wasps'},
  {id:'clasp',name:'Magpie clasp',effect:'Swap tools to steal a nearby shot for two uses. Recharges in 1s.',brief:'Swap beside a shot'},
- {id:'wax',name:'Vermilion wax',effect:'Hit R on the gold notch during reload to release a swarm.',brief:'Time R to call wasps'},
+ {id:'wax',name:'Vermilion wax',effect:'Tap reload on the gold notch to release a swarm.',brief:'Time reload to call wasps'},
  {id:'poise',name:'Heron’s foot',effect:'Stand still for a third of a second to deal 80% more damage.',brief:'Hold still for +80%'}
 ] as const
 export type Relic=typeof keepsakes[number]['id']

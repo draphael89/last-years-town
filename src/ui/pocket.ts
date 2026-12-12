@@ -22,7 +22,8 @@ export function showPocket(g:Game,pix:Pixel,prefs:Prefs,close:()=>void){
  label('div','Spring '+g.year.number+'   /   '+seasonNames[season(g)],panel,'tiny')
  label('h1','Nell’s satchel')
  const reload=touch?'Load':padActive()?'LB':'R'
- label('p',weather[season(g)]+' '+reserve(g)/60+'s to beat the Collector. Your first 3 steals add 1s each. Tap '+reload+' on gold to finish reloading and power the next shot ×1.5.')
+ const about=label('p',weather[season(g)]+' '+reserve(g)/60+'s to beat the Collector. The first 3 crossings add 1s each. Tap '+reload+' on gold to load fast and hit ×1.5.')
+ const firstText=about.textContent
  const list=label('div','',panel,'inventory')
  const pair=(name:string,detail:string,icon:string)=>{
  const li=label('section','',list)
@@ -46,7 +47,28 @@ export function showPocket(g:Game,pix:Pixel,prefs:Prefs,close:()=>void){
  }
  if(g.shell>=0)pair(shells[g.shell].name,shells[g.shell].detail,'shell'+g.shell)
  for(const i of p.perks)pair(benefits[i].name,benefits[i].text,'perk'+i)
- panel.dataset.full=String(list.children.length>8)
+ const entries=Array.from(list.children) as HTMLElement[]
+ const pages=Math.ceil(entries.length/8)
+ if(pages>1){
+ let page=0
+ const size=Math.ceil(entries.length/(2*pages))*2
+ const nav=label('div','',panel,'pages')
+ nav.setAttribute('aria-label','Inventory pages')
+ const prev=label('button',touch?'‹ Back':padActive()?'‹ D-pad':'‹ Left',nav,'button prevPage')
+ const count=label('span','',nav);count.setAttribute('aria-live','polite')
+ const next=label('button',touch?'More ›':padActive()?'D-pad ›':'Right ›',nav,'button nextPage')
+ const turn=(dir:number)=>{
+ page=(page+dir+pages)%pages
+ entries.forEach((node,i)=>node.hidden=Math.floor(i/size)!==page)
+ count.textContent=(page+1)+' / '+pages
+ about.textContent=page?'The queue takes back your old shell when you trade. Your keepsakes work on both tools.':firstText
+ if(dir)g.fx('paper',g.p)
+ }
+ prev.onclick=()=>turn(-1);next.onclick=()=>turn(1)
+ turn(0)
+ panel.dataset.pages=String(pages)
+ }
+ panel.dataset.full=String(entries.length>6)
  const btn=label('button',touch?'Close satchel':padActive()?'Close satchel  ·  View':'Close satchel  ·  I',panel,'button pick active')
  btn.prepend(illustration('wash','wash',pix),illustration('quill','quill',pix))
  btn.onclick=close

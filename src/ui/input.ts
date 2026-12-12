@@ -79,7 +79,7 @@ export class Input{
  const [mx,my,ax,ay]=pad.axes.map(v=>Math.abs(v)<.2?0:v)
  if(mx||my||ax||ay||pad.buttons.some(b=>b.pressed)){method('pad');this.pointer=false}
  x+=mx||0;y+=my||0;rx+=ax||0;ry+=ay||0
- for(let [k,b] of [[0,'Space'],[1,'KeyF'],[2,'KeyE'],[3,'KeyQ'],[4,'KeyR'],[5,'Space'],[8,'KeyI'],[9,'Escape'],[12,'ArrowUp'],[13,'ArrowDown']] as const){
+ for(let [k,b] of [[0,'Space'],[1,'KeyF'],[2,'KeyE'],[3,'KeyQ'],[4,'KeyR'],[5,'Space'],[8,'KeyI'],[9,'Escape'],[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']] as const){
  if(pad.buttons[k]?.pressed||k===12&&my<-.62||k===13&&my>.62){if(!this.pressedPad.has(k)){this.pressedPad.add(k);if(!this.callback(b))this.pressed.add(b)}}
  else this.pressedPad.delete(k)
  }

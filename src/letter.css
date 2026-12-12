@@ -51,6 +51,11 @@
 .panel .bagLink{color:#145354}
 .toggles button.bagLink:before{content:none}
 .panel.pocket{left:0;width:81cqw;padding:2.4cqw 5.5cqw 2.34cqw 5.7cqw}
+ .panel .pages{position:absolute;top:3.83cqw;right:6.6cqw;display:flex;align-items:center;gap:1.4cqw}
+.panel .pages button{font-size:2.36cqw;color:#165554;padding:.75cqw .49cqw}
+.panel .pages span{font-size:2.6cqw;color:#97401e}
+.panel .pages button:hover,.toggles button.active{text-decoration:underline;color:#ac482b}
+.panel.pocket[data-pages] .inventory{min-height:22cqw;align-content:start}
 .pocket h1{margin:.45cqw 0 .78cqw;font-size:4.3cqw}
 .pocket p{font-size:2.13cqw;margin-bottom:1.17cqw}
 .pocket .inventory{display:grid;grid-template-columns:1fr 1fr;column-gap:2.29cqw;row-gap:.93cqw}

@@ -33,6 +33,9 @@ export class Hud{
  paused=false
  bag=false
  pauseBeforeBag=false
+ selectionBeforeBag=0
+ touchWidth=0
+ controlAreas=new Map<HTMLElement,{x:number,y:number,r:number}>()
  selected=0
  trim:Trim
  lastDialog:Dialog|null|undefined=undefined
@@ -48,11 +51,12 @@ export class Hud{
  }
  toggleBag(){
  if(this.g.done||this.g.dialog?.id==='notes')return
- if(!this.bag)this.pauseBeforeBag=this.paused
+ if(!this.bag){this.pauseBeforeBag=this.paused;this.selectionBeforeBag=this.selected}
  this.bag=!this.bag
  this.paused=this.bag||this.pauseBeforeBag
  this.unstick()
  this.menu()
+ if(!this.bag&&this.blocked){this.selected=this.selectionBeforeBag;this.highlight()}
  }
  pause(){
  if(this.bag){this.toggleBag();return}
@@ -60,6 +64,7 @@ export class Hud{
  this.paused=!this.paused;this.unstick();this.menu()
  }
  key(code:string){
+ if(padActive()&&this.blocked&&code==='KeyF')code='Escape'
  if(this.g.done&&this.g.outro){
  if(['Escape','Space','Enter','KeyE','KeyR','Digit1','Digit2'].includes(code)){
  this.g.outro=0;this.menu()
@@ -68,12 +73,21 @@ export class Hud{
  return true
  }
  if(code==='KeyI'){this.toggleBag();return true}
- if(this.bag){if(['Escape','KeyP','Tab','Enter','Space','KeyE','Digit1'].includes(code))this.toggleBag();return true}
+ if(this.bag){
+ if(['Escape','KeyP','Tab','Enter','Space','KeyE','Digit1'].includes(code))this.toggleBag()
+ if(['ArrowLeft','KeyA','ArrowRight','KeyD'].includes(code)){
+ const button=code==='ArrowLeft'||code==='KeyA'?'.prevPage':'.nextPage'
+ document.querySelector<HTMLButtonElement>('#curtain '+button)?.click()
+ }
+ return true
+ }
  if(code==='Escape'||code==='KeyP'||code==='Tab'){
  if(this.g.dialog)this.g.cancel()
  else this.pause()
  return true}
  if(!this.blocked)return false
+ if(this.paused&&code==='ArrowLeft')this.select(-1)
+ if(this.paused&&code==='ArrowRight')this.select(1)
  if(code==='ArrowUp'||code==='KeyW')this.select(-1)
  if(code==='ArrowDown'||code==='KeyS')this.select(1)
  if(['Enter','Space','KeyE'].includes(code))this.activate(this.selected)
@@ -82,12 +96,17 @@ export class Hud{
  return true
  }
  select(d:number){
- const n=document.querySelectorAll('#curtain .pick').length
+ const n=document.querySelectorAll('#curtain .pick,#curtain .toggles button').length
  if(n){this.selected=(this.selected+n+d)%n;this.highlight()}
  }
- highlight(){document.querySelectorAll('#curtain .pick').forEach((el,i)=>el.classList.toggle('active',this.selected===i))}
+ highlight(){document.querySelectorAll('#curtain .pick,#curtain .toggles button').forEach((el,i)=>el.classList.toggle('active',this.selected===i))}
  activate(i:number){
- if(i<0||i>=document.querySelectorAll('#curtain .pick').length)return
+ const total=document.querySelectorAll('#curtain .pick').length
+ if(i<0)return
+ if(i>=total){
+ if(this.paused)document.querySelectorAll<HTMLButtonElement>('#curtain .toggles button')[i-total]?.click()
+ return
+ }
  this.unstick()
  if(this.paused){
  if(i===0)this.pause()
@@ -132,7 +151,7 @@ export class Hud{
  body=(won?g.ending:dry?'The tank ran dry. The Collector had '+(race?.remaining??0)+'% left. '+advice:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
  const receipt=race?race.snaps+'/'+race.reloads+' gold reloads  •  '+race.refills+'/3 refills  •  '+p.hp+' hearts':g.stats.settled+' claims  •  '+g.stats.stolen+' steals  •  '+g.stats.snaps+' gold reloads'
  extra='<div class="tiny">'+receipt+'  •  '+Math.floor(g.elapsed/3600)+'m '+Math.floor(g.elapsed%3600/60)+'s</div>'
- opts=[['Back to Plum Street','See who came home.'],['Quick descent','R  ·  Straight to last year’s town.']]
+ opts=[['Back to Plum Street','See who came home.'],['Quick descent',(touch()||padActive()?'':'R  ·  ')+'Straight to last year’s town.']]
  }else if(g.dialog){
  by=g.dialog.by;title=g.dialog.title;body=g.dialog.body
  opts=g.dialog.choices.map(c=>{
@@ -156,14 +175,38 @@ export class Hud{
  const btn=document.createElement('button')
  const sync=()=>{btn.className='button '+(this.prefs[id]?'on':'');btn.textContent=label+(this.prefs[id]?' on':' off')}
  btn.onclick=()=>{this.prefs[id]=!this.prefs[id];this.save();sync();btn.blur()};sync();controls.append(btn)}
- const pocket=document.createElement('button');pocket.className='button bagLink';pocket.textContent=touch()?'Satchel':'Satchel  [I]';pocket.onclick=()=>this.toggleBag();controls.prepend(pocket)
+ const pocket=document.createElement('button');pocket.className='button bagLink';pocket.textContent=touch()?'Satchel':padActive()?'Satchel  [View]':'Satchel  [I]';pocket.onclick=()=>this.toggleBag();controls.prepend(pocket)
  panel.append(controls)
  }
  drawLetter(panel,this.pix,this.g,this.paused,this.prefs)
  if(['cache','market','tool','twins','post','inherit'].includes(g.dialog?.id||'')){
- const bag=document.createElement('button');bag.className='button compare';bag.textContent=touch()?'Compare':'Compare  [I]';bag.onclick=()=>this.toggleBag();panel.append(bag)
+ const bag=document.createElement('button');bag.className='button compare';bag.textContent=touch()?'Compare':padActive()?'Compare  [View]':'Compare  [I]';bag.onclick=()=>this.toggleBag();panel.append(bag)
  }
  box.replaceChildren(panel);this.highlight();this.changed()
+ }
+ dimNearThreats(){
+ // Keep the hit targets fixed. Thin only the paint over live play.
+ const g=this.g
+ const mobile=$('mobile')
+ if(this.touchWidth!==window.innerWidth+window.innerHeight*10000){
+ this.touchWidth=window.innerWidth+window.innerHeight*10000
+ this.controlAreas.clear()
+ }
+ for(const control of mobile.children as HTMLCollectionOf<HTMLElement>){
+ if(control.hidden)continue
+ let area=this.controlAreas.get(control)
+ if(!area){
+ const bounds=mobile.getBoundingClientRect(),rect=control.getBoundingClientRect()
+ if(!bounds.width||!rect.width)continue
+ const x=(rect.x-bounds.x+rect.width/2)*512/bounds.width,y=(rect.y-bounds.y+rect.height/2)*288/bounds.height
+ area={x,y,r:rect.width/bounds.width*256+8}
+ this.controlAreas.set(control,area)
+ }
+ const {x,y,r}=area
+ const near=(p:{x:number,y:number})=>Math.hypot(p.x-x,p.y-y)<r
+ const dim=near(g.p)||g.enemies.some(e=>!e.meter&&near(e))||g.shots.some(s=>s.owner!=='nell'&&near(s))
+ control.classList.toggle('transparent',dim)
+ }
  }
  draw(){
  const g=this.g,p=g.p
@@ -208,6 +251,7 @@ export class Hud{
  $('water').dataset.fill=String(!!g.topUp)
  let a=g.action
  if(touch()){
+ this.dimNearThreats()
  const pad=document.querySelector<HTMLElement>('[data-pad=KeyE]')!
  const role=a&&!p.reload?'Use':'Load'
  pad.dataset.state=notch(p)?'now':''

@@ -124,6 +124,7 @@ export class Game{
  this.onChange()
  }
  enter(index:Exclude<Floor,0>,place:Exclude<Place,'post'|'spring'>){
+ if(index===2)this.branch=place==='mill'?1:0
  if(this.room.index===0)this.year.marks=this.marks.slice(-8)
  const old=index===1?this.book.history[0]||null:index===3?this.book.history[1]||null:null
  const plan=old?.plan||(index===1?this.year.plan:choosePlan((this.year.plan.seed^Math.imul(18677,index+this.branch*6))>>>0))
