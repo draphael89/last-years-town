@@ -41,7 +41,7 @@ test('a whole short strip that falls short tells the player to close the distanc
  const g=new Game()
  g.transition=0;g.blocks=[];g.charms=[]
  const e=g.enemies.find(e=>e.meter)!
- Object.assign(e,{x:65,y:204})
+ Object.assign(e,{x:41,y:204})
  equip(g,3)
  for(let i=0;i<63;i++)g.step({...idle(),shoot:true})
  assert.equal(g.practice.score,0)
