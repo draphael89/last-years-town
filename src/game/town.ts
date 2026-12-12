@@ -184,7 +184,7 @@ function send(g:Game,index:number){
 }
 export function begin(g:Game){
  if(g.room.index===3)g.say(g.branch?'The mill flooded our street · jump the stream to reload':'Your apple seeds took root · dodge for a burst',184)
- if(g.room.index===2)g.say(g.branch?'Dodge through water to refill your tool':'Dodge over apples to burst them',172)
+ if(g.room.index===2)g.say(g.branch?'Jump the stream to reload and stop a wave':'Dodge for the apple before the dormouse takes it',172)
  if(g.room.index===4)g.say(g.room.wet?'Run to the water to wash away ink':'The pump is dry. You sent the water upstairs.',220)
  if(g.room.index===1){
  g.pinned=g.year.boarded?240:0;g.pinUsed=g.year.boarded

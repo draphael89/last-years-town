@@ -79,6 +79,16 @@ export function windfall(g:Game){
  if(at)g.apples.push({...at,branch:tree,age:0})
  }
 }
+function interrupt(g:Game,at?:Point){
+ for(const e of g.enemies){
+ if(!e.wind||e.hp<=0)continue
+ if(at?e.attack!=='scrump'||dist(at,e.target)>1:e.attack!=='surge')continue
+ e.attack=null;e.wind=0;e.stun=70;e.cd=24;e.cycle++
+ g.fx('snap',e);g.record('interrupt',e.id,e.kind)
+ g.say(at?'Caught the dormouse · two bursting shots':'Broke the wave · two bouncing shots',55)
+ if(!at){g.p.stamp='band';g.p.counter=Math.max(g.p.counter,2)}
+ }
+}
 export function terrain(g:Game){
  const p=g.p
  if(hasTrees(g)){
@@ -86,6 +96,7 @@ export function terrain(g:Game){
  if(++f.age===32)g.fx('step',f,0,'land')
  if(f.age<32||!p.dash||dist(f,p)>20)continue
  f.age=999
+ interrupt(g,f)
  g.fx('steal',p,0,'dough')
  p.stamp='dough';p.counter=Math.max(p.counter,2)
  blast(g,f,46,56)
@@ -95,7 +106,9 @@ export function terrain(g:Game){
  }
  if(hasRace(g)&&(g.stage==='fight'||g.stage==='duel')){
  if(g.millCD)g.millCD--
- if(!g.millCD&&crosses(p)&&p.dash>0&&p.load[p.item]<g.capacity){
+ const wave=g.enemies.some(e=>e.attack==='surge'&&e.wind>0)
+ if(!g.millCD&&crosses(p)&&p.dash>0&&(wave||p.load[p.item]<g.capacity)){
+ if(wave)interrupt(g)
  g.millCD=94;p.reload=0;p.load[p.item]=g.capacity
  g.fx('water',p);g.fx('ready',p);g.fx('steal',p,0,'band')
  g.record('mill')

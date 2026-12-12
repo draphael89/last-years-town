@@ -1,6 +1,6 @@
 import {hasRace} from '../game/terrain'
 import {pressure} from '../game/practice'
-import {SPLASH,rushWidth,drops,pins} from '../game/patterns'
+import {SPLASH,rushWidth,drops,pins,wakeGap,wakeSide} from '../game/patterns'
 import {hedge,testimony} from '../game/enemies'
 import {stall} from '../game/market'
 import {Pixel,cel,clocks} from './pixel'
@@ -73,7 +73,25 @@ function telegraph(v:Pixel,e:Enemy,t:number){
  if(!e.wind)return
  let k=e.attack!,u=e.wind/e.duration
  const hot=u<.32,c=hot?'#ff3656':'#ffe67e'
- if(k==='brood'){
+ if(k==='scrump'){
+ const q=e.target
+ v.line(e.x,e.y-12,q.x,q.y,'#2a102780',2,3,5)
+ v.line(e.x,e.y-12,q.x,q.y,'#ffce4e',1,3,5)
+ v.ring(q.x,q.y,13,dark,2);v.ring(q.x,q.y,13,danger)
+ v.ring(q.x,q.y,15,c,1,1-u)
+ v.diamond(q.x,q.y-19,4,dark);v.diamond(q.x,q.y-19,3,c)
+ }else if(k==='surge'){
+ const side=wakeSide(e),y=wakeGap(e)
+ for(const ray of e.rays){
+ const o=ray.origin!
+ v.line(o.x,o.y,o.x+side*42,o.y,'#ff2d5744',3)
+ v.diamond(o.x,o.y,5,dark);v.diamond(o.x,o.y,4,c)
+ v.line(o.x-side,o.y-2,o.x+side,o.y,dark);v.line(o.x+side,o.y,o.x-side,o.y+2,dark)
+ }
+ const x=339+side*27
+ for(const offset of [-11,11])v.line(x,y+offset,x+side*47,y+offset,mint,1,4,6)
+ v.line(e.x,e.y-5,339,y,'#88d7be8a',1,2,7)
+ }else if(k==='brood'){
  v.ring(e.x,e.y,14+17*u,'#7bded7b5')
  }else if(k==='hedge'){
  const {y,list}=hedge(e)
@@ -145,7 +163,7 @@ function enemy(v:Pixel,e:Enemy,t:number){
  v.oval(e.x,e.y,r,4,'#3f193b55');v.ring(e.x,e.y,r,'#70254288',1)
  v.diamond(e.x,e.y-5,5,dark);v.diamond(e.x,e.y-5,4,gold);v.rect(e.x,e.y-7,1,3,dark);v.rect(e.x,e.y-3,1,1,dark)
  return}
- const f=e.wind?3:e.charge||e.stun>5?4:[0,1,0,2][Math.floor(e.walk/4)%4]
+ const f=e.wind?(e.kind==='beaver'||e.kind==='dormouse')&&e.wind<=18?5:3:e.charge||e.stun>5?4:[0,1,0,2][Math.floor(e.walk/4)%4]
  let k=e.kind as string
  if(k==='shrike'&&e.wind)k+=e.attack
  if(e.kind==='shrike'&&e.alt){
@@ -160,7 +178,7 @@ function enemy(v:Pixel,e:Enemy,t:number){
  v.line(e.x-6,e.y+9,e.x+6,e.y+9,'#ff467e',1)
  }
  if(e.wind){
- const x=e.x+(e.kind==='baker'?17:e.kind==='barnaby'?24:e.kind==='shrike'?30:0),y=e.y-(e.r>=14?36:e.kind==='baker'?23:28)
+ const x=e.x+(e.kind==='baker'?17:e.kind==='barnaby'?24:e.kind==='shrike'?30:e.kind==='beaver'||e.kind==='dormouse'?14:0),y=e.y-(e.r>=14?36:e.kind==='baker'?23:28)
  const u=1-e.wind/e.duration
  v.diamond(x,y,6,dark);v.diamond(x,y,5,u>.72?pale:danger)
  v.rect(x-1,y-3,2,4,dark);v.rect(x-1,y+2,2,1,dark)

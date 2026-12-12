@@ -1,7 +1,7 @@
 import {flank} from './sight'
 import {tickMeter} from './practice'
 import type {Game} from './game'
-import {dist,vec,aim,along,TAU,pos,plus,clamp,type Point} from './math'
+import {dist,vec,aim,along,TAU,pos,plus,clamp,nearest,type Point} from './math'
 import {wetAt,move,barrier,canStand} from '../world/geometry'
 import type {Attack,Enemy,Kind} from './types'
 import type {Material} from './items'
@@ -11,6 +11,8 @@ import {reserve} from './fortune'
 import {hurt} from './player'
 import {bolt} from './shots'
 const species={
+ dormouse:{health:54,r:9,speed:.87,reach:100,pattern:['scrump','band'],cd:64},
+ beaver:{health:60,r:11,speed:.67,reach:126,pattern:['surge','band'],cd:70},
  cuckoo:{health:710,r:15,speed:1.14,reach:127,pattern:['brood','copy','fan'],cd:48},
  squirrel:{health:36,r:9,speed:.54,reach:114,pattern:['band'],cd:78},
  baker:{health:46,r:10,speed:.47,reach:140,pattern:['lob'],cd:90},
@@ -20,7 +22,7 @@ const species={
  crow:{health:32,r:8,speed:.84,reach:86,pattern:['call','band'],cd:72},
  shrike:{health:1810,r:17,speed:.86,reach:118,pattern:['pin','sweep','wheel','dive','fan','stamp'],cd:42}
 } as const
-export const durations:Record<Attack,number>={band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30,hedge:50,brood:46}
+export const durations:Record<Attack,number>={scrump:60,surge:58,band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30,hedge:50,brood:46}
 export function spawn(g:Game,kind:Kind,point:Point,wait=38,delay=20,load=0,coat=0){
  const spec=species[kind]
  let center=pos(point)
@@ -56,8 +58,11 @@ export function hedge(e:Enemy){
  return {y,list}
 }
 export function warn(g:Game,e:Enemy,attack:Attack){
+ const crop=attack==='scrump'?nearest(g.p,g.apples.filter(f=>f.age>=24&&f.age<330)):undefined
+ if(attack==='scrump'&&!crop)attack='band'
  e.attack=attack;e.wind=e.duration=durations[attack]
  e.heading=aim(e,g.p);e.target=pos(g.p);e.dir=Math.cos(e.heading)<0?-1:1
+ if(crop){e.target=pos(crop);e.heading=aim(crop,g.p);e.dir=crop.x<e.x?-1:1}
  if(attack==='brood')prepare(g,e)
  if(e.kind==='cuckoo'&&attack==='copy')e.load=g.p.item
  e.path=attack==='dive'||attack==='cart'?lane(g,e):[]
@@ -71,7 +76,7 @@ function release(g:Game,e:Enemy){
  g.record('attack',e.id,at)
  const fast=quickness(g)
  for(const ray of e.rays){
- const shot=bolt(g,e,ray.angle,ray.speed,e.kind,ray.material)
+ const shot=bolt(g,ray.origin||e,ray.angle,ray.speed,e.kind,ray.material)
  shot.curve=ray.curve
  }
  for(const point of drops(e)){
@@ -83,6 +88,11 @@ function release(g:Game,e:Enemy){
  g.delays.push({...pos(point),origin:pos(e),angle:direction,owner:e.kind,total:left,left,kind,power:fast})
  }
  switch(at){
+ case 'scrump':
+ g.apples=g.apples.filter(f=>dist(f,e.target)>1)
+ g.fx('puff',e.target,0,'dough')
+ break
+ case 'surge':g.fx('water',e);break
  case 'brood':lay(g);break
  case 'fan':{
  if(e.kind==='fisher')break

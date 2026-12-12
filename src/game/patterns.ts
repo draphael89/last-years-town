@@ -1,7 +1,7 @@
 import type {Game} from './game'
 import type {Enemy} from './types'
 import {along,clamp,dist,plus,pos,TAU,vec,type Point} from './math'
-import {canStand} from '../world/geometry'
+import {canStand,TRENCH} from '../world/geometry'
 import type {Material} from './items'
 import {has} from './fortune'
 
@@ -9,7 +9,9 @@ export const CONTACT=4
 export const SPLASH=13
 export const rushWidth=(e:Enemy)=>e.r+CONTACT
 export const quickness=(g:Game)=>(g.room.index>2?1.08:1)*(g.isHard?1.08:1)
-export type Ray={angle:number,speed:number,curve:number,material:Material}
+export type Ray={angle:number,speed:number,curve:number,material:Material,origin?:Point}
+export const wakeGap=(e:Enemy)=>e.target.y>159?122:199
+export const wakeSide=(e:Enemy)=>e.target.x<TRENCH?-1:1
 // At the tell, commit to a path. A disappearing box cannot extend a committed
 // charge past its marker. A new obstruction can still stop it early.
 export function lane(g:Game,e:Enemy){
@@ -35,6 +37,20 @@ export function volley(g:Game,e:Enemy){
  for(let j=0;j<n;j++)rays.push({angle:e.heading+(j-(n-1)/2)*step,speed:speed*quickness(g),material,curve})
  }
  switch(e.attack){
+ case 'scrump':{
+ // Three groups of tumbling pips come from the marked fruit.
+ for(let i=0;i<3;i++)for(let j=-1;j<=1;j++){
+ rays.push({origin:pos(e.target),angle:e.heading+i*TAU/3+j*.24,speed:(j?1.39:1.68)*quickness(g),curve:j*.005,material:'dough'})
+ }
+ break}
+ case 'surge':{
+ const side=wakeSide(e)
+ for(let i=0;i<13;i++){
+ const y=78+i*14
+ if(Math.abs(y-wakeGap(e))<20)continue
+ rays.push({origin:vec(TRENCH+side*27,y),angle:side>0?0:Math.PI,speed:1.83*quickness(g),curve:0,material:'band'})
+ }
+ break}
  case 'band':add(3,.245,1.52,'band');break
  case 'call':{
  const ink=g.room.place==='mill'
@@ -65,7 +81,7 @@ export function spokes(g:Game,e:Enemy){
  const factor=has(g,'clock')?.9:1
  return e.rays.map(ray=>{
  const path:Point[]=[]
- let loc=pos(e),a=ray.angle
+ let loc=pos(ray.origin||e),a=ray.angle
  for(let i=0;i<Math.ceil(39/(ray.speed*factor));i++){
  a+=ray.curve
  loc=plus(loc,along(a,ray.speed*factor));path.push(loc)

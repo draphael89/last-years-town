@@ -1,3 +1,4 @@
+import {keepers} from './keepers.mjs'
 import {motifsArt} from './motifs.mjs'
 import {waterfront} from './waterfront.mjs'
 import {passArt} from './passing.mjs'
@@ -52,7 +53,7 @@ for(let [name,fn] of Object.entries({box,well,sluice,dry:(a,x,y)=>sluice(a,x,y,f
 import {cover} from './frontispiece.mjs'
 import {title,lookout} from './letterhead.mjs'
 for(let i=0;i<12;i++)add('wheel'+i,wheel(i))
-trimming(add);stationery(add);trinkets(add);trades(add);birdArt(add);extras(add);passArt(add);waterfront(add);motifsArt(add)
+trimming(add);stationery(add);trinkets(add);trades(add);birdArt(add);extras(add);passArt(add);waterfront(add);motifsArt(add);keepers(add)
 add('cover',cover());add('title',title());for(let n=0;n<3;n++)add('lookout'+n,lookout(n))
 atlas.crop(0,0,atlas.w,y+row).save('src/assets/atlas.png')
 fs.writeFileSync('src/assets/index.json',JSON.stringify({index,clocks}))

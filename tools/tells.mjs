@@ -9,7 +9,7 @@ await browser(async p=>{
  const {g,scene,score,view,step}=lab
  scene.manual=true
  score.prefs.sfx=score.prefs.music=false
- const tests=[['squirrel','band'],['baker','lob'],['crow','call'],['crow','call',0,'mill'],['crow','band'],['fisher','dive'],['fisher','fan'],
+ const tests=[['dormouse','scrump',0,'orchard'],['dormouse','band'],['beaver','surge',0,'mill'],['beaver','band'],['squirrel','band'],['baker','lob'],['crow','call'],['crow','call',0,'mill'],['crow','band'],['fisher','dive'],['fisher','fan'],
  ['cuckoo','brood'],['cuckoo','fan'],...[0,1,2,3,4,5,6].map(tool=>['cuckoo','copy',tool]),
  ...['cart','stamp','fan'].map(attack=>['barnaby',attack]),
  ...[0,1,2,3,4,5,6].map(tool=>['hare','copy',tool]),['hare','band'],['hare','stamp'],
@@ -25,12 +25,13 @@ await browser(async p=>{
  const table=[]
  const origin=view.v.c.canvas
  for(const [kind,attack,tool=0,district] of tests){
- g.home(); if(district==='mill')g.enter(2,'mill');else g.enter(kind==='shrike'?4:1,kind==='shrike'?'works':'autumn');if(kind==='cuckoo')g.room.place='post';g.p.item=tool
+ g.home(); if(district)g.enter(2,district);else g.enter(kind==='shrike'?4:1,kind==='shrike'?'works':'autumn');if(kind==='cuckoo')g.room.place='post';g.p.item=tool
  g.enemies=[];g.blocks=[];g.events=[];g.stage='boss';g.transition=0;g.bannerT=g.toastT=0
  g.fxQueue.length=0;view.fx.clear()
  Object.assign(g.p,{x:240,y:184})
  const x=142,y=158
  const e=spawn(g,kind,{x,y},0,220,tool)
+ if(attack==='scrump')g.apples=[{x:211,y:155,branch:{x:190,y:132},age:63}]
  const line=52+i*78
  const take=(col)=>{
  const w=col<3?92:col===3?216:214,h=74
@@ -57,7 +58,7 @@ await browser(async p=>{
  }
  const [tell,release]=['tell','attack'].map(t=>g.events.find(v=>v.kind===t))
  step(20);take(3);step(36);take(4)
- label(kind.toUpperCase()+'   '+attack+(district?' mill':'')+(attack==='copy'?' '+tool:''),12,line+27)
+ label(kind.toUpperCase()+'   '+attack+(district?' '+district:'')+(attack==='copy'?' '+tool:''),12,line+27)
  label(Math.floor(n*1000/60)+' ms   /   '+visible+' fr',12,line+49,'#79e6da')
  table.push({kind,attack,district,tool,n,visible,min,elapsed:release.at-tell.at})
  i++

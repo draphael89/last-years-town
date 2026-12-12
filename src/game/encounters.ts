@@ -77,7 +77,18 @@ export function formation(g:Game,wave:number){
  const rnd=prng((g.year.plan.seed^Math.imul(g.room.index*4+wave+11,0x514e69bf))>>>0)
  const group=page[Math.floor(rnd()*page.length)]
  const flip=rnd()<.5
- return group.map(([kind,x,y])=>({kind,point:vec(flip?512-x:x,y)}))
+ const lineup=group.map(([kind,x,y])=>({kind,point:vec(flip?512-x:x,y)}))
+ // The resident opens the contest over a piece of terrain. A different
+ // neighbor covers them each spring. One pursues the party into the rain.
+ const site=g.room.place
+ if((site==='orchard'||site==='mill')&&(wave===0||wave===2&&rnd()<.66)||site==='rain'&&wave===1){
+ const right=site==='mill'||site==='rain'&&g.branch===1
+ const place=right?vec(421,flip?191:126):vec(flip?171:350,108)
+ const specialist:Kind=right?'beaver':'dormouse'
+ if(!wave)lineup.unshift({kind:specialist,point:place})
+ else lineup.splice(1,1,{kind:specialist,point:place})
+ }
+ return lineup
 }
 export function shouldRing(g:Game){
  if(!g.enemies.length)return true
