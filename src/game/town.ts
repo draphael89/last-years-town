@@ -1,3 +1,6 @@
+import {windfall} from './terrain'
+import {formation,count,shouldRing} from './encounters'
+import {award,keepsakes,parcel,season,postage,weather} from './fortune'
 import {brace,pry,shove} from './carpentry'
 import {browse,stall} from './market'
 import type {Game} from './game'
@@ -46,7 +49,7 @@ export function interactions(g:Game):Action[]{
  add('shed',SHED,g.year.boarded?'Pry open':'Board both shutters',()=>board(g),35)
  add('water',LEVER,g.year.wet?'Close sluice':'Flood the trench',()=>changeWater(g),28)
  add('tools',rack,'Borrow a tool',()=>kit(g),38)
- add('notice',NOTICE,'Town register',()=>letter(g,'Department of Water','Annual instructions','Each spring the Tree grows a fresh town. Board the empty houses below. One bucket per address. Change tools with Q. Board the north door with F.'),29)
+ add('notice',NOTICE,'Town register',()=>letter(g,'Department of Water','Annual instructions','Each spring the Tree grows a fresh town. Board the empty houses below. One bucket per address. '+weather[season(g)]+' Turn in strong equipment before the Rate Collector closes the tap.'),29)
  add('home',house,'9 Plum Street',()=>letter(g,'9 Plum Street • Nell','A second receipt','A rent receipt under my door. Paid yesterday. My handwriting. I make the loop of the nine that way.'),28)
  add('neighbor',neighbor,'Talk to Mrs. Vale',()=>letter(g,'Mrs. Vale  •  sweeping since April','Mind the step',g.book.year===1?'Last spring I left my broom on the landing. It’s gone now. But every morning at six, I hear someone sweeping underneath.':'Have you seen the other you? She’s down there using your '+tools[g.book.history[0]?.tool??0].name+'. I’d ask for it back.'),27)
  for(const id of g.book.saved){
@@ -63,8 +66,8 @@ export function interactions(g:Game):Action[]{
  if(g.room.index===1||g.room.index===3)add('house',house,'Read the door',()=>letter(g,'9 Plum Street','The nail heads','Smooth wood on this side. She drove the nails from inside.'),31)
  if(!g.cache)add('reward',chest,'Open the parcel',()=>reward(g),34)
  if(g.room.index===1){
- add('orchard',LEFT,'Cider Walk · orchard',()=>route(g,0),41)
- add('mill',RIGHT,'Millrace · cellar',()=>route(g,1),41)
+ add('orchard',LEFT,'Cider Walk · close range',()=>route(g,0),41)
+ add('mill',RIGHT,'Millrace · distance',()=>route(g,1),41)
  }else if(g.room.index===2)add('down',SOUTH,'Two springs down',()=>g.enter(3,'rain'),41)
  else if(g.room.index===3)add('works',WELL,'Enter the waterworks',()=>g.enter(4,'works'),48)
  else if(g.room.index===4)add('charter',chest,'Sign the water charter',()=>verdict(g),38)
@@ -97,14 +100,17 @@ function verdict(g:Game){
 }
 function reward(g:Game){
  const j=g.room.index
- let t=j===1?2:j===2?g.branch?4:3:1
+ let {tool:t,charm,registered}=parcel(g)
  if(g.p.pocket.includes(t))t=[1,2,3,4].filter(n=>!g.p.pocket.includes(n))[(g.room.seed>>>1)%(Math.max(1,5-g.p.pocket.length))]??0
  let list=benefits.map((_,i)=>i).filter(i=>!g.p.perks.includes(i))
  const i=list[(g.room.seed+g.year.number)%list.length]
  const choices:Option[]=t?[option(tools[t].name,tools[t].effect,()=>{equip(g,t);g.cache=true},'tool'+t)]:[option('Spare stamps','Take 6 stamps.',()=>{g.cash+=6;g.cache=true})]
- if(i!==undefined)choices.push(option(benefits[i].name,benefits[i].text,()=>{givePerk(g.p,i);g.cache=true;g.fx('choose',g.p)}))
+ if(registered&&charm!==undefined)choices.push(option(keepsakes[charm].name,keepsakes[charm].effect,()=>{award(g,charm);g.cache=true},'relic'+charm))
+ if(i!==undefined&&!registered)choices.push(option(benefits[i].name,benefits[i].text,()=>{givePerk(g.p,i);g.cache=true;g.fx('choose',g.p)}))
  if(g.p.hp<g.p.max)choices.push(option('Packed lunch','Mend two hearts.',()=>{heal(g,2);g.cache=true}))
- g.show({id:'cache',title:'Unclaimed parcel',by:'Lost property • Take one',body:'Anything left goes back to the sender.',choices,cancel:true})
+ const cost=postage(g)
+ if(!g.redrawn&&g.cash>=cost)choices.push(option('Return to sender · '+cost+' stamps','Reopen with a different tool and a guaranteed keepsake.',()=>{g.cash-=cost;g.redrawn=true;reward(g)}))
+ g.show({id:'cache',title:g.redrawn?'Second delivery':registered?'Registered mail':'Unclaimed parcel',by:'Take one  /  '+g.cash+' stamps',body:'A new tool replaces the one in hand. Keepsakes stack.',choices,cancel:true})
 }
 function rescue(g:Game,id:Resident){
  const t=tenants[id]
@@ -134,25 +140,18 @@ function resolved(g:Game){
  g.say(t?'Inherited '+tools[t].name:'Inherited a Nailer · first shot bounces')
  }else land(g)
 }
-type Group=[Kind,number,number][]
-const waves:Record<number,Group[]>={
- 1:[[['squirrel',96,108],['baker',420,179]],[['squirrel',232,82],['squirrel',279,82],['baker',250,88]]],
- 2:[[['fisher',93,110],['crow',421,180],['squirrel',399,90]],[['baker',109,204],['fisher',392,117],['squirrel',169,102]]],
- 3:[[['crow',95,116],['baker',441,121],['fisher',203,88]],[['fisher',70,204],['squirrel',450,111],['crow',242,98],['baker',413,190]]],
- 4:[[['crow',89,155],['fisher',389,103],['squirrel',175,88]]]
-}
 function send(g:Game,index:number){
- let w=waves[g.room.index][index]
- if(g.room.index===2&&g.branch)w=index?[['crow',105,93],['baker',422,211],['squirrel',190,93]]:[['baker',115,205],['fisher',429,106],['squirrel',137,93]]
- for(const [i,[k,x,y]] of w.entries()){
- let xx=g.room.index>1&&g.room.seed%2?512-x:x
- spawn(g,k,vec(xx,y),30+i*13,22+i*15)
+ if(g.room.place==='orchard')windfall(g)
+ const group=formation(g,index)
+ for(const [i,{kind,point}] of group.entries()){
+ spawn(g,kind,point,(index?20:23)+i*11,24+i*14)
  }
  g.wave=index+1;g.waveAt=g.time;g.next=0
- g.record('wave',index+1)
+ g.record('wave',index+1,group.map(x=>x.kind).join('/'))
  if(index&&g.room.index===1){g.fx('burst',SHED,0,'box',15);g.pinned=0;g.pinUsed=false}
 }
 export function begin(g:Game){
+ if(g.room.index===2)g.say(g.branch?'Dodge through water to refill your tool':'Dodge over apples to burst them',172)
  if(g.room.index===4)g.say(g.room.wet?'Run to the water to wash away ink':'The pump is dry. You sent the water upstairs.',220)
  if(g.room.index===1){
  g.pinned=g.year.boarded?240:0;g.pinUsed=g.year.boarded
@@ -164,9 +163,9 @@ export function progress(g:Game){
  const j=g.room.index
  if(j===0||g.stage==='clear'||g.stage==='tenant')return
  if(g.stage==='duel'||g.stage==='boss'){if(!g.enemies.length)resolved(g);return}
- if(g.wave<waves[j].length){
- if(!g.next&&(!g.enemies.length||g.time-g.waveAt>570)){
- g.next=g.time+67;g.staged=true
+ if(g.wave<count(g)){
+ if(!g.next&&shouldRing(g)){
+ g.next=g.time+(j===1?49:22);g.staged=true
  if(j===1)g.say(g.pinned?'Footsteps behind the boards':'Flank incoming · F to board',65)}
  if(g.next&&g.time>=g.next){
  if(j===1&&g.pinned>0){
@@ -179,8 +178,8 @@ export function progress(g:Game){
  return}
  if(g.enemies.length)return
  if(!g.next){
- g.next=g.time+79;g.shots=[];g.delays=[]
- if(j===1||j===4)g.say(j===1?g.pinned||g.year.boarded||g.room.boarded?'“You boarded my porch. My turnips went bad.”':'“I’ve been boiling the same turnip since May.”':'“One tap. One address. Pick a Nell.”',168)
+ g.next=g.time+(j===1||j===4?37:19);g.shots=[];g.delays=[]
+ if(j===1||j===4)g.say(j===1?g.pinned||g.year.boarded||g.room.boarded?'“You boarded my porch. My turnips went bad.”':'“I’ve been boiling the same turnip since May.”':'Empty tank ends the run · steal shots to buy time',177)
  return}
  if(g.time<g.next)return
  if(j===1||j===4){

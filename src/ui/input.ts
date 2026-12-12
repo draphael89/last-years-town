@@ -59,16 +59,19 @@ export class Input{
  }
  }
  clear(){this.held.clear();this.pressed.clear();this.down=false;this.left=vec();this.right=vec()}
+ controller(){
+ try{return navigator.getGamepads?.().find(p=>p?.connected)}catch{return null}
+ }
  poll(g:Game):Pad{
  const out=idle(),has=(s:string)=>+this.held.has(s),press=(s:string)=>this.pressed.has(s)
  let x=has('KeyD')-has('KeyA')+this.left.x,y=has('KeyS')-has('KeyW')+this.left.y
  let rx=has('ArrowRight')-has('ArrowLeft')+this.right.x,ry=has('ArrowDown')-has('ArrowUp')+this.right.y
- const pad=navigator.getGamepads?.()?.[0]
+ const pad=this.controller()
  if(pad){
  const [mx,my,ax,ay]=pad.axes.map(v=>Math.abs(v)<.2?0:v)
  x+=mx||0;y+=my||0;rx+=ax||0;ry+=ay||0
- for(let [k,b] of [[0,'Space'],[1,'KeyF'],[2,'KeyE'],[3,'KeyQ'],[4,'KeyR'],[5,'Space'],[9,'Escape']] as const){
- if(pad.buttons[k]?.pressed){if(!this.pressedPad.has(k)){this.pressedPad.add(k);if(!this.callback(b))this.pressed.add(b)}}
+ for(let [k,b] of [[0,'Space'],[1,'KeyF'],[2,'KeyE'],[3,'KeyQ'],[4,'KeyR'],[5,'Space'],[8,'KeyI'],[9,'Escape'],[12,'ArrowUp'],[13,'ArrowDown']] as const){
+ if(pad.buttons[k]?.pressed||k===12&&my<-.62||k===13&&my>.62){if(!this.pressedPad.has(k)){this.pressedPad.add(k);if(!this.callback(b))this.pressed.add(b)}}
  else this.pressedPad.delete(k)
  }
  }

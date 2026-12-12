@@ -38,7 +38,7 @@ export class Title{
  this.hud.menu()
  }
  keys(){
- this.g.show({id:'notes',by:'Field notes • 2 / 2',title:'One tap per address',body:'WASD to move. Aim with the mouse and hold to fire. Space to dodge through a shot and steal its trick. E to use a door. F to hold the flank or pry it open. Q to swap tools. R to reload. Your last tool stays with you downstairs next spring.',
+ this.g.show({id:'notes',by:'Field notes • 2 / 2',title:'One tap per address',body:'WASD to move. Aim with the mouse and hold to fire. Space to dodge through a shot and steal its trick. E to use a door. F to hold the flank or pry it open. Q swaps tools. I opens your bag. The Collector closes the tap when the water runs out. Build a combination that can beat the clock.',
  choices:[{name:'Play',description:'',action:()=>this.go()},{name:'Back',description:'',action:()=>this.hideNotes()}],cancel:true})
  }
  hideNotes(){this.el.hidden=false;this.notes=false;this.g.dialog=null;this.hud.menu();document.getElementById('hud')!.hidden=true}
@@ -50,7 +50,7 @@ export class Title{
  }
  key(code:string){
  if(this.notes){
- if(code==='Escape'){this.hideNotes();return true}
+ if(['Escape','Tab','KeyP'].includes(code)){this.hideNotes();return true}
  return this.hud.key(code)}
  if(code==='ArrowUp'||code==='ArrowDown'){this.select(1-this.selection);return true}
  if(this.selection===1&&['Enter','Space','KeyE'].includes(code)){this.showNotes();return true}

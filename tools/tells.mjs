@@ -11,8 +11,8 @@ await browser(async p=>{
  score.prefs.sfx=score.prefs.music=false
  const tests=[['squirrel','band'],['baker','lob'],['crow','call'],['crow','band'],['fisher','dive'],['fisher','fan'],
  ...['cart','stamp','fan'].map(attack=>['barnaby',attack]),
- ...[0,1,2,3,4].map(tool=>['hare','copy',tool]),['hare','band'],['hare','stamp'],
- ...['pin','sweep','wheel','dive','fan','stamp'].map(attack=>['shrike',attack])]
+ ...[0,1,2,3,4,5,6].map(tool=>['hare','copy',tool]),['hare','band'],['hare','stamp'],
+ ...['pin','sweep','wheel','dive','fan','stamp','hedge'].map(attack=>['shrike',attack])]
  const c=document.createElement('canvas')
  c.width=874;c.height=52+tests.length*78
  const brush=c.getContext('2d')

@@ -42,3 +42,7 @@ kbd{font:inherit;line-height:1.1;min-width:1.24em;text-align:center;padding:.02e
 #stamp{left:9.78cqw;top:13.3cqw;bottom:auto}
 }
 
+#water{left:61%;top:9.7%;font-size:1.98cqw;color:#c4fffa}
+#satchel{top:0;left:0;height:10cqw;cursor:help}
+#satchel:hover{background:radial-gradient(ellipse 56% 54% at 25% 54%,#ffd76a2d,transparent)}
+#satchel:focus-visible{outline-offset:-.25cqw}

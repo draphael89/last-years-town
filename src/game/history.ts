@@ -2,7 +2,7 @@ import {choosePlan,type Plan} from '../world/geometry'
 import type {Point} from './math'
 import {tools} from './items'
 export type Resident='fen'|'pip'|'roan'
-export type Year={number:number,plan:Plan,boarded:boolean,wet:boolean,coat:number,tool:number,ending:'lost'|'won'|'first',spot:Point,marks:Point[],tenants:Resident[],floor:number}
+export type Year={number:number,plan:Plan,boarded:boolean,wet:boolean,coat:number,tool:number,ending:'lost'|'won'|'first',spot:Point,marks:Point[],tenants:Resident[],floor:number,charms?:number[]}
 export type Book={version:1,seed:number,year:number,history:Year[],saved:Resident[],wins:number,best:number,ward:'share'|'upstairs'|null,unlocks:number[],deaths:number}
 export type Prefs={sfx:boolean,music:boolean,motion:boolean,assist:boolean}
 export const BOOK_KEY='last-years-town.ledger.v1'
@@ -25,11 +25,14 @@ export function readBook(raw:string|null):Book{
  }catch{}
  return fresh()
 }
-export function storage(){
+export function storage(labSeed?:number){
  let ready=true
  function get(key:string){try{return localStorage.getItem(key)}catch{ready=false;return null}}
  function set(key:string,value:any){try{localStorage.setItem(key,JSON.stringify(value))}catch{ready=false}}
- const book=readBook(get(BOOK_KEY))
+ const raw=get(BOOK_KEY)
+ const book=raw?readBook(raw):fresh(labSeed??crypto.getRandomValues(new Uint32Array(1))[0])
+ // A new installation gets its own first spring. Refreshing preserves its deal.
+ if(!raw)set(BOOK_KEY,book)
  let prefs={...defaults}
  try{const source=JSON.parse(get(PREF_KEY)||'{}');for(const k of Object.keys(defaults)as (keyof Prefs)[])if(typeof source[k]==='boolean')prefs[k]=source[k]}catch{}
  return {book,prefs,save:(b:Book)=>set(BOOK_KEY,b),settings:()=>set(PREF_KEY,prefs),works:()=>ready}

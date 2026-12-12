@@ -1,13 +1,16 @@
+import {dust} from './terrain'
+import {has,earnTime,boost} from './fortune'
 import {wetAt} from '../world/geometry'
 import {footprint} from './carpentry'
 import type {Game} from './game'
-import {along,vec,pos,aim,dist,plus,TAU} from './math'
+import {along,vec,pos,aim,dist,plus,TAU,nearest,clamp} from './math'
 import type {Point} from './math'
 import type {Material} from './items'
 import type {Shot,Enemy,Delay} from './types'
 import {hurt,SAFE} from './player'
 export function bolt(g:Game,p:Point,a:number,speed:number,owner:Shot['owner'],mat:Material|null,damage=1){
- const s:Shot={...pos(p),id:g.serial++,age:0,v:along(a,speed),owner,mat,damage,life:405,r:owner==='nell'?2.5:3.2,bounce:0,echo:false,tool:0,hits:[],curve:0}
+ if(owner!=='nell'&&has(g,'clock'))speed*=.9
+ const s:Shot={start:pos(p),travel:0,returning:false,homing:owner==='nell'&&has(g,'star')?.061:0,bee:false,...pos(p),id:g.serial++,age:0,v:along(a,speed),owner,mat,damage,life:405,r:owner==='nell'?2.5:3.2,bounce:0,echo:false,tool:0,hits:[],curve:0}
  g.shots.push(s);return s
 }
 export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
@@ -25,6 +28,7 @@ export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
  }
 }
 export function blast(g:Game,p:Point,n:number,rad=31,except=-1){
+ if(has(g,'star'))rad*=1.5
  g.fx('burst',p,0,'stamp',rad)
  for(const e of g.enemies)if(e.id!==except&&dist(p,e)<e.r+rad)damage(g,e,n,aim(p,e),'ink')
 }
@@ -70,12 +74,25 @@ export function shots(g:Game){
  const player=s.owner==='nell'
  s.age++
  if(--s.life<=0){end(g,s);continue}
+ if(player&&s.tool===5&&s.age>=27&&!s.returning){s.returning=true;s.hits=[]}
+ if(player&&s.returning){
+ if(dist(s,p)<8){s.life=0;g.fx('tap',p,0,'return');continue}
+ s.v=along(aim(s,p),6.7)
+ }else if(s.homing>0&&s.age>3){
+ const target=nearest(s,g.enemies.filter(e=>e.wait<=0&&!s.hits.includes(e.id)),s.bee?265:115)
+ if(target){
+ const a=Math.atan2(s.v.y,s.v.x),d=aim(s,target)-a,turn=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-s.homing,s.homing)
+ s.v=along(a+turn,Math.hypot(s.v.x,s.v.y))
+ }}
+ s.travel+=Math.hypot(s.v.x,s.v.y)
  if(s.curve)s.v=along(Math.atan2(s.v.y,s.v.x)+s.curve,Math.hypot(s.v.x,s.v.y))
  const count=player?Math.ceil(Math.hypot(s.v.x,s.v.y)/3):1
  for(let n=0;n<count&&s.life>0;n++){
  s.x+=s.v.x/count;s.y+=s.v.y/count
  const a=Math.atan2(s.v.y,s.v.x)
  if(s.x<28||s.x>484||s.y<65||s.y>258){
+ if(s.tool===5&&!s.returning){
+ s.returning=true;s.hits=[];s.x=clamp(s.x,30,482);s.y=clamp(s.y,67,256);break}
  if(s.bounce>0){s.bounce--
  if(s.x<28||s.x>484)s.v.x=-s.v.x
  if(s.y<65||s.y>258)s.v.y=-s.v.y
@@ -94,20 +111,22 @@ export function shots(g:Game){
  if(p.dash>=SAFE){
  if(!p.tagged&&s.mat){
  p.tagged=true
+ earnTime(g)
  if(!g.pinned)g.pinUsed=false
  if(g.shell===1&&g.screen){g.screen.pips=6;g.screen.ticks=225}
- if(!p.stamp){p.stamp=s.mat;g.fx('steal',p,a,s.mat);g.stats.stolen++}
+ p.stamp=s.mat;p.counter=has(g,'silk')?3:1;g.fx('steal',p,a,s.mat);g.stats.stolen++
  }
  s.life=0
  }else if(!p.inv){hurt(g,a,cause[s.owner as keyof typeof cause]);s.life=0}
  }
  if(!s.life)break
  const obstacle=g.blocks.find(b=>b.hp>0&&dist(s,b)<b.r+s.r*.5)
- if(obstacle){
+ if(obstacle&&!(s.tool===5&&s.returning)){
  if(obstacle.hp!==Infinity){
  obstacle.hp-=player?s.damage:6
- if(obstacle.hp<=0)g.fx('burst',obstacle,a,'box',16)}
- if(s.bounce>0){
+ if(obstacle.hp<=0){if(obstacle.kind==='drum')dust(g,obstacle);else g.fx('burst',obstacle,a,'box',16)}}
+ if(s.tool===5){s.returning=true;s.hits=[];g.fx('tap',s,0,'thread')}
+ else if(s.bounce>0){
  const normal=aim(obstacle,s),theta=2*normal+Math.PI-a
  s.bounce--;s.v=along(theta,Math.hypot(s.v.x,s.v.y))
  Object.assign(s,plus(obstacle,along(normal,obstacle.r+s.r+1)))
@@ -116,9 +135,16 @@ export function shots(g:Game){
  if(!player)continue
  for(const e of g.enemies){
  if(e.wait||e.hp<=0||s.hits.includes(e.id)||dist(e,s)>e.r+s.r)continue
- damage(g,e,s.damage,a,s.tool===4?'ink':s.mat)
+ e.strikes++
+ const applied=boost(g,s,s.travel,dist(p,e),e.pin>0)
+ damage(g,e,applied,a,s.tool===4||has(g,'shellac')&&e.strikes%5===0?'ink':s.mat)
+ if(e.hp>0&&has(g,'comb')&&e.strikes%6===0&&s.tool!==7){
+ for(const j of [-1,0,1]){
+ const bee=bolt(g,p,aim(p,e)+j*.44,4.24,'nell',null,9);bee.homing=.16;bee.bee=true;bee.life=80;bee.tool=7
+ }g.fx('tap',p,0,'honey')
+ }
  s.hits.push(e.id)
- if(s.tool!==4){end(g,s,e.id);break}
+ if(s.tool!==4&&s.tool!==5){end(g,s,e.id);break}
  }
  }
  }

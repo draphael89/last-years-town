@@ -1,3 +1,4 @@
+import {has} from '../src/game/fortune'
 import {Game} from '../src/game/game'
 import {aim,along,clamp,dist,nearest,plus,pos,prng,TAU,vec,type Point} from '../src/game/math'
 import {idle,type Pad,type Enemy} from '../src/game/types'
@@ -8,7 +9,7 @@ import {equip} from '../src/game/player'
 export function shotBlocked(g:Game,from:Point,to:Point){
  let angle=aim(from,to),distance=dist(from,to)
  for(const b of g.blocks){
- if(b.kind!=='well')continue
+ if(b.hp!==Infinity)continue
  const dx=b.x-from.x,dy=b.y-from.y
  const t=clamp(dx*Math.cos(angle)+dy*Math.sin(angle),0,distance)
  if(Math.hypot(dx-t*Math.cos(angle),dy-t*Math.sin(angle))<b.r+1.5)return true
@@ -62,7 +63,7 @@ export function choice(g:Game,skill=2){
  if(!dash||k>=4)loss+=danger(g,q,k*4)
  }
  let d=dist(q,target)
- const ideal=p.item===3?52:p.item===2?88:107
+ const ideal=p.item===3?49:has(g,'briar')&&!has(g,'kite')?57:has(g,'kite')?139:p.item===2?88:107
  loss+=Math.abs(d-ideal)*.19
  if(d<48)loss+=18
  if(shotBlocked(g,q,target))loss+=67

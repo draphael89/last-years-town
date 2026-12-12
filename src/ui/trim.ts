@@ -69,10 +69,17 @@ export class Trim{
  v.rect(z,29,2,3,cream)
  }
  v.sprite('stamp',51,36)
+ for(let i=0;i<g.charms.length;i++)v.sprite('relic'+g.charms[i],82+15*i,35)
  v.sprite('pause',481,6)
  const boss=g.enemies.find(e=>e.kind==='hare'||e.r>13)
  if(boss){
  const pct=Math.max(0,boss.hp/boss.max)
+ if(boss.kind==='shrike'){
+ const h=g.water/g.waterMax
+ track(v,204,31,104,h,g.water<=300)
+ for(let i=0;i<3;i++){
+ const x=191+i*5;v.diamond(x,33,3,ink);v.diamond(x,33,2,g.refills>i?'#495469':'#9cffeb')}
+ }
  if(this.boss!==boss.id)this.trail=pct
  this.boss=boss.id
  this.trail=Math.max(pct,this.trail-.004*dt)

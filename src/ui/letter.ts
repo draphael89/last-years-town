@@ -3,9 +3,11 @@ import type {Prefs} from '../game/history'
 import type {Pixel} from '../view/pixel'
 import data from '../assets/index.json'
 const index=data.index as Record<string,number[]>
-function illustration(key:string,css:string,pix:Pixel){
+export function illustration(key:string,css:string,pix:Pixel){
  const node=document.createElement('canvas')
- const [x,y,w,h]=index[key]
+ const tool=/^tool\d+$/.test(key)
+ let [x,y,w,h]=index[tool?key+'-2':key]
+ if(tool){x+=21;y+=16;w=27;h=18}
  node.width=w;node.height=h;node.className=css
  node.setAttribute('aria-hidden','true')
  node.getContext('2d')!.drawImage(pix.atlas,x,y,w,h,0,0,w,h)
@@ -34,6 +36,8 @@ export function drawLetter(panel:HTMLElement,pix:Pixel,g:Game,pause:boolean,pref
  panel.append(illustration('seal','seal',pix),illustration('print-'+stamp,'print',pix))
  panel.querySelectorAll('.pick').forEach((b,i)=>{
  b.prepend(illustration('wash','wash',pix),illustration('quill','quill',pix))
+ const icon=!pause&&g.dialog?.choices[i]?.icon
+ if(icon)b.append(illustration(icon,'option-art',pix))
  })
 }
 

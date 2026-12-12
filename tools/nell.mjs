@@ -1,3 +1,4 @@
+import {legs as drawLegs,tumble} from './gait.mjs'
 import {Ink,scratch} from './ink.mjs'
 import {ink as P} from './tones.mjs'
 // 48 by 48, ground centred at 24,40. Imagine a line through her nose for the aim axis.
@@ -237,22 +238,19 @@ kcckgocWWKKwppwwk
 ...kccwwwcckkk
 .....kkkkkk`
 ]
-export const clocks={idle:[260,110,150,90,70,240,200,380],run:[60,50,50,60,60,50,50,60],roll:[33,50,50,50,50,50,50,67],hurt:[50,100,120]}
+export const clocks={idle:[260,110,150,90,70,240,200,380],run:[60,50,50,60,60,50,50,60],roll:[33,33,50,50,50,33,50,51,50],hurt:[50,100,120]}
 export function layers(view=0,clip='idle',f=0,legs=view){
  const rear=new Ink(48,48,P),jacket=new Ink(48,48,P),head=new Ink(48,48,P),silk=new Ink(48,48,P)
  const v=view>4?8-view:view
  const run=clip==='run',roll=clip==='roll',hurt=clip==='hurt',idle=clip==='idle'
  const flip=view>4
  const finish=a=>flip?a.map(s=>s.flip()):a
- if(roll && f>0 && f<6) {
- const i=f-1
- silk.stamp(4,[26,25,24,25,26][i],scarf[[1,2,0,0,1][i]])
- jacket.stamp(16,[21,19,18,19,22][i],spin[[0,1,2,3,0][i]])
- if(i<4)rear.stamp(2,29,'.GGGGGGgggggg Gggggooo.... ..go.')
+ if(roll && f>0 && f<7) {
+ tumble([rear,silk,jacket,head],v,f,spin,scarf)
  return finish([rear,silk,jacket,head])
  }
- const dip=run?[0,1,0,-2,0,1,0,-2][f]:idle?[0,1,1,1,0,0,0,0][f]:hurt?[1,2,0][f]:f===7?0:3
- const lag=run?[0,1,1,-1,0,1,1,-1][f]:idle?[0,0,1,1,1,0,0,0][f]:hurt?[0,1,1][f]:f===7?1:4
+ const dip=run?[0,1,0,-2,0,1,0,-2][f]:idle?[0,1,1,1,0,0,0,0][f]:hurt?[1,2,0][f]:f===8?0:3
+ const lag=run?[0,1,1,-1,0,1,1,-1][f]:idle?[0,0,1,1,1,0,0,0][f]:hurt?[0,1,1][f]:f===8?1:4
  const bx=24+(run&&legs>0&&legs!==4?(legs>4?-1:1)*(flip?-1:1):hurt?-2:0),by=40+dip
  const hx=bx+[0,1,1,0,0][v]+(hurt&&f===0?-2:0),hy=19+lag
  const ear=[[-8,1,1,-1],[-10,0,1,-1],[-11,1,-2,-1],[-7,0,0,-2],[-6,1,1,-1]][v]
@@ -274,20 +272,12 @@ export function layers(view=0,clip='idle',f=0,legs=view){
  silk.stamp(bx-(run?17:16),28+(v>=3?1:0)+(run?[0,1,2,0,0,1,1,0][f]:lag),scarf[trail])
  let bottom=40
  if(run){
- const side=legs!==0&&legs!==4
- const dir=((legs>4)!==flip)?-1:1
- const a=[5,0,-4,-6,-5,-3,0,4],z=[0,0,0,3,3,5,5,3]
- for(const i of [0,1]){
- const phase=(f+i*4)%8
- const shift=side?a[phase]*dir*(legs===2||legs===6?1:.7):(i?4:-4)
- const sy=bottom-4-z[phase]-(i===0&&side?1:0)
- rear.stamp(21+Math.round(shift),sy,boot,i?P:{...P,m:P.k,b:P.k},dir<0)
- }
+ drawLegs(rear,legs>4?8-legs:legs,f)
  }else{
  rear.stamp(17,bottom-4,boot)
  rear.stamp(25,bottom-4-(v>0&&v<4?1:0),boot,P,v===0)}
  jacket.stamp(bx-[7,7,6,6,7][v],by-12,coat[v])
- if(v===2)rear.stamp(bx-10,by-8,'.kkk kWWwk kWWck .kck')
+ if(v===2){const layer=run?jacket:rear;layer.stamp(bx-10,by-8,'.kkk kWWwk kWWck .kck')}
  // tuck the scarf knot under the chin, expose it on the way out
  if(v>=3){jacket.stamp(bx-8,by-11,'boggboog bgggoog .boobo')}
  return finish([rear,silk,jacket,head])

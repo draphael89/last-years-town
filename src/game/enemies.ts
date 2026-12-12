@@ -3,6 +3,7 @@ import {dist,vec,aim,along,TAU,pos,plus,clamp,type Point} from './math'
 import {wetAt,move,barrier,canStand} from '../world/geometry'
 import type {Attack,Enemy,Kind} from './types'
 import type {Material} from './items'
+import {reserve} from './fortune'
 import {hurt} from './player'
 import {bolt} from './shots'
 const species={
@@ -12,9 +13,9 @@ const species={
  barnaby:{health:420,r:16,speed:.56,reach:110,pattern:['cart','fan','stamp','fan'],cd:56},
  hare:{health:165,r:9,speed:1,reach:105,pattern:['copy','band','copy','stamp'],cd:47},
  crow:{health:32,r:8,speed:.84,reach:86,pattern:['call','band'],cd:72},
- shrike:{health:745,r:17,speed:.86,reach:118,pattern:['pin','sweep','wheel','dive','fan','stamp'],cd:42}
+ shrike:{health:1810,r:17,speed:.86,reach:118,pattern:['pin','sweep','wheel','dive','fan','stamp'],cd:42}
 } as const
-export const durations:Record<Attack,number>={band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30}
+export const durations:Record<Attack,number>={band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30,hedge:50}
 export function spawn(g:Game,kind:Kind,point:Point,wait=38,delay=20,load=0,coat=0){
  const spec=species[kind]
  let center=pos(point)
@@ -24,8 +25,19 @@ export function spawn(g:Game,kind:Kind,point:Point,wait=38,delay=20,load=0,coat=
  center.x=clamp(center.x,40,472);center.y=clamp(center.y,80,244)
  }
  const max=spec.health*(g.room.index>=3&&spec.r<14?1.16:1)*(g.isHard&&kind!=='hare'?1.16:1)
- const e:Enemy={...center,id:g.serial++,kind,hp:max,max,r:spec.r,age:0,wait,cd:delay,cycle:0,attack:null,wind:0,duration:0,heading:0,target:pos(g.p),charge:0,flash:0,pin:0,stun:0,dir:point.x>256?-1:1,walk:0,load,coat,alt:false,knock:vec()}
+ const e:Enemy={...center,id:g.serial++,kind,hp:max,max,r:spec.r,age:0,wait,cd:delay,cycle:0,attack:null,wind:0,duration:0,heading:0,target:pos(g.p),charge:0,flash:0,pin:0,stun:0,dir:point.x>256?-1:1,walk:0,load,coat,alt:false,knock:vec(),strikes:0}
+ if(kind==='shrike'){g.water=g.waterMax=reserve(g);g.refills=0}
  g.enemies.push(e);return e
+}
+// The Shrike pins a hedge on the outside walls. It closes in on a fixed lane.
+export function hedge(e:Enemy){
+ const y=e.target.y<159?194:125
+ const list=[]
+ for(let j=0;j<13;j++){
+ const py=79+j*14
+ if(Math.abs(py-y)>19)list.push(py)
+ }
+ return {y,list}
 }
 export function warn(g:Game,e:Enemy,attack:Attack){
  e.attack=attack;e.wind=e.duration=durations[attack]
@@ -50,7 +62,7 @@ function release(g:Game,e:Enemy){
  }
  switch(at){
  case 'band':fan(3,.245,1.52,'band');break
- case 'call':fan(4,.38,1.27,'feather',theta,.007);break
+ case 'call':fan(g.room.place==='mill'?6:4,.38,1.27,g.room.place==='mill'?'ink':'feather',theta,.007);break
  case 'fan':{
  if(e.kind==='fisher'){fan(5,.29,1.4,'feather');break}
  fan(11,.2,1.65,'feather')
@@ -77,7 +89,16 @@ function release(g:Game,e:Enemy){
  case 2:for(const dx of [-37,37])g.delays.push({...e.target,x:clamp(e.target.x+dx,38,474),kind:'lob',origin:pos(e),angle:theta,left:44,total:44,owner:'hare',power:1});break
  case 3:fan(9,.19,1.45,'band');break
  case 4:ring(17,1.18,'ink',theta,.009);break
+ case 5:fan(5,.22,1.49,'band',theta,.021);fan(5,.22,1.49,'band',theta,-.021);break
+ case 6:fan(7,.285,1.4,'feather',theta,.006);break
  }break
+ case 'hedge':{
+ for(const y of hedge(e).list)for(const side of [-1,1]){
+ const s=bolt(g,vec(side>0?29:483,y),side>0?0:Math.PI,2.04*fast,'shrike','band')
+ s.r=3
+ }
+ fan(7,.25,1.34,'feather')
+ break}
  case 'pin':{
  for(let j=-2;j<=2;j++){
  const x=e.target.x+j*54
@@ -136,7 +157,14 @@ export function think(g:Game){
  if(!e.pin)travel(g,e)
  if(--e.cd<=0){
  const pattern=species[e.kind].pattern
- warn(g,e,pattern[e.cycle%pattern.length])
+ if(e.kind==='shrike'&&e.hp<=e.max*.57){
+ if(!e.alt){
+ e.alt=true;e.cycle=0
+ g.record('turn',e.id,'hedge')
+ }
+ const second=['hedge','dive','wheel','pin','sweep','stamp'] as const
+ warn(g,e,second[e.cycle%second.length])
+ }else warn(g,e,pattern[e.cycle%pattern.length])
  }
  }
 }

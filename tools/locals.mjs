@@ -405,7 +405,8 @@ function warden(f,move){
  let z=[0,2,-2,-4,0][f],w=f===3,q=f===4
  a.stamp(20,36+z,'..KKKKKKKKKKKKKKKKKK .KLLLLLLLLLLLLLLLLLLK KLLggoLLLLLLLLLLgoLLLK KLggggggggggggggggoLLK KbbooogggggggggggbbboK .KboogoggggggggobbbbK ..KLLogggggggggbLLLK ...KLLLboogggobLLLK ....KLLLbboobbLLLK .....KLLLLLbbLLLK ......KLLLKKLLLK .....KLkKK..KLkLK ....KLkK.....KLkLK ....KKK.......KKKK')
  for(let flip of [false,true]){
- if(w&&move==='pin')a.stamp(flip?37:10,9+z,pinion,p,flip)
+ if(w&&move==='hedge')a.stamp(flip?40:0,17+z,mantle,p,flip)
+ else if(w&&move==='pin')a.stamp(flip?37:10,9+z,pinion,p,flip)
  else if(w&&move==='dive')a.stamp(flip?33:13,18+z,pinion,p,flip)
  else if(w&&(move==='sweep'||move==='fan')&&flip)a.stamp(38,8+z,pinion,p,flip)
  else if(w&&move==='stamp')a.stamp(flip?30:14,32+z,crosswing,p,flip)
@@ -415,6 +416,8 @@ function warden(f,move){
  a.stamp(22,11+z,'.........K K.......KgK.......K Kk.....KgGgK.....kK Kgg...KgGoogK...ggK .Kgg.KgGoobogK.ggK. .KgoggggbbbggggogK. ..KgoggGGgGGggogK ..KgGgogggggogGgK ..KooobbGGGbboooK ..KggggoGGGoggggK ...KKKKKKKKKKKKK')
  if(w&&move==='pin'){
  for(let j=-2;j<=2;j++)a.stamp(28+10*j,42-Math.abs(j)*3,pinQuill)
+ }else if(w&&move==='hedge'){
+ for(const x of [2,10,45,53])a.stamp(x,10+z,'....K ...KFK ...KHK ..KHFfK .KHHFffK KfffffffK .KKKfKKK ...KfK ...KfK ...KfK ...KfK ...KKK')
  }else if(w&&move==='dive'){
  for(let flip of [false,true])a.stamp(flip?32:16,32+z,crosswing,p,flip)
  a.stamp(29,38,'.KKKKK KfgGgfK .KfgfK .KfFfK ..KfK ...K')

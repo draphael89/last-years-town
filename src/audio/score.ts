@@ -43,8 +43,10 @@ export class Score{
  const m=f.tone
  switch(f.name){
  case 'fire':{
- const pitch=Number([218,376,138,106,172][+m]||410)*(1+Math.random()*.05)
+ const pitch=Number([218,376,138,106,172,514,282][+m]||410)*(1+Math.random()*.05)
  play(4900,610,.29,.085,'hiss');play(pitch,59,.34,.116);play(1800,860,.06,.035,'square',.009);play(280,74,.09,.12,'sine',.018)
+ if(m==='5'){play(1220,620,.089,.21,'sine',.025);play(1620,740,.055,.24,'sine',.06)}
+ if(m==='6'){play(480,212,.068,.18,'sawtooth');play(610,238,.062,.16,'sawtooth',.018)}
  if(m==='3'||m==='2')play(920,280,.35,.23,'hiss')
  if(m==='stamp'||m==='1')play(930,480,.1,.13,'sine')
  break}
@@ -58,7 +60,9 @@ export class Score{
  case 'ready':play(1300,910,.075,.066,'square');play(3200,1800,.11,.055,'hiss',.026);break
  case 'reload':play(620,350,.065,.05,'square');play(2700,900,.15,.12,'hiss',.04);break
  case 'warning':
- if(m==='cart'||m==='dive'||m==='sweep')play(220,710,.133,.43,'triangle')
+ if(m==='time'){play(530,370,.17,.27,'triangle');play(218,139,.18,.35)}
+ else if(m==='hedge'){play(170,400,.15,.54,'sawtooth');trill([276,415,553],.125)}
+ else if(m==='cart'||m==='dive'||m==='sweep')play(220,710,.133,.43,'triangle')
  else if(m==='stamp'||m==='wheel'||m==='pin')play(128,320,.14,.47,'sawtooth')
  else if(m==='lob')play(480,210,.124,.22)
  else play(420,870,.098,.23)

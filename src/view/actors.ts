@@ -1,9 +1,10 @@
+import {hedge} from '../game/enemies'
 import {stall} from '../game/market'
 import {Pixel,cel,clocks} from './pixel'
 import type {Game} from '../game/game'
 import type {Enemy,Hero} from '../game/types'
 import {type Point,along,aim,plus,dist,vec,sector,TAU} from '../game/math'
-import {SAFE} from '../game/player'
+import {reloadTime,SAFE} from '../game/player'
 import {stampName,type Material} from '../game/items'
 import {WELL,LEVER,SHED} from '../world/geometry'
 import {neighbor,oldSpot,tenants,chest,rack} from '../game/town'
@@ -14,19 +15,30 @@ export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:
  const i=cel(clocks[clip],clip==='roll'?(24-dash)*1000/60:clip==='hurt'?(16-p!.hurt)*1000/60:clip==='run'?p!.walk*11.59:time*1000/60)
  const x=Math.round(at.x)-24,y=Math.round(at.y)-30,flash=!!p&&p.hurt>13
  const a=along(angle,-Math.max(0,(p?.kick||0)-2))
+ const moves=clip==='run',pace=moves?sector(p!.travel):dir
+ const lean=(s:number)=>s===0||s===4?0:s>4?-1:1
+ const bx=x+Math.round(a.x*.3)+(moves?lean(pace)-lean(dir):0)
+ const by=y+Math.round(a.y*.3)
+ const rise=moves?[0,1,0,-2,0,1,0,-2][i]:0
  const tool=()=>{
- if(!dash&&!pacifist)v.sprite('tool'+item+'-'+k,x+a.x,y+a.y+(p?.reload?2:0),flip,flash)}
+ if(!dash&&!pacifist)v.sprite('tool'+item+'-'+k,bx+a.x,by+a.y+(p?.reload?2:rise),flip,flash)}
  if(k>=3)tool()
- v.sprite('nell'+coat+'-'+k+'-'+clip+i,x,y,flip,flash)
+ if(moves){
+ const foot=pace>4?8-pace:pace
+ v.sprite('stride'+coat+'-'+foot+'-'+i,x,y,pace>4,flash)
+ }
+ v.sprite('nell'+coat+'-'+k+'-'+clip+i,bx,by,flip,flash)
  if(k<3)tool()
  if(dash>=SAFE){
  v.alpha(.74,()=>v.ring(at.x,at.y,11,gold,1,.78))
- const v1=along(p!.dashAngle+Math.PI,21)
- for(let j of [-4,0,4])v.line(at.x+v1.x*.45,at.y+j+v1.y*.45,at.x+v1.x,at.y+j+v1.y,j===0?pale:'#ffe89595')
+ const v1=along(p!.dashAngle+Math.PI,24)
+ for(let j of [-5,0,5]){
+ const s=along(p!.dashAngle+Math.PI/2,j)
+ v.line(at.x+s.x+v1.x*.44,at.y+s.y+v1.y*.44,at.x+s.x+v1.x,at.y+s.y+v1.y,j===0?pale:'#ffe89595')
+ }
  }
  if(p?.reload){
- let n=[40,41,47,50,40][p.item]
- if(p.perks.includes(4))n=Math.round(n*.67)
+ let n=reloadTime(p)
  v.rect(at.x-8,at.y+13,17,3,dark);v.rect(at.x-7,at.y+14,15*(1-p.reload/n),1,'#ffe578')
  }
  if(p?.stamp){v.light(at.x,at.y,17,'#27ffd84a');v.diamond(at.x+9,at.y-17,4,dark);v.diamond(at.x+9,at.y-17,3,mint);v.diamond(at.x+9,at.y-17,1,pale)}
@@ -39,7 +51,20 @@ function telegraph(v:Pixel,e:Enemy,t:number){
  if(!e.wind)return
  let k=e.attack!,u=e.wind/e.duration
  const hot=u<.32,c=hot?'#ff3656':'#ffe67e'
- if(k==='copy'&&e.load===2){
+ if(k==='hedge'){
+ const {y,list}=hedge(e)
+ for(const side of [-1,1]){
+ const x=side===1?29:483
+ for(const py of list){
+ const n=14+Math.round(24*(1-u))
+ v.line(x,py,x+n*side,py,'#ff3259bb',2,2,4)
+ v.diamond(x,py,5,dark);v.diamond(x,py,4,c);v.rect(x+side*4-1,py,3,1,pale)
+ }
+ for(const dy of [-12,12]){
+ v.line(x,y+dy,x+side*48,y+dy,'#92f1cc85',1,3,3)
+ }
+ }
+ }else if(k==='copy'&&e.load===2){
  for(const dx of [-37,37])target(v,vec(Math.min(474,Math.max(38,e.target.x+dx)),e.target.y),13,u)
  }else if(k==='cart'||k==='dive'){
  const b=along(e.heading,k==='cart'?178:172)
@@ -55,7 +80,7 @@ function telegraph(v:Pixel,e:Enemy,t:number){
  v.ring(e.x,e.y,21+Math.round(16*u),'#ff335b99')
  for(let i=0;i<14;i++){let b=along(e.heading+TAU*i/14,22);v.diamond(e.x+b.x,e.y+b.y,2,dark);v.diamond(e.x+b.x,e.y+b.y,1,c)}
  }else{
- const n=k==='sweep'?13:k==='fan'&&e.kind!=='fisher'?11:k==='fan'||k==='pin'?5:k==='copy'&&e.load===3?9:k==='call'?4:3
+ const n=k==='sweep'?13:k==='fan'&&e.kind!=='fisher'?11:k==='fan'||k==='pin'?5:k==='copy'&&e.load===3?9:k==='copy'&&e.load===5?5:k==='copy'&&e.load===6?7:k==='call'?4:3
  for(let j=0;j<n;j++){
  const z=e.heading+(j-(n-1)*.5)*(n>=9?.2:k==='copy'&&e.load===0?.105:.258)
  const p=plus(e,along(z,16)),q=plus(e,along(z,26+(1-u)*8))
@@ -85,6 +110,10 @@ function enemy(v:Pixel,e:Enemy,t:number){
  const f=e.wind?3:e.charge||e.stun>5?4:[0,1,0,2][Math.floor(e.walk/4)%4]
  let k=e.kind as string
  if(k==='shrike'&&e.wind)k+=e.attack
+ if(e.kind==='shrike'&&e.alt){
+ v.light(e.x,e.y-10,30,'#f783394c')
+ for(let j=0;j<3;j++)v.diamond(e.x+Math.sin(t/22+j*2.1)*20,e.y-14+Math.cos(t/22+j*2.1)*14,1,gold)
+ }
  if(k==='barnaby'&&e.wind&&(e.attack==='stamp'||e.attack==='fan'))k+=e.attack
  if(k==='hare')hare(v,e,t,e.wind?e.heading:e.dir===1?0:Math.PI,e.coat,e.load)
  else v.sprite(k+f,e.x-32,e.y-(e.r>=14?44:e.kind==='fisher'||e.kind==='crow'?45:50),e.dir<0,e.flash>=3&&!e.wind)
@@ -118,6 +147,17 @@ function bullets(g:Game,v:Pixel){
  v.line(s.x,s.y,s.x-s.v.x*1.4,s.y-s.v.y*1.4,c+'bf',2)
  v.oval(s.x,s.y,3,3,dark);v.oval(s.x,s.y,2,2,c)
  v.rect(s.x-1,s.y-1,2,2,pale)
+ if(s.tool===5){
+ const spin=along(s.age*.44,4)
+ v.line(s.x-spin.x,s.y-spin.y,s.x+spin.x,s.y+spin.y,dark,3)
+ v.line(s.x-spin.x,s.y-spin.y,s.x+spin.x,s.y+spin.y,s.returning?mint:gold,2)
+ v.rect(s.x,s.y,2,2,pale)
+ }
+ if(s.bee){
+ v.rect(s.x-2,s.y,1,2,dark);v.rect(s.x+1,s.y,1,2,dark)
+ const dy=s.age%6<3?-3:-1
+ v.rect(s.x-3,s.y+dy,2,2,'#d2ffef');v.rect(s.x+1,s.y+dy,2,2,'#d2ffef')
+ }
  if(s.tool===2){v.rect(s.x-1,s.y-5,3,2,'#78d467');v.rect(s.x-2,s.y-1,5,4,'#ed7822')}
  }
  for(const d of g.delays){
@@ -154,6 +194,29 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  function add(a:Point,w:number,draw:()=>void,y=a.y){
  v.shadow(a,w)
  layers.push({y,draw})
+ }
+ const old=g.stage!=='home'
+ for(const id of old?g.room.old?.tenants||[]:g.book.saved){
+ const s=tenants[id].place
+ const at=vec(s.x,s.y-13)
+ add(at,18,()=>v.alpha(old?.77:1,()=>v.sprite(id+'-place'+Number(old),s.x-32,s.y-44)))
+ }
+ for(const f of g.apples){
+ const t=Math.min(1,f.age/32)
+ const x=f.branch.x*(1-t)+f.x*t
+ const y=(f.branch.y-29)*(1-t)+f.y*t-27*t*(1-t)*4
+ v.alpha(f.age>=330&&f.age%12<6?.52:1,()=>{
+ v.oval(f.x,f.y,7,3,'#431b3360')
+ v.light(f.x,f.y,16,'#cff45150')
+ v.ring(f.x,f.y,10,mint,1,1-f.age/375)
+ v.sprite('windfall',x-6,y-8)
+ })
+ }
+ if(g.room.place==='mill'&&g.stage==='fight')for(const y of [131,181]){
+ v.alpha(g.millCD?.35:.93,()=>{
+ v.diamond(339,y,6,dark);v.diamond(339,y,5,mint)
+ for(let k=-1;k<2;k++)v.rect(339+k*2,y-2,1,5,dark)
+ })
  }
  if(g.stage==='home'){
  add(LEVER,8,()=>v.sprite(g.room.wet?'wet':'dry',LEVER.x-32,LEVER.y-37))
@@ -212,6 +275,8 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  v.light(chest.x,chest.y-4,21,'#ffab424c')})}
  for(let b of g.blocks){
  if(b.kind==='well')add(b,21,()=>v.sprite('well',b.x-32,b.y-35),b.y+4)
+ else if(b.kind==='stock')add(b,21,()=>v.alpha(b.y>p.y&&b.y-p.y<43&&Math.abs(b.x-p.x)<28?.44:1,()=>v.sprite('apple-tree'+(b.x%2===0?0:1),b.x-28,b.y-37)))
+ else if(b.kind==='drum')add(b,12,()=>v.sprite('drum',b.x-18,b.y-20))
  else add(b,11,()=>v.sprite('box',b.x-32,b.y-38))
  }
  for(let e of g.enemies){telegraph(v,e,t);add(e,e.wait?0:e.r,()=>enemy(v,e,t))}

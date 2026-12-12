@@ -1,4 +1,6 @@
+import {showPocket} from './pocket'
 import {drawLetter} from './letter'
+import {keepsakes,seasonNames,season} from '../game/fortune'
 import {Trim} from './trim'
 import {shells} from '../game/market'
 import type {Game} from '../game/game'
@@ -22,6 +24,8 @@ const set=(id:string,value:string)=>{
 const key=(s:string)=>'<kbd>'+s+'</kbd>'
 export class Hud{
  paused=false
+ bag=false
+ pauseBeforeBag=false
  selected=0
  trim:Trim
  lastDialog:Dialog|null|undefined=undefined
@@ -31,14 +35,26 @@ export class Hud{
  get blocked(){return this.paused||!!this.g.dialog||this.g.done}
  constructor(public g:Game,public pix:Pixel,public prefs:Prefs,public save:()=>void,public writable:()=>boolean){
  this.trim=new Trim(pix,prefs)
+ $('satchel').onclick=()=>this.toggleBag()
  $('pause').onclick=()=>this.pause()
  $('prompt').onclick=()=>{if(!this.blocked)this.g.action?.act()}
  }
+ toggleBag(){
+ if(this.g.done||this.g.dialog?.id==='notes')return
+ if(!this.bag)this.pauseBeforeBag=this.paused
+ this.bag=!this.bag
+ this.paused=this.bag||this.pauseBeforeBag
+ this.unstick()
+ this.menu()
+ }
  pause(){
+ if(this.bag){this.toggleBag();return}
  if(this.g.done||this.g.dialog)return
  this.paused=!this.paused;this.unstick();this.menu()
  }
  key(code:string){
+ if(code==='KeyI'){this.toggleBag();return true}
+ if(this.bag){if(['Escape','KeyP','Tab','Enter','Space','KeyE','Digit1'].includes(code))this.toggleBag();return true}
  if(code==='Escape'||code==='KeyP'||code==='Tab'){
  if(this.g.dialog)this.g.cancel()
  else this.pause()
@@ -57,6 +73,7 @@ export class Hud{
  }
  highlight(){document.querySelectorAll('#curtain .pick').forEach((el,i)=>el.classList.toggle('active',this.selected===i))}
  activate(i:number){
+ if(i<0||i>=document.querySelectorAll('#curtain .pick').length)return
  this.unstick()
  if(this.paused){
  if(i===0)this.pause()
@@ -75,6 +92,7 @@ export class Hud{
  $('hud').hidden=this.blocked
  if(!this.blocked){box.innerHTML='';this.changed();return}
  this.unstick();this.selected=0
+ if(this.bag){box.replaceChildren(showPocket(g,this.pix,this.prefs,()=>this.toggleBag()));this.changed();return}
  let by='',title='',body='',opts:string[][]=[],extra=''
  if(this.paused){
  by='Municipal field notes  /  Spring '+g.book.year
@@ -88,7 +106,7 @@ export class Hud{
  const won=g.stage==='won'
  by='Spring '+g.year.number+'  /  '+g.room.name
  title=won?'Signed in duplicate':'Another spring'
- body=(won?g.ending:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
+ body=(won?g.ending:g.lastHit==='dry'?'The reservoir ran dry. Try matching your keepsakes to a faster tool.':g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
  extra='<div class="tiny">'+g.stats.settled+' claims settled • '+g.stats.stolen+' shots stolen • '+Math.floor(g.elapsed/3600)+'m '+Math.floor(g.elapsed%3600/60)+'s</div>'
  opts=[['Back to Plum Street','See who came home.'],['Quick descent','R  ·  Straight to last year’s town.']]
  }else if(g.dialog){
@@ -109,9 +127,13 @@ export class Hud{
  const btn=document.createElement('button')
  const sync=()=>{btn.className='button '+(this.prefs[id]?'on':'');btn.textContent=label+(this.prefs[id]?' on':' off')}
  btn.onclick=()=>{this.prefs[id]=!this.prefs[id];this.save();sync();btn.blur()};sync();controls.append(btn)}
+ const pocket=document.createElement('button');pocket.className='button bagLink';pocket.textContent='Satchel  [I]';pocket.onclick=()=>this.toggleBag();controls.prepend(pocket)
  panel.append(controls)
  }
  drawLetter(panel,this.pix,this.g,this.paused,this.prefs)
+ if(['cache','market','tool','twins'].includes(g.dialog?.id||'')){
+ const bag=document.createElement('button');bag.className='button compare';bag.textContent='Compare  [I]';bag.onclick=()=>this.toggleBag();panel.append(bag)
+ }
  box.replaceChildren(panel);this.highlight();this.changed()
  }
  draw(){
@@ -123,6 +145,7 @@ export class Hud{
  this.trim.draw(g)
  $('vitals').setAttribute('aria-label',p.hp+' of '+p.max+' hearts')
  set('pay',String(g.cash))
+ $('satchel').style.width=(16+g.charms.length*3.1)+'cqw'
  set('gun',tools[p.item].short)
  $('slot').setAttribute('aria-label',tools[p.item].short+' '+p.load[p.item]+' of '+magazine(p))
  set('stamp',p.stamp?stampName[p.stamp]:'')
@@ -130,6 +153,7 @@ export class Hud{
  html('board',g.stage==='clear'||g.stage==='tenant'?'':key('F')+(g.pinned>0||g.stage==='home'&&g.year.boarded?' Pry door':g.screen?' Pull pin':g.pinUsed?' Steal a shot':flank?' Board door':' Brace plank'))
  const boss=g.enemies.find(e=>e.kind==='hare'||e.r>13)
  html('boss',boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
+ set('water',boss?.kind==='shrike'?Math.ceil(g.water/60)+'s':'')
  let a=g.action
  html('prompt',a?key('E')+' '+a.label:'')
  if(a){
@@ -140,9 +164,9 @@ export class Hud{
  const quiet=g.stage==='home'
  set('banner',g.bannerT&&!boss?g.banner:'')
  set('toast',g.toastT?g.toast:'')
- let tip=quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('Q')+' Swap':g.time<560?'Find the matching receipt downstairs.':''):
+ let tip=quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('Q')+' '+tools[p.pocket.find(n=>n!==p.item)??0].short+' '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?seasonNames[season(g)]+' · '+key('I')+' Inspect gear':''):
  g.room.index===1&&g.time<258&&g.book.year<=2?key('Space')+' Cross a shot to steal it':
- g.stage==='clear'&&g.room.index===1?'←  Orchard            Millrace  →':
+ g.stage==='clear'&&g.room.index===1?'←  Cider · close      Mill · distance  →':
  g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?'Spend stamps at the shell queue':''
  html('tip',g.toastT?'':tip)
  }

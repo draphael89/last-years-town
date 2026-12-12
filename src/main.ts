@@ -15,7 +15,7 @@ import {idle} from './game/types'
 
 async function boot(){
  const [atlas,places]=await assets()
- const user=storage(),g=new Game(user.book,user.save),score=new Score(user.prefs)
+ const user=storage(import.meta.env.DEV&&new URLSearchParams(location.search).has('lab')?82453:undefined),g=new Game(user.book,user.save),score=new Score(user.prefs)
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)user.prefs.motion=false
  class Street extends Phaser.Scene{
  world!:World
@@ -74,6 +74,8 @@ async function boot(){
  update(_:number,delta:number){
  if(!this.world||this.manual)return
  if(this.title.open){
+ this.inputMap.poll(g)
+ if(!this.title.open)return
  this.title.time+=delta/STEP;this.title.draw();score.update(g,this.title.notes)
  return
  }

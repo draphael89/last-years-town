@@ -1,4 +1,5 @@
 import type {Game} from './game'
+import {soup} from './fortune'
 import {vec} from './math'
 import type {Option} from './types'
 export const stall=vec(402,93)
@@ -21,9 +22,9 @@ export function browse(g:Game){
  g.shell=num;g.fx('choose',g.p);g.say(item.name+' fitted')
  }})
  }
- choices.push({name:'Hot broth  ·  6 stamps',description:'Mend a heart. Once per stop.',action:()=>{
+ choices.push({name:'Hot broth  ·  6 stamps',description:(soup(g)>1?'Mend two hearts.':'Mend a heart.')+' Once per stop.',action:()=>{
  if(g.tea||g.p.hp===g.p.max||g.cash<6){g.say(g.tea?'Sold out':g.cash<6?'Short by '+(6-g.cash)+' stamps':'Already healthy');return}
- g.cash-=6;g.tea=true;g.p.hp++;g.fx('heart',g.p);g.say('One heart mended')
+ g.cash-=6;g.tea=true;g.p.hp=Math.min(g.p.max,g.p.hp+soup(g));g.fx('heart',g.p);g.say('Hot broth · mended')
  }})
  choices.push({name:'Leave',description:'',action:()=>{}})
  g.show({id:'market',by:'The shell queue  /  '+g.cash+' stamps',title:'One size up',body:g.shell<0?'“Pick a shell. The next crab in line gets your old one.”':'Wearing '+shells[g.shell].name+'. A swap returns your shell to the back of the line.',choices,cancel:true})

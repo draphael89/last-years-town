@@ -34,11 +34,12 @@ export class Effects{
  break}
  case 'hit':this.scatter(f,6,o?mint:gold,1.8,10,'spark',a,3.6);break
  case 'defeat':this.scatter(f,19*f.amount,gold,2.8,22);this.scatter(f,9,['#fff7da','#fcdb94','#9c654f'],1.3,36,'chip');this.pulse(f,f.amount*17,'#ffed9fbb');shake=f.amount*1.65;break
- case 'burst':this.scatter(f,18,o==='box'?warm:gold,2.5,16);this.scatter(f,9,warm,1.3,37,'chip');this.pulse(f,f.amount,'#f9d16f');shake=1.55;break
+ case 'burst':if(o==='flour'){this.scatter(f,37,['#fdf6c9','#f5ddbb','#d2b8aa'],4.3,26,'dust');this.pulse(f,f.amount,'#fffcd7');shake=1.8;break}
+ this.scatter(f,18,o==='box'?warm:gold,2.5,16);this.scatter(f,9,warm,1.3,37,'chip');this.pulse(f,f.amount,'#f9d16f');shake=1.55;break
  case 'ouch':this.pulse(f,33,'#ff7482');this.scatter(f,19,red,2.3,21);shake=3.2;break
  case 'steal':this.pulse(f,26,mint[1]);this.scatter(f,16,mint,2.3,19);break
  case 'jump':this.scatter(f,11,['#fce09e','#fff2b2','#c9935a'],1,18,'dust',a+Math.PI,2.5);break
- case 'step':this.scatter(f,2,['#ebd898','#d2a867'],.56,10,'dust',a+Math.PI,1.9);break
+ case 'step':if(o==='land'){this.scatter(f,13,['#ebd898','#d2a867','#fff0b2'],1.52,16,'dust',a+Math.PI,2.6);break}this.scatter(f,2,['#ebd898','#d2a867'],.56,10,'dust',a+Math.PI,1.9);break
  case 'stomp':case 'puff':this.scatter(f,14,o==='land'?warm:red,1.5,12);this.pulse(f,22,'#ff5f6caa');shake=1.8*f.amount;break
  case 'crack':this.scatter(f,4,gold,1,9,'spark',a+Math.PI,2);break
  case 'pry':case 'nail':this.scatter(f,8,warm,1.35,18,'chip');break

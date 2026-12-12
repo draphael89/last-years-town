@@ -3,7 +3,7 @@ export const WELL=vec(256,146),SHED=vec(256,66), LEVER=vec(310,91), NOTICE=vec(1
 export const START=vec(256,204),RIGHT=vec(470,157),LEFT=vec(42,157),SOUTH=vec(256,248)
 export const TRENCH=339
 export const wetAt=(p:Point)=>Math.abs(p.x-TRENCH)<13&&!(p.y>88&&p.y<113||p.y>205&&p.y<230)
-export type Barrier=Point&{r:number,hp:number,kind:'well'|'box'|'rock'|'post'|'cart'}
+export type Barrier=Point&{r:number,hp:number,kind:'well'|'box'|'rock'|'post'|'cart'|'drum'|'stock'}
 export type Plan={seed:number,boxes:Point[],layout:number}
 export const fence={left:35,right:477,top:76,bottom:250}
 const patterns=[
