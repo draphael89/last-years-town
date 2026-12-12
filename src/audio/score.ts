@@ -16,6 +16,7 @@ export class Score{
  paidAt=-1
  lastCrack=-1
  lastHit=-1
+ lastHeavy=-1
  lastRelease=-1
  hold=0
  level=-1
@@ -37,7 +38,7 @@ export class Score{
  bus.gain.value=1;m.gain.value=.68;m.connect(bus);bus.connect(limiter);limiter.connect(c.destination)
  this.action=c.createGain()
  this.action.connect(bus)
- this.lastCrack=this.lastHit=this.lastRelease=-1;this.hold=0
+ this.lastCrack=this.lastHit=this.lastHeavy=this.lastRelease=-1;this.hold=0
  const buf=this.noiseBuffer=c.createBuffer(1,c.sampleRate,c.sampleRate),v=buf.getChannelData(0)
  for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1
  this.band=new Ensemble(c,m)
@@ -94,14 +95,21 @@ export class Score{
  switch(f.name){
  case 'fire':strike(f,play);break
  case 'hit':{
- if(now-this.lastHit<.029)break
- this.lastHit=now
  const thick=f.amount>1
+ if(now-(thick?this.lastHeavy:this.lastHit)<.029)break
+ if(thick)this.lastHeavy=now
+ this.lastHit=now
  const tune=.94+Math.random()*.12
  play((thick?603:721)*tune,178,.126,.064)
  play(3300*tune,750,thick?.229:.149,.082,'hiss')
  play(153,thick?42:77,thick?.183:.103,thick?.181:.106,'sine')
  if(thick)play(912,525,.112,.064,'triangle',.022)
+ if((f.contact?.hits||0)>=4){
+ // A full hand of roof tiles buckles. A high edge follows the low snap.
+ play(278,69,.142,.112,'triangle',.009)
+ play(1530,2620,.115,.064,'hiss',.033)
+ play(1240,1180,.057,.147,'sine',.044)
+ }
  if(m)play(1320,1010,.071,.095,'sine',.01)
  break}
  case 'crack':

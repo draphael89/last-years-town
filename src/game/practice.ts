@@ -1,3 +1,4 @@
+import {impact} from './impact'
 import type {Game} from './game'
 import type {Enemy} from './types'
 import {canStand,START} from '../world/geometry'
@@ -46,7 +47,7 @@ export function testHit(g:Game,e:Enemy,damage:number,angle:number){
  g.record('practice',g.p.item)
  }
  m.score+=damage
- g.fx('hit',e,angle,'ink')
+ impact(g,e,e,angle,damage,'ink')
 }
 export function tickMeter(g:Game,e:Enemy){
  const m=g.practice
