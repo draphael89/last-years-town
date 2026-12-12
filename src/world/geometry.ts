@@ -10,7 +10,15 @@ const patterns=[
  [[134,187],[390,128]],[[152,124],[382,205]],[[114,136],[400,161],[203,217]],
  [[154,205],[379,115],[424,183]],[[110,183],[172,111],[410,193]],
  [[124,114],[389,214],[203,190]],[[89,190],[153,127],[412,119],[388,204]],
- [[152,166],[382,168],[441,121]]]
+ [[152,166],[382,168],[441,121]],
+ [[195,106],[190,209],[302,165],[435,140]],
+ [[131,99],[143,207],[362,211],[435,126]],
+ [[71,147],[182,191],[297,119],[400,122]],
+ [[134,202],[174,95],[228,98],[429,136]],
+ [[101,141],[302,203],[384,122],[430,147]],
+ [[108,108],[180,203],[284,121],[438,131]],
+ [[90,163],[190,205],[395,122],[363,213]],
+ [[143,99],[225,165],[290,190],[408,133]]]
 export function makePlan(seed:number,layout=(seed>>>8)%patterns.length):Plan{
  const rnd=prng(seed)
  return {seed,layout,boxes:patterns[layout].map(([x,y])=>vec(x+Math.round(rnd()*18-9),y+Math.round(rnd()*12-6)))}
@@ -49,7 +57,7 @@ export function inspect(blocks:Barrier[]){
  return count===n&&[START,LEFT,RIGHT,SOUTH,LEVER,vec(256,85),vec(256,177)].every(p=>canStand(p,blocks,6))
 }
 export function choosePlan(seed:number,initial=false){
- for(let i=0;i<16;i++){let plan=makePlan((seed+Math.imul(i,6163))>>>0,initial?0:undefined)
+ for(let i=0;i<16;i++){let plan=makePlan((seed+Math.imul(i,6163))>>>0,i===15?0:initial?[0,5,9,13,0,4,10,12][((seed>>>29)+i)%8]:undefined)
  if(inspect(walls(plan)))return plan}
  throw Error('No usable street for '+seed)
 }

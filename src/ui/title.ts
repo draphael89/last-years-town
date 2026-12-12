@@ -38,7 +38,7 @@ export class Title{
  this.hud.menu()
  }
  keys(){
- this.g.show({id:'notes',by:'Field notes • 2 / 2',title:'One tap per address',body:'WASD to move. Aim with the mouse and hold to fire. Space to dodge through a shot and steal its trick. E to use a door. F to hold the flank or pry it open. Q swaps tools. I opens your bag. The Collector closes the tap when the water runs out. Build a combination that can beat the clock.',
+ this.g.show({id:'notes',by:'Field notes • 2 / 2',title:'One tap per address',body:matchMedia('(pointer:coarse)').matches?'Drag the left stick to run. Hold the right stick to fire. Aim by sliding it. Dodge through a shot to steal it. Pin a door or pry it open. Tap Nell’s face to compare your tools. The Collector closes the tap when the water runs out.':'WASD to move. Aim with the mouse and hold to fire. Space to dodge through a shot and steal its trick. E to use a door. F to hold the flank or pry it open. Q swaps tools. I opens your bag. The Collector closes the tap when the water runs out. Build a combination that can beat the clock.',
  choices:[{name:'Play',description:'',action:()=>this.go()},{name:'Back',description:'',action:()=>this.hideNotes()}],cancel:true})
  }
  hideNotes(){this.el.hidden=false;this.notes=false;this.g.dialog=null;this.hud.menu();document.getElementById('hud')!.hidden=true}
@@ -62,6 +62,38 @@ export class Title{
  draw(){
  const v=this.v,t=this.prefs.motion?this.time:0
  v.sprite('cover',0,0)
+ if(this.prefs.motion){
+ for(const [i,x] of [301,348,387,445,292].entries()){
+ const y=i===4?169:109
+ const gust=Math.sin(t/65)*4
+ for(let j=0;j<5;j++){
+ const u=((t+j*26+i*87)%131)/131
+ const d=2+u*2.9
+ v.alpha(.27*(1-u),()=>v.oval(x+Math.sin(t/26+j)*1.4+u*(8+gust),y-u*35,d,d,'#ffe4ae'))
+ }
+ }
+ // Two postal rounds, offset by a year.
+ for(const [n,xx,yy,width] of [[0,298,126,107],[1,310,188,116]]){
+ const phase=(t+n*480)%(width*7)
+ const left=phase>width*3.5
+ const x=xx+Math.round((left?width*7-phase:phase)/3.5)
+ v.sprite('courier'+Math.floor((t+n*60)/6)%4,x-7,yy-13,left)
+ }
+ for(let j=0;j<3;j++){
+ const phase=(t+j*72)%216/216
+ const x=185+phase*124
+ const y=181+phase*6-13*Math.sin(phase*Math.PI)+Math.sin(phase*11)*7
+ v.alpha(Math.sin(phase*Math.PI)*.8,()=>v.sprite('bill'+[0,1,2,3,2,1][Math.floor((t+j*13)/11)%6],x,y))
+ }
+ for(const [i,x]of [300,382,425].entries()){
+ const y=[118,74,173][i]
+ v.light(x,y,13+Math.cos(t/19+i)*3,'#ffd2844a')
+ }
+ for(let i of [0,1,2]){let a=(t+i*30)%88/88
+ v.rect(428,122+Math.floor(52*a),2,2,'#ffda76')
+ v.rect(429,183+Math.floor(45*a),1,3,'#ffc865')}
+ }
+ 
  for(const pt of specks){
  let x=(pt.x+t*pt.v*.34+Math.sin(t*.035+pt.x)*3+512)%512,y=(pt.y+t*pt.v*.13+Math.sin(t*.047+pt.y)*2+288)%288
  v.rect(x,y,2,1,'#ffefa4a3');v.rect(x+1,y-1,1,1,'#ffd45c98')}

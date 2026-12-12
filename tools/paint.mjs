@@ -1,3 +1,7 @@
+import {passArt} from './passing.mjs'
+import {extras} from './stationers.mjs'
+import {postRoom} from './post.mjs'
+import {birdArt} from './cuckoo.mjs'
 import {trades} from './trades.mjs'
 import {stationery} from './paper.mjs'
 import {trinkets} from './charms.mjs'
@@ -46,12 +50,12 @@ for(let [name,fn] of Object.entries({box,well,sluice,dry:(a,x,y)=>sluice(a,x,y,f
 import {cover} from './frontispiece.mjs'
 import {title,lookout} from './letterhead.mjs'
 for(let i=0;i<12;i++)add('wheel'+i,wheel(i))
-trimming(add);stationery(add);trinkets(add);trades(add)
+trimming(add);stationery(add);trinkets(add);trades(add);birdArt(add);extras(add);passArt(add)
 add('cover',cover());add('title',title());for(let n=0;n<3;n++)add('lookout'+n,lookout(n))
 atlas.crop(0,0,atlas.w,y+row).save('src/assets/atlas.png')
 fs.writeFileSync('src/assets/index.json',JSON.stringify({index,clocks}))
 console.log(Object.keys(index).length+' cells; '+(y+row)+' px high')
-const pages=new Ink(512*2,288*5)
+const pages=new Ink(512*2,288*6)
 for(let j=0;j<2;j++){
  pages.put(makeTown(0,!!j),j*512,0);pages.put(makeTown(1,!!j),j*512,288)
  let older=makeTown(1,!!j);trunks(older)
@@ -60,5 +64,6 @@ for(let j=0;j<2;j++){
  pages.put(makeOrchard(),512,864)
  pages.put(makeWorks(false,!!j),j*512,1152)
 }
+pages.put(postRoom(),0,1440)
 pages.save('src/assets/places.png')
 if(process.env.BB_SCRATCH)pages.save(scratch+'/places.png')

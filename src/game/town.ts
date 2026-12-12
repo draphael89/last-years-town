@@ -1,3 +1,4 @@
+import {doorstep,postComplete} from './post'
 import {windfall} from './terrain'
 import {formation,count,shouldRing} from './encounters'
 import {award,keepsakes,parcel,season,postage,weather} from './fortune'
@@ -21,6 +22,20 @@ const option=(name:string,description:string,action=()=>{},icon?:string):Option=
 const more=()=>option('Back to the street','')
 function letter(g:Game,by:string,title:string,body:string){
  g.show({id:'letter',by,title,body,choices:[more()],cancel:true})
+}
+function register(g:Game){
+ const old=g.book.history[0]
+ const statement='Each spring the Tree grows a fresh town. One bucket per address. '+weather[season(g)]+
+ (g.isHard?' The upstairs charter cuts the last tank by two seconds.':g.book.ward==='share'?' Twin taps are running at No. 9.':' The last tank runs out in seconds. Find a tool to match your keepsakes.')
+ if(!old){letter(g,'Department of Water','Annual instructions',statement);return}
+ const names=['Plum Street','the first street','the mill and orchard','the rain courts','the First Tap']
+ g.show({id:'letter',by:'Department of Water  /  Spring '+g.year.number,title:'Town register',body:statement,cancel:true,
+ choices:[...g.book.history.map(y=>option('Read the receipt · Spring '+y.number,tools[y.tool].name+'  /  '+(y.ending==='won'?'Charter signed':y.dry?'Tap closed':'Keys returned'),()=>{
+ const detail=y.dry?'Water cut off.':y.ending==='won'?'Charter signed in duplicate.':'Front key recovered at '+names[y.floor]+'.'
+ const line=y.boarded?'Boards fixed to No. 9 from inside.':'Tenant requests that the house be left open.'
+ const count=y.settled===undefined?'':y.settled+' claims settled. '+(y.stolen||0)+' shots stolen.'
+ letter(g,'9 Plum Street  /  Spring '+y.number,'Rent paid by Nell',detail+' '+line+' '+count+' Still downstairs with one '+tools[y.tool].name+'.')
+ },'tool'+y.tool)),more()]})
 }
 function board(g:Game){
  g.year.boarded=!g.year.boarded
@@ -49,8 +64,9 @@ export function interactions(g:Game):Action[]{
  add('shed',SHED,g.year.boarded?'Pry open':'Board both shutters',()=>board(g),35)
  add('water',LEVER,g.year.wet?'Close sluice':'Flood the trench',()=>changeWater(g),28)
  add('tools',rack,'Borrow a tool',()=>kit(g),38)
- add('notice',NOTICE,'Town register',()=>letter(g,'Department of Water','Annual instructions','Each spring the Tree grows a fresh town. Board the empty houses below. One bucket per address. '+weather[season(g)]+' Turn in strong equipment before the Rate Collector closes the tap.'),29)
- add('home',house,'9 Plum Street',()=>letter(g,'9 Plum Street • Nell','A second receipt','A rent receipt under my door. Paid yesterday. My handwriting. I make the loop of the nine that way.'),28)
+ add('notice',NOTICE,'Town register',()=>register(g),29)
+ if(g.book.guest)add('clerk',house,'Talk to the cuckoo',()=>g.show({id:'post',by:'9½ Plum Street  /  First let in Spring '+g.book.guest,title:'No forwarding address',body:'“Got my first bill on Tuesday. Sat up half the night reading the envelope.” At her feet, two identical envelopes. One addressed to 9½. One from 9½.',choices:[more()],cancel:true}),30)
+ else add('home',house,'9 Plum Street',()=>letter(g,'9 Plum Street • Nell','A second receipt','A rent receipt under my door. Paid yesterday. My handwriting. I make the loop of the nine that way.'),28)
  add('neighbor',neighbor,'Talk to Mrs. Vale',()=>letter(g,'Mrs. Vale  •  sweeping since April','Mind the step',g.book.year===1?'Last spring I left my broom on the landing. It’s gone now. But every morning at six, I hear someone sweeping underneath.':'Have you seen the other you? She’s down there using your '+tools[g.book.history[0]?.tool??0].name+'. I’d ask for it back.'),27)
  for(const id of g.book.saved){
  const t=tenants[id]
@@ -63,7 +79,8 @@ export function interactions(g:Game):Action[]{
  if(g.stage==='tenant')add('tenant',g.room.old?.boarded?house:oldSpot,g.room.old?.boarded?'Pry last year’s door':'Speak to Nell',()=>meet(g),45)
  if(g.stage==='clear'){
  if(g.room.index<4)add('shop',stall,'Shell queue · trade stamps',()=>browse(g),39)
- if(g.room.index===1||g.room.index===3)add('house',house,'Read the door',()=>letter(g,'9 Plum Street','The nail heads','Smooth wood on this side. She drove the nails from inside.'),31)
+ if(g.room.index===1&&!g.visited)add('post',house,'A letter at No. 9',()=>doorstep(g),36)
+ else if(g.room.index===1||g.room.index===3)add('house',house,'Read the door',()=>letter(g,'9 Plum Street','The nail heads','Smooth wood on this side. She drove the nails from inside.'),31)
  if(!g.cache)add('reward',chest,'Open the parcel',()=>reward(g),34)
  if(g.room.index===1){
  add('orchard',LEFT,'Cider Walk · close range',()=>route(g,0),41)
@@ -89,7 +106,7 @@ export function meet(g:Game){
  if(!old)return
  g.toastT=g.bannerT=0
  g.show({id:'tenant',title:'Nell, tenant',by:'9 Plum Street  /  Spring '+old.number,body:old.boarded?'“Those boards were yours. I kept the nails. A crow saw you do it.” She is holding your '+tools[old.tool].name+'.':'“I paid on Tuesday. I’ve got the receipt. You can have the '+tools[old.tool].name+' when I’ve finished with it.”',
- choices:[option('Contest the claim',(old.boarded?'Face Nell and a crow for 8 extra stamps and her ':'Duel for her ')+tools[old.tool].name+'.',()=>{g.stage='duel';if(old.boarded){g.fx('pry',house);spawn(g,'crow',vec(430,167),70,40);g.witness=true};spawn(g,'hare',old.boarded?house:oldSpot,36,26,old.tool,old.coat);g.announce('The other Nell',72)},'tool'+old.tool),
+ choices:[option('Contest the claim',(old.boarded?'A crow backs her claim. Win 8 extra stamps. ':'')+((old.charms?.length??0)>0?'Her keepsakes fire back. Win one item.':'Duel for her '+tools[old.tool].name+'.'),()=>{g.stage='duel';if(old.boarded){g.fx('pry',house);spawn(g,'crow',vec(430,167),70,40);g.witness=true};spawn(g,'hare',old.boarded?house:oldSpot,36,26,old.tool,old.coat);g.announce('The other Nell',72)},'tool'+old.tool),
  option('Leave her the key','Skip the duel. Mend one heart.',()=>{heal(g,1);land(g)})],cancel:true})
 }
 function heal(g:Game,n:number){g.p.hp=Math.min(g.p.max,g.p.hp+n);g.fx('heart',g.p)}
@@ -106,10 +123,10 @@ function reward(g:Game){
  const i=list[(g.room.seed+g.year.number)%list.length]
  const choices:Option[]=t?[option(tools[t].name,tools[t].effect,()=>{equip(g,t);g.cache=true},'tool'+t)]:[option('Spare stamps','Take 6 stamps.',()=>{g.cash+=6;g.cache=true})]
  if(registered&&charm!==undefined)choices.push(option(keepsakes[charm].name,keepsakes[charm].effect,()=>{award(g,charm);g.cache=true},'relic'+charm))
- if(i!==undefined&&!registered)choices.push(option(benefits[i].name,benefits[i].text,()=>{givePerk(g.p,i);g.cache=true;g.fx('choose',g.p)}))
- if(g.p.hp<g.p.max)choices.push(option('Packed lunch','Mend two hearts.',()=>{heal(g,2);g.cache=true}))
+ if(i!==undefined&&!registered)choices.push(option(benefits[i].name,benefits[i].text,()=>{givePerk(g.p,i);g.cache=true;g.fx('choose',g.p)},'perk'+i))
+ if(g.p.hp<g.p.max)choices.push(option('Packed lunch','Mend two hearts.',()=>{heal(g,2);g.cache=true},'lunch'))
  const cost=postage(g)
- if(!g.redrawn&&g.cash>=cost)choices.push(option('Return to sender · '+cost+' stamps','Reopen with a different tool and a guaranteed keepsake.',()=>{g.cash-=cost;g.redrawn=true;reward(g)}))
+ if(!g.redrawn&&g.cash>=cost)choices.push(option('Return to sender · '+cost+' stamps','Reopen with a different tool and a guaranteed keepsake.',()=>{g.cash-=cost;g.redrawn=true;reward(g)},'redirect'))
  g.show({id:'cache',title:g.redrawn?'Second delivery':registered?'Registered mail':'Unclaimed parcel',by:'Take one  /  '+g.cash+' stamps',body:'A new tool replaces the one in hand. Keepsakes stack.',choices,cancel:true})
 }
 function rescue(g:Game,id:Resident){
@@ -131,13 +148,25 @@ function land(g:Game){
  if(g.room.index===4)g.say('Take the charter from the desk')
 }
 function resolved(g:Game){
+ if(g.room.place==='post'){postComplete(g);return}
  g.shots=[];g.delays=[]
  if(g.room.old&&g.stage!=='duel'){
  g.stage='tenant';g.announce('Someone still lives here')
  }else if(g.stage==='duel'){
- let t=g.room.old!.tool;if(g.room.old!.boarded)g.cash+=8
+ const old=g.room.old!
+ const t=old.tool
+ if(old.boarded)g.cash+=8
+ const inherit=()=>{
  land(g);equip(g,t);if(t===0)givePerk(g.p,5)
  g.say(t?'Inherited '+tools[t].name:'Inherited a Nailer · first shot bounces')
+ g.record('inherited tool',t)
+ }
+ const heirlooms=(old.charms||[]).filter(a=>!g.charms.includes(a)).slice(-2)
+ if(!heirlooms.length){inherit();return}
+ g.show({id:'inherit',by:'Inventory  /  Spring '+old.number,title:'One thing left behind',
+ body:'“One thing. The rest stays in the house. And don’t touch that kettle.”',
+ choices:[option(tools[t].name,t?tools[t].effect:'The first shot on each strip bounces.',inherit,'tool'+t),
+ ...heirlooms.map(i=>option(keepsakes[i].name,keepsakes[i].effect,()=>{land(g);award(g,i);g.record('inherited charm',i)},'relic'+i))]})
  }else land(g)
 }
 function send(g:Game,index:number){

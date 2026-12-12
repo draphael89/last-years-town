@@ -3,10 +3,12 @@ import {dist,vec,aim,along,TAU,pos,plus,clamp,type Point} from './math'
 import {wetAt,move,barrier,canStand} from '../world/geometry'
 import type {Attack,Enemy,Kind} from './types'
 import type {Material} from './items'
+import {prepare,lay} from './post'
 import {reserve} from './fortune'
 import {hurt} from './player'
 import {bolt} from './shots'
 const species={
+ cuckoo:{health:710,r:15,speed:1.14,reach:127,pattern:['brood','copy','fan'],cd:48},
  squirrel:{health:36,r:9,speed:.54,reach:114,pattern:['band'],cd:78},
  baker:{health:46,r:10,speed:.47,reach:140,pattern:['lob'],cd:90},
  fisher:{health:46,r:8,speed:.79,reach:123,pattern:['dive','fan'],cd:62},
@@ -15,7 +17,7 @@ const species={
  crow:{health:32,r:8,speed:.84,reach:86,pattern:['call','band'],cd:72},
  shrike:{health:1810,r:17,speed:.86,reach:118,pattern:['pin','sweep','wheel','dive','fan','stamp'],cd:42}
 } as const
-export const durations:Record<Attack,number>={band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30,hedge:50}
+export const durations:Record<Attack,number>={band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30,hedge:50,brood:46}
 export function spawn(g:Game,kind:Kind,point:Point,wait=38,delay=20,load=0,coat=0){
  const spec=species[kind]
  let center=pos(point)
@@ -24,10 +26,21 @@ export function spawn(g:Game,kind:Kind,point:Point,wait=38,delay=20,load=0,coat=
  center=plus(point,along(angle,14+3*j))
  center.x=clamp(center.x,40,472);center.y=clamp(center.y,80,244)
  }
- const max=spec.health*(g.room.index>=3&&spec.r<14?1.16:1)*(g.isHard&&kind!=='hare'?1.16:1)
+ const claim=kind==='hare'?(g.room.old?.charms?.length??0)*21:0
+ const max=(spec.health+claim)*(g.room.index>=3&&spec.r<14?1.16:1)*(g.isHard&&kind!=='hare'?1.16:1)
  const e:Enemy={...center,id:g.serial++,kind,hp:max,max,r:spec.r,age:0,wait,cd:delay,cycle:0,attack:null,wind:0,duration:0,heading:0,target:pos(g.p),charge:0,flash:0,pin:0,stun:0,dir:point.x>256?-1:1,walk:0,load,coat,alt:false,knock:vec(),strikes:0}
  if(kind==='shrike'){g.water=g.waterMax=reserve(g);g.refills=0}
  g.enemies.push(e);return e
+}
+// The old collection stays anchored through the warning and the delayed reply.
+export function testimony(g:Game,e:Enemy){
+ const pieces=g.room.old?.charms||[]
+ if(e.kind!=='hare'||!pieces.length)return []
+ const dir=e.y<209?1:-1
+ return pieces.map((icon,i)=>{
+ const offset=i-(pieces.length-1)/2
+ return {icon,angle:e.heading+offset*.185,x:clamp(e.x,47+pieces.length*8.5,465-pieces.length*8.5)+offset*17,y:e.y+dir*((dir===1?23:44)+Math.abs(offset)*2)}
+ })
 }
 // The Shrike pins a hedge on the outside walls. It closes in on a fixed lane.
 export function hedge(e:Enemy){
@@ -42,6 +55,8 @@ export function hedge(e:Enemy){
 export function warn(g:Game,e:Enemy,attack:Attack){
  e.attack=attack;e.wind=e.duration=durations[attack]
  e.heading=aim(e,g.p);e.target=pos(g.p);e.dir=Math.cos(e.heading)<0?-1:1
+ if(attack==='brood')prepare(g,e)
+ if(e.kind==='cuckoo'&&attack==='copy')e.load=g.p.item
  g.fx('warning',e,e.heading,attack)
  g.record('tell',e.id,attack)
 }
@@ -61,6 +76,7 @@ function release(g:Game,e:Enemy){
  g.delays.push({...pos(point),origin:pos(e),angle:direction,owner:e.kind,total:left,left,kind,power:fast})
  }
  switch(at){
+ case 'brood':lay(g);break
  case 'band':fan(3,.245,1.52,'band');break
  case 'call':fan(g.room.place==='mill'?6:4,.38,1.27,g.room.place==='mill'?'ink':'feather',theta,.007);break
  case 'fan':{
@@ -83,6 +99,9 @@ function release(g:Game,e:Enemy){
  if(e.kind==='barnaby'&&e.hp<e.max*.55||e.kind==='shrike')after('seal',49,theta)
  g.fx('stomp',e);break
  case 'copy':
+ for(const witness of testimony(g,e)){
+ g.delays.push({...pos(witness),left:35,total:35,kind:'enemyEcho',angle:witness.angle,owner:'hare',power:1,origin:pos(witness)})
+ }
  switch(e.load){
  case 0:fan(3,.105,1.8,'ink');break
  case 1:fan(3,.25,1.46,'ink');for(const off of [-.2,0,.2])g.delays.push({...pos(e),left:60,total:60,kind:'enemyEcho',angle:theta+off,owner:'hare',power:1,origin:pos(e)});break
@@ -112,7 +131,7 @@ function release(g:Game,e:Enemy){
  if(!e.charge){e.stun=9;e.attack=null}
 }
 function travel(g:Game,e:Enemy){
- const spec=species[e.kind],flying=['crow','fisher','shrike'].includes(e.kind)
+ const spec=species[e.kind],flying=['crow','fisher','shrike','cuckoo'].includes(e.kind)
  let factor=!flying&&g.room.wet&&wetAt(e)?.44:1
  const d=dist(g.p,e),a=aim(e,g.p),toward=clamp((d-spec.reach)/48,-1,1)
  const orbit=(Math.floor(e.age/126)+e.id)%2?1:-1

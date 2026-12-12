@@ -57,10 +57,12 @@ export class Score{
  case 'steal':trill([790,1185,1580]);break
  case 'ouch':play(340,70,.19,.26,'sawtooth');play(770,110,.35,.29,'hiss');break
  case 'defeat':play(160,48,.31,.25);play(990,160,.34,.26,'hiss');if(m==='nell')trill([392,330,294,220],.22);else play(610,1140,.073,.11);break
+ case 'snap':trill([880,1760],.14);play(1610,680,.106,.092,'square');break
  case 'ready':play(1300,910,.075,.066,'square');play(3200,1800,.11,.055,'hiss',.026);break
  case 'reload':play(620,350,.065,.05,'square');play(2700,900,.15,.12,'hiss',.04);break
  case 'warning':
  if(m==='time'){play(530,370,.17,.27,'triangle');play(218,139,.18,.35)}
+ else if(m==='brood'){play(633,610,.17,.18,'sine');play(487,459,.17,.2,'sine',.2)}
  else if(m==='hedge'){play(170,400,.15,.54,'sawtooth');trill([276,415,553],.125)}
  else if(m==='cart'||m==='dive'||m==='sweep')play(220,710,.133,.43,'triangle')
  else if(m==='stamp'||m==='wheel'||m==='pin')play(128,320,.14,.47,'sawtooth')

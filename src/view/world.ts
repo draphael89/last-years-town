@@ -1,3 +1,4 @@
+import {daylight,iris,signOff} from './light'
 import type {Game} from '../game/game'
 import {clamp,along,prng,vec,type Point} from '../game/math'
 import type {Prefs} from '../game/history'
@@ -15,9 +16,9 @@ export class World{
  constructor(public v:Pixel,public prefs:Prefs){}
  scene(g:Game,t:number){
  const {v}=this,c=v.c,j=g.room.index
- const home=j===0,night=j>=3||g.room.place==='mill'
+ const home=j===0,night=j>=3||g.room.place==='mill'||g.room.place==='post'
  const col=j===2?Number(g.room.place==='orchard'):Number(g.room.wet)
- const row=[0,1,3,2,4][j]
+ const row=g.room.place==='post'?5:[0,1,3,2,4][j]
  c.drawImage(v.places,col*512,row*288,512,288,0,0,512,288)
  const quiet=this.prefs.motion===false
  if(g.room.place==='mill'){
@@ -33,7 +34,7 @@ export class World{
  let y=67+((wave.y+t*wave.v*(quiet?.12:.44))%208)
  if(y>92&&y<116||y>207&&y<233)continue
  v.rect(wave.x,y,2+wave.v,1,'#8ce3ce80')}
- if(!quiet&&j!==4&&g.room.place!=='mill'){
+ if(!quiet&&j!==4&&g.room.place!=='mill'&&g.room.place!=='post'){
  for(let leaf of leaves){
  const u=leaf.v*t
  let x=(leaf.x+u*.46+4*Math.cos(u/35))%512,y=(leaf.y+u*.2+5*Math.sin(u/23))%288
@@ -51,6 +52,7 @@ export class World{
  }else{
  for(let x of [20,488])v.light(x,120,19,'#ff8c2c46')
  }
+ daylight(g,v,t,quiet)
  if(g.room.old){
  const old=g.room.old
  v.alpha(.4,()=>{for(let m of old.marks)v.rect(m.x,m.y,3,1,'#4f2934')})
@@ -80,7 +82,7 @@ export class World{
  let dy=a.id==='well'?36:a.id==='shed'||a.id==='notice'?29:a.id==='tenant'?38:a.id==='neighbor'?33:25
  let x=a.x,y=a.y-dy+(quiet?0:Math.round(1.3*Math.sin(t/14+a.x)))
  if(a.id==='orchard'||a.id==='mill')y=a.y
- let route=['well','down','orchard','mill','works','charter','tenant','reward'].includes(a.id)
+ let route=['well','down','orchard','mill','works','charter','tenant','reward','post'].includes(a.id)
  if(route)v.light(x,y,16,'#ffcb5866')
  v.diamond(x,y,route?6:4,'#382433')
  v.diamond(x,y,route?5:3,route?'#ffbc35':'#fff4b6')
@@ -100,6 +102,7 @@ export class World{
  v.line(x+dx*4,y+dy*4,x+dx*7,y+dy*7,'#fffada')}
  v.rect(x-1,y-1,3,3,'#291427');v.rect(x,y,1,1,'#ffd541')
  }
- if(g.transition>0)v.rect(0,0,512,(g.transition/16)**2*288,'#171527')
+ if(g.outro>0)signOff(g,v)
+ if(g.transition>0)iris(v,g.transition,quiet)
  }
 }

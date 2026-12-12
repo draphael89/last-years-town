@@ -7,6 +7,7 @@ import type {Pixel} from '../view/pixel'
 import type {Prefs} from '../game/history'
 
 export function showPocket(g:Game,pix:Pixel,prefs:Prefs,close:()=>void){
+ const touch=matchMedia('(pointer:coarse)').matches
  const panel=document.createElement('section')
  panel.setAttribute('role','dialog')
  panel.setAttribute('aria-label','Nell’s satchel')
@@ -28,12 +29,12 @@ export function showPocket(g:Game,pix:Pixel,prefs:Prefs,close:()=>void){
  label('span',detail,text)
  }
  const p=g.p
- for(const i of [p.item,...p.pocket.filter(id=>id!==p.item)])pair(tools[i].name+(p.item===i?'  ·  In hand':'  ·  Q'),tools[i].effect,'tool'+i)
+ for(const i of [p.item,...p.pocket.filter(id=>id!==p.item)])pair(tools[i].name+(p.item===i?'  ·  In hand':touch?'  ·  Swap':'  ·  Q'),tools[i].effect,'tool'+i)
  for(const i of g.charms)pair(keepsakes[i].name,keepsakes[i].effect,'relic'+i)
- if(g.shell>=0)pair(shells[g.shell].name,shells[g.shell].detail,'crab0')
- for(const i of p.perks)pair(benefits[i].name,benefits[i].text,'stamp')
+ if(g.shell>=0)pair(shells[g.shell].name,shells[g.shell].detail,'shell'+g.shell)
+ for(const i of p.perks)pair(benefits[i].name,benefits[i].text,'perk'+i)
  panel.dataset.full=String(list.children.length>8)
- const btn=label('button','Close satchel  ·  I',panel,'button pick active')
+ const btn=label('button',touch?'Close satchel':'Close satchel  ·  I',panel,'button pick active')
  btn.prepend(illustration('wash','wash',pix),illustration('quill','quill',pix))
  btn.onclick=close
  return panel

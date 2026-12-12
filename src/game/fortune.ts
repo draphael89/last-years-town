@@ -25,7 +25,11 @@ export const keepsakes=[
  {id:'comb',name:'Honeycomb',effect:'Every sixth hit on one target calls three homing bees.',brief:'Six hits call bees'},
  {id:'shellac',name:'Shellac',effect:'Striking a pinned foe doubles damage. Every fifth hit pins.',brief:'Pinned targets take ×2'},
  {id:'star',name:'Lodestar',effect:'Your rounds bend toward nearby targets. Bursts reach 50% farther.',brief:'Seeking shots · larger bursts'},
- {id:'flywheel',name:'Mill penny',effect:'Run to cut a third off the time between shots.',brief:'Run to raise fire rate'}
+ {id:'flywheel',name:'Mill penny',effect:'Run to cut a third off the time between shots.',brief:'Run to raise fire rate'},
+ {id:'wattle',name:'Wattle comb',effect:'Each shot your plank stops sends three paper wasps back.',brief:'Block with F to call wasps'},
+ {id:'clasp',name:'Magpie clasp',effect:'Swap tools to steal a nearby shot for two uses. Recharges in 1s.',brief:'Swap beside a shot'},
+ {id:'wax',name:'Vermilion wax',effect:'Hit R on the gold notch during reload to release a swarm.',brief:'Time R to call wasps'},
+ {id:'poise',name:'Heron’s foot',effect:'Stand still for a third of a second to deal 80% more damage.',brief:'Hold still for +80%'}
 ] as const
 export type Relic=typeof keepsakes[number]['id']
 export const has=(g:Game,id:Relic)=>g.charms.some(i=>keepsakes[i].id===id)
@@ -48,7 +52,7 @@ export function parcel(g:Game){
  const armory=bag(tools.length-1,seed^0x271bab34).map(n=>n+1).filter(i=>!g.p.pocket.includes(i))
  // Route identity shapes the draw without guaranteeing a particular combo.
  if(g.room.index===2){
- const taste=g.branch?['kite','amber','shellac','silk','clock']:['pea','briar','comb','reed','bobbin']
+ const taste=g.branch?['kite','amber','shellac','silk','clock','poise','wax']:['pea','briar','comb','reed','bobbin','wattle','clasp']
  order=order.sort((a,b)=>Number(taste.includes(keepsakes[b].id))-Number(taste.includes(keepsakes[a].id)))
  }
  const registered=g.room.index===2||season(g)===3&&g.room.index===1||g.redrawn||((seed^(seed>>>16))>>>0)%5<2

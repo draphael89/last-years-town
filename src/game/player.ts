@@ -4,31 +4,32 @@ import {dist,aim,along,vec,nearest,plus,pos} from './math'
 import {move,wetAt} from '../world/geometry'
 import {tools} from './items'
 import type {Hero,Pad,Delay} from './types'
-import {bolt,blast} from './shots'
+import {bolt,blast,swarm} from './shots'
 export const magazine=(p:Hero,i=p.item)=>tools[i].cap+(p.perks.includes(1)?2:0)
 export const reloadTime=(p:Hero)=>Math.round(tools[p.item].reload*(p.perks.includes(4)?.67:1))
 export const SAFE=9
+export const notch=(p:Hero)=>!p.spent&&p.reload>0&&Math.abs(p.reload-Math.round(reloadTime(p)*.38))<=4
 export function equip(g:Game,t:number,fill=true){
  const p=g.p
  if(!p.pocket.includes(t)){
  if(p.pocket.length===2)p.pocket[p.pocket.indexOf(p.item)]=t
  else p.pocket.push(t)
  }
- p.item=t;p.reload=0;p.kick=0
+ p.item=t;p.reload=0;p.kick=0;p.snap=false;p.spent=false
  if(fill)p.load[t]=magazine(p)
  g.fx('choose',p)
 }
 function reload(g:Game){
  const p=g.p
  if(p.reload||p.load[p.item]===magazine(p))return
- p.reload=reloadTime(p);g.fx('reload',p)
+ p.spent=false;p.reload=reloadTime(p);g.fx('reload',p)
  if(g.shell===4){g.shots=g.shots.filter(s=>s.owner==='nell'||dist(s,p)>26);g.fx('burst',p,0,'stamp',26)}
 }
 function fire(g:Game){
  const p=g.p,t=p.item,w=tools[t],first=p.load[t]===magazine(p),a=p.angle
  p.cd=has(g,'flywheel')&&p.momentum>=22?Math.round(w.gap*.68):w.gap;p.kick=6;p.load[t]--;p.shoot=0
  const origin=plus(p,along(a,7)),m=p.stamp
- const last=!p.load[t],boost=(last&&has(g,'pea')?3:1)*(p.bonus&&has(g,'bobbin')?2:1)
+ const last=!p.load[t],boost=(last&&has(g,'pea')?3:1)*(p.bonus&&has(g,'bobbin')?2:1)*(p.snap?1.5:1)*(has(g,'poise')&&p.focus>=20?1.8:1)
  const power=w.power*boost*(m?(p.perks.includes(3)?3.5:1.75):1)
  const echo=has(g,'amber')
  g.fx('fire',origin,a,m?'stamp':String(t),m||boost>1?2:1)
@@ -48,13 +49,13 @@ function fire(g:Game){
  g.delays.push({...pos(origin),left:60,total:60,kind:'echo',angle:a,owner:'nell',power,origin:pos(origin)})
  if(t===1&&echo)g.delays.push({...pos(origin),left:32,total:32,kind:'echo',angle:a,owner:'nell',power,origin:pos(origin)})
  }
- p.nextEcho=false
+ p.nextEcho=false;p.snap=false
  if(m&&--p.counter<=0)p.stamp=null
  if(!p.load[t])reload(g)
 }
 export function player(g:Game,input:Pad){
  const p=g.p
- for(const k of ['cd','kick','inv','hurt','dashCD','dash','buffer','shoot','bonus']as const)if(p[k]>0)p[k]--
+ for(const k of ['cd','kick','inv','hurt','dashCD','dash','buffer','shoot','bonus','swapCD']as const)if(p[k]>0)p[k]--
  if(input.shoot)p.shoot=6
  if(input.dodge)p.buffer=6
  if(input.aim&&dist(p,input.aim)>1)p.angle=aim(p,input.aim)
@@ -64,11 +65,29 @@ export function player(g:Game,input:Pad){
  }
  if(input.swap&&p.pocket.length>1&&p.dash<=0){
  equip(g,p.pocket[(p.pocket.indexOf(p.item)+1)%p.pocket.length],false)
- g.say(tools[p.item].name,55)}
+ g.say(tools[p.item].name,55)
+ if(has(g,'clasp')&&!p.swapCD){
+ const found=nearest(p,g.shots.filter(s=>s.owner!=='nell'&&s.mat&&s.life>0),58)
+ if(found){
+ found.life=0;p.stamp=found.mat;p.counter=has(g,'silk')?3:2;p.swapCD=60
+ g.stats.stolen++;g.fx('steal',p,0,p.stamp||'')
+ g.say('Magpie clasp · two charged shots',56)
+ }
+ }
+ }
+ // The reload notch is a single optional timing input. A miss just finishes normally.
+ if(input.reload&&p.reload&&!p.spent){
+ if(notch(p)){
+ p.reload=1;p.snap=true;g.fx('snap',p);g.record('snap')
+ if(has(g,'wax'))swarm(g,p,5,13)
+ }
+ p.spent=true
+ }
  if(p.reload>0&&--p.reload===0){p.load[p.item]=magazine(p);g.fx('ready',p)}
  if(input.reload||!p.load[p.item])reload(g)
  const len=Math.hypot(input.x,input.y)
  p.moving=len>.09
+ p.focus=p.moving||p.dash||p.buffer?0:Math.min(24,p.focus+1)
  p.momentum=p.moving?Math.min(40,p.momentum+1):Math.max(0,p.momentum-6)
  if(p.moving){p.travel=Math.atan2(input.y,input.x);if(!input.aim&&!input.shoot)p.angle=p.travel}
  if(p.buffer&&!p.dashCD){

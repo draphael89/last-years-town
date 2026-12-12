@@ -74,6 +74,7 @@ function brush(){
  if(i%2===0)a.rect(x+1,i,a.n(1,4),1,p.U)}
  return a
 }
+import {cuckoo} from './cuckoo.mjs'
 function philately(who,frame=0){
  const a=new Ink(102,105,p,2225)
  const warm=who==='lost'||who.startsWith('older')||who==='roan'||who==='pip'
@@ -104,6 +105,8 @@ function philately(who,frame=0){
  }else if(['vale','pip','roan','fen'].includes(id)){
  let pic=animal(id,frame)
  f.put(pic.crop(id==='fen'?11:8,30,43,33),id==='roan'?4:id==='fen'?11:3,23,2)
+ }else if(id==='cuckoo'){
+ f.put(cuckoo(frame).crop(21,9,35,40),14,7,2)
  }else if(id==='crab'){
  f.put(hermit(frame).crop(8,6,27,24),4,16,3)
  }else if(id==='cache'||id==='rack'){
@@ -129,7 +132,7 @@ function philately(who,frame=0){
 }
 export function stationery(add){
  add('paper',folio());add('wash',brush())
- let list=['fen','pip','roan','vale','crab','rack','door','well','cache']
+ let list=['fen','pip','roan','vale','crab','rack','door','well','cache','cuckoo']
  for(let coat=0;coat<4;coat++)for(let kind of ['nell','lost','older'])list.push(kind+coat)
  for(let id of list)add('print-'+id,philately(id))
 }

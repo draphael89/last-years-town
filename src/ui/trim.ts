@@ -69,7 +69,7 @@ export class Trim{
  v.rect(z,29,2,3,cream)
  }
  v.sprite('stamp',51,36)
- for(let i=0;i<g.charms.length;i++)v.sprite('relic'+g.charms[i],82+15*i,35)
+ for(let i=0;i<g.charms.length;i++)v.sprite('relic'+g.charms[i],80+Math.min(15,Math.floor(94/g.charms.length))*i,35)
  v.sprite('pause',481,6)
  const boss=g.enemies.find(e=>e.kind==='hare'||e.r>13)
  if(boss){

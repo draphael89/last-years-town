@@ -11,6 +11,7 @@ import type {Prefs} from '../game/history'
 import type {Dialog} from '../game/types'
 import {Pixel} from '../view/pixel'
 import data from '../assets/index.json'
+const touch=()=>matchMedia('(pointer:coarse)').matches
 const $=(id:string)=>document.getElementById(id)!
 const html=(id:string,value:string)=>{
  const el=$(id)
@@ -53,6 +54,13 @@ export class Hud{
  this.paused=!this.paused;this.unstick();this.menu()
  }
  key(code:string){
+ if(this.g.done&&this.g.outro){
+ if(['Escape','Space','Enter','KeyE','KeyR','Digit1','Digit2'].includes(code)){
+ this.g.outro=0;this.menu()
+ if(code==='KeyR')this.activate(1)
+ }
+ return true
+ }
  if(code==='KeyI'){this.toggleBag();return true}
  if(this.bag){if(['Escape','KeyP','Tab','Enter','Space','KeyE','Digit1'].includes(code))this.toggleBag();return true}
  if(code==='Escape'||code==='KeyP'||code==='Tab'){
@@ -87,6 +95,11 @@ export class Hud{
  }
  menu(){
  const g=this.g,box=$('curtain'),p=g.p
+ if(g.done&&g.outro>0&&!this.prefs.motion)g.outro=0
+ if(g.done&&g.outro>0){
+ this.lastStage='outro';this.lastDialog=null;this.unstick()
+ box.hidden=true;$('hud').hidden=true;box.replaceChildren();return
+ }
  this.lastDialog=g.dialog;this.lastStage=g.stage
  box.hidden=!this.blocked
  $('hud').hidden=this.blocked
@@ -98,7 +111,7 @@ export class Hud{
  by='Municipal field notes  /  Spring '+g.book.year
  title='On break'
  body= g.room.index===0?'Board up last year’s houses. Take the well down. One tap per address, even when the Tree grows two of you.': tools[p.item].name+' · '+tools[p.item].effect+' Dodge through a shot to steal its property.'
- extra='<div class="help">'+['WASD|Move','Mouse|Aim and fire','Space|Dodge','E|Use or speak','F|Board or pry','Q|Swap tools','R|Reload','J|Auto-aim and fire'].map(s=>{let [k,v]=s.split('|');return '<span>'+key(k)+' '+v+'</span>'}).join('')+'</div>'
+ extra='<div class="help">'+(touch()?['Left|Run','Right|Hold to fire','Dodge|Cross a shot','Use|Talk or enter','Pin|Board or pry','Swap|Change tool','Load|Tap on gold','Portrait|Open satchel']:['WASD|Move','Mouse|Aim and fire','Space|Dodge','E|Use or speak','F|Board or pry','Q|Swap tools','R|Reload · hit gold for power','J|Auto-aim and fire']).map(s=>{let [k,v]=s.split('|');return '<span>'+key(k)+' '+v+'</span>'}).join('')+'</div>'
  extra+='<div class="tiny">'+(p.perks.length?p.perks.map(i=>benefits[i].name).join(' • '):g.shell>=0?shells[g.shell].name+' · '+shells[g.shell].detail:this.writable()?'Local saves • '+g.book.wins+' charters signed':'Local saves unavailable')+'</div>'
  opts=[['Resume','']]
  if(g.room.index!==0)opts.push(['End this year','Return to a new spring. This counts as a loss.'])
@@ -127,21 +140,22 @@ export class Hud{
  const btn=document.createElement('button')
  const sync=()=>{btn.className='button '+(this.prefs[id]?'on':'');btn.textContent=label+(this.prefs[id]?' on':' off')}
  btn.onclick=()=>{this.prefs[id]=!this.prefs[id];this.save();sync();btn.blur()};sync();controls.append(btn)}
- const pocket=document.createElement('button');pocket.className='button bagLink';pocket.textContent='Satchel  [I]';pocket.onclick=()=>this.toggleBag();controls.prepend(pocket)
+ const pocket=document.createElement('button');pocket.className='button bagLink';pocket.textContent=touch()?'Satchel':'Satchel  [I]';pocket.onclick=()=>this.toggleBag();controls.prepend(pocket)
  panel.append(controls)
  }
  drawLetter(panel,this.pix,this.g,this.paused,this.prefs)
- if(['cache','market','tool','twins'].includes(g.dialog?.id||'')){
- const bag=document.createElement('button');bag.className='button compare';bag.textContent='Compare  [I]';bag.onclick=()=>this.toggleBag();panel.append(bag)
+ if(['cache','market','tool','twins','post','inherit'].includes(g.dialog?.id||'')){
+ const bag=document.createElement('button');bag.className='button compare';bag.textContent=touch()?'Compare':'Compare  [I]';bag.onclick=()=>this.toggleBag();panel.append(bag)
  }
  box.replaceChildren(panel);this.highlight();this.changed()
  }
  draw(){
  const g=this.g,p=g.p
+ if(this.lastStage==='outro'&&g.outro)return
  if(this.lastDialog!==g.dialog||this.lastStage!==g.stage)this.menu()
  if(this.blocked)return
- const place=g.room.index?['','Last Year',g.room.place==='mill'?'Millrace':'Cider Walk','Two Years Ago','First Tap'][g.room.index]:'Plum Street'
- html('place','<small>'+(g.room.index?'0'+g.room.index:'Spring '+g.book.year)+'</small>'+place)
+ const place=g.room.place==='post'?'Dead Letters':g.room.index?['','Last Year',g.room.place==='mill'?'Millrace':'Cider Walk','Two Years Ago','First Tap'][g.room.index]:'Plum Street'
+ html('place','<small>'+(g.room.index?g.room.old?'Spring '+g.room.old.number:'0'+g.room.index:'Spring '+g.book.year+' · '+seasonNames[season(g)])+'</small>'+place)
  this.trim.draw(g)
  $('vitals').setAttribute('aria-label',p.hp+' of '+p.max+' hearts')
  set('pay',String(g.cash))
@@ -152,10 +166,21 @@ export class Hud{
  const flank=g.room.index<=1&&g.wave<2&&!g.pried
  html('board',g.stage==='clear'||g.stage==='tenant'?'':key('F')+(g.pinned>0||g.stage==='home'&&g.year.boarded?' Pry door':g.screen?' Pull pin':g.pinUsed?' Steal a shot':flank?' Board door':' Brace plank'))
  const boss=g.enemies.find(e=>e.kind==='hare'||e.r>13)
- html('boss',boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
+ html('boss',boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
  set('water',boss?.kind==='shrike'?Math.ceil(g.water/60)+'s':'')
  let a=g.action
- html('prompt',a?key('E')+' '+a.label:'')
+ if(touch()){
+ const pad=document.querySelector<HTMLElement>('[data-pad=KeyE]')!
+ const role=a?'Use':'Load'
+ if(pad.textContent!==role)pad.textContent=role
+ pad.dataset.input=a?'KeyE':'KeyR'
+ const pin=document.querySelector<HTMLElement>('[data-pad=KeyF]')!
+ const braced=!!(g.pinned||g.screen||g.stage==='home'&&g.year.boarded)
+ pin.hidden=g.stage==='tenant'||g.stage==='clear'
+ const title=braced?'Pry':'Pin'
+ if(pin.textContent!==title)pin.textContent=title
+ }
+ html('prompt',a?(touch()?'':key('E')+' ')+a.label:'')
  if(a){
  let e=$('prompt')
  e.style.left=clamp(a.x*100/512,13,87)+'%'
@@ -163,9 +188,10 @@ export class Hud{
  }
  const quiet=g.stage==='home'
  set('banner',g.bannerT&&!boss?g.banner:'')
- set('toast',g.toastT?g.toast:'')
+ set('toast',g.toastT?touch()?g.toast.replace('F to board','Pin to board').replace('F to pry','Tap Pry'):g.toast:'')
  let tip=quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('Q')+' '+tools[p.pocket.find(n=>n!==p.item)??0].short+' '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?seasonNames[season(g)]+' · '+key('I')+' Inspect gear':''):
  g.room.index===1&&g.time<258&&g.book.year<=2?key('Space')+' Cross a shot to steal it':
+ g.stage==='fight'&&g.room.index===1&&g.time>320&&g.time<550&&g.book.year<=3?key('R')+' Hit gold on reload for power':
  g.stage==='clear'&&g.room.index===1?'←  Cider · close      Mill · distance  →':
  g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?'Spend stamps at the shell queue':''
  html('tip',g.toastT?'':tip)

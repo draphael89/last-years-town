@@ -10,6 +10,7 @@ await browser(async p=>{
  scene.manual=true
  score.prefs.sfx=score.prefs.music=false
  const tests=[['squirrel','band'],['baker','lob'],['crow','call'],['crow','band'],['fisher','dive'],['fisher','fan'],
+ ['cuckoo','brood'],['cuckoo','fan'],...[0,1,2,3,4,5,6].map(tool=>['cuckoo','copy',tool]),
  ...['cart','stamp','fan'].map(attack=>['barnaby',attack]),
  ...[0,1,2,3,4,5,6].map(tool=>['hare','copy',tool]),['hare','band'],['hare','stamp'],
  ...['pin','sweep','wheel','dive','fan','stamp','hedge'].map(attack=>['shrike',attack])]
@@ -24,7 +25,7 @@ await browser(async p=>{
  const table=[]
  const origin=view.v.c.canvas
  for(const [kind,attack,tool=0] of tests){
- g.home();g.enter(kind==='shrike'?4:1,kind==='shrike'?'works':'autumn')
+ g.home();g.enter(kind==='shrike'?4:1,kind==='shrike'?'works':'autumn');if(kind==='cuckoo')g.room.place='post';g.p.item=tool
  g.enemies=[];g.blocks=[];g.events=[];g.stage='boss';g.transition=0;g.bannerT=g.toastT=0
  g.fxQueue.length=0;view.fx.clear()
  Object.assign(g.p,{x:240,y:184})

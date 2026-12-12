@@ -1,10 +1,11 @@
-import {hedge} from '../game/enemies'
+import {hedge,testimony} from '../game/enemies'
 import {stall} from '../game/market'
 import {Pixel,cel,clocks} from './pixel'
 import type {Game} from '../game/game'
 import type {Enemy,Hero} from '../game/types'
 import {type Point,along,aim,plus,dist,vec,sector,TAU} from '../game/math'
-import {reloadTime,SAFE} from '../game/player'
+import {has} from '../game/fortune'
+import {reloadTime,SAFE,notch} from '../game/player'
 import {stampName,type Material} from '../game/items'
 import {WELL,LEVER,SHED} from '../world/geometry'
 import {neighbor,oldSpot,tenants,chest,rack} from '../game/town'
@@ -39,7 +40,11 @@ export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:
  }
  if(p?.reload){
  let n=reloadTime(p)
- v.rect(at.x-8,at.y+13,17,3,dark);v.rect(at.x-7,at.y+14,15*(1-p.reload/n),1,'#ffe578')
+ v.rect(at.x-13,at.y+13,27,4,dark)
+ v.rect(at.x-12,at.y+14,25*(1-p.reload/n),2,mint)
+ if(!p.spent){v.rect(at.x+1,at.y+14,6,2,notch(p)?pale:gold);v.rect(at.x+3,at.y+12,2,1,gold)}
+ }else if(p?.snap){
+ v.diamond(at.x-11,at.y-8,4,dark);v.diamond(at.x-11,at.y-8,3,gold);v.rect(at.x-12,at.y-9,2,2,pale)
  }
  if(p?.stamp){v.light(at.x,at.y,17,'#27ffd84a');v.diamond(at.x+9,at.y-17,4,dark);v.diamond(at.x+9,at.y-17,3,mint);v.diamond(at.x+9,at.y-17,1,pale)}
 }
@@ -51,7 +56,9 @@ function telegraph(v:Pixel,e:Enemy,t:number){
  if(!e.wind)return
  let k=e.attack!,u=e.wind/e.duration
  const hot=u<.32,c=hot?'#ff3656':'#ffe67e'
- if(k==='hedge'){
+ if(k==='brood'){
+ v.ring(e.x,e.y,14+17*u,'#7bded7b5')
+ }else if(k==='hedge'){
  const {y,list}=hedge(e)
  for(const side of [-1,1]){
  const x=side===1?29:483
@@ -191,9 +198,36 @@ export function board(v:Pixel,x:number,y:number){
 export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  const p=g.p
  const layers:{y:number,draw:()=>void}[]=[]
+ if(has(g,'poise')&&p.focus){
+ for(let s of [-1,1]){
+ const d=16-p.focus*.23
+ v.line(p.x+s*d,p.y+6,p.x+s*(d+3),p.y+9,dark,2)
+ v.line(p.x+s*d,p.y+6,p.x+s*(d+3),p.y+9,p.focus>=20?gold:mint)
+ }
+ }
  function add(a:Point,w:number,draw:()=>void,y=a.y){
  v.shadow(a,w)
  layers.push({y,draw})
+ }
+ if(g.room.place==='post')for(const nest of g.nests){
+ const live=nest.latched
+ const phase=live?nest.count/150:1
+ const col=nest.real?mint:danger
+ const r=live?15:13
+ v.oval(nest.x,nest.y+5,11,4,'#18172b99')
+ v.ring(nest.x,nest.y,r+1,dark,2)
+ v.ring(nest.x,nest.y,r,col,1,phase)
+ if(live){
+ const hop=nest.count>135?((nest.count-135)/15)**2*26:nest.count<38&&nest.count%6<3?2:0
+ v.sprite(nest.real?'guest':'brood',nest.x-9,nest.y-15-hop)
+ if(!nest.real&&nest.count<38)v.light(nest.x,nest.y,21,'#ff34624f')
+ }else{
+ v.diamond(nest.x,nest.y,4,dark);v.diamond(nest.x,nest.y,3,col)
+ }
+ if(nest.real){
+ v.line(nest.x-4,nest.y-19,nest.x,nest.y-16,dark,3);v.line(nest.x,nest.y-16,nest.x+4,nest.y-19,dark,3)
+ v.line(nest.x-4,nest.y-19,nest.x,nest.y-16,mint,2);v.line(nest.x,nest.y-16,nest.x+4,nest.y-19,mint,2)
+ }
  }
  const old=g.stage!=='home'
  for(const id of old?g.room.old?.tenants||[]:g.book.saved){
@@ -221,6 +255,10 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  if(g.stage==='home'){
  add(LEVER,8,()=>v.sprite(g.room.wet?'wet':'dry',LEVER.x-32,LEVER.y-37))
  add(neighbor,9,()=>local(v,neighbor,'vale',t))
+ if(g.book.guest){
+ const home=vec(96,81)
+ add(home,11,()=>v.sprite('cuckoo'+[0,1,0,2][Math.floor(t/20)%4],home.x-32,home.y-44))
+ }
  for(let id of g.book.saved){
  let s=tenants[id].place
  for(let dx of [-11,10]){let f=vec(s.x+dx,s.y+(dx>0?3:0))
@@ -268,26 +306,62 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  if(g.stage==='tenant'&&g.room.old){
  let old=g.room.old
  const waiting=old.boarded?vec(125,82):oldSpot
- add(waiting,9,()=>hare(v,waiting,t,aim(waiting,p),old.coat,old.tool))}
+ add(waiting,9,()=>hare(v,waiting,t,aim(waiting,p),old.coat,old.tool))
+ const set=old.charms||[];for(const [i,icon]of set.entries()){
+ const x=waiting.x+15*(i-(set.length-1)/2)
+ v.sprite('relic'+icon,x-8,waiting.y+15)
+ }}
  if(g.stage==='clear'&&(!g.cache||g.room.index===4)){
  add(chest,9,()=>{v.sprite('box',chest.x-32,chest.y-43)
  v.rect(chest.x-1,chest.y-13,3,17,gold);v.rect(chest.x-8,chest.y-6,17,2,gold)
  v.light(chest.x,chest.y-4,21,'#ffab424c')})}
  for(let b of g.blocks){
- if(b.kind==='well')add(b,21,()=>v.sprite('well',b.x-32,b.y-35),b.y+4)
+ if(b.kind==='well')add(b,21,()=>{
+ v.sprite('well',b.x-32,b.y-35)
+ const home=g.stage==='home'
+ if(home&&g.book.ward==='share'){
+ for(const dx of [-10,9]){
+ const x=b.x+dx
+ v.rect(x-1,b.y-11,5,3,dark);v.rect(x,b.y-10,3,2,gold)
+ v.rect(x+1,b.y-8,2,8,'#48acbd');v.rect(x+1,b.y-8+Math.floor((t+dx+40)/5)%7,1,2,mint)
+ }
+ }
+ if(home&&g.isHard)board(v,b.x,b.y-15)
+ for(let i=0;i<3;i++){
+ const x=b.x-10+(i*8+Math.floor(t/7))%19
+ v.rect(x,b.y+1+i,2,1,'#c2ffff94')
+ }
+ },b.y+4)
  else if(b.kind==='stock')add(b,21,()=>v.alpha(b.y>p.y&&b.y-p.y<43&&Math.abs(b.x-p.x)<28?.44:1,()=>v.sprite('apple-tree'+(b.x%2===0?0:1),b.x-28,b.y-37)))
  else if(b.kind==='drum')add(b,12,()=>v.sprite('drum',b.x-18,b.y-20))
  else add(b,11,()=>v.sprite('box',b.x-32,b.y-38))
  }
- for(let e of g.enemies){telegraph(v,e,t);add(e,e.wait?0:e.r,()=>enemy(v,e,t))}
+ for(let e of g.enemies){
+ telegraph(v,e,t);add(e,e.wait?0:e.r,()=>enemy(v,e,t))
+ if(e.kind==='hare'&&e.wind&&e.attack==='copy'){
+ for(const glyph of testimony(g,e)){
+ v.oval(glyph.x,glyph.y,9,9,'#31182ea6')
+ v.ring(glyph.x,glyph.y,9,danger,1,1-e.wind/e.duration)
+ v.sprite('relic'+glyph.icon,glyph.x-8,glyph.y-8)
+ }}
+ }
  for(const d of g.delays)if(d.kind==='lob')target(v,d,13,d.left/d.total)
- add(p,p.dash?6:8,()=>v.alpha(p.inv&&p.inv%7<3?.57:1,()=>hare(v,p,t,p.angle,p.coat,p.item,p)),p.y+1)
+ if(g.stage==='lost'&&g.outro){
+ const u=(40-g.outro)/40
+ const frozen={...p,dash:0,hurt:11,moving:false,x:p.x,y:p.y-Math.sin(u*Math.PI)*6}
+ add(p,7,()=>v.alpha(1-1.8*u,()=>hare(v,frozen,t,p.angle,p.coat,p.item,frozen,true)),p.y+1)
+ }else add(p,p.dash?6:8,()=>v.alpha(p.inv&&p.inv%7<3?.57:1,()=>hare(v,p,t,p.angle,p.coat,p.item,p)),p.y+1)
  layers.sort((a,b)=>a.y-b.y).forEach(a=>a.draw())
  // Keep the identity legible if a tall landmark covers a crossing.
- if(g.blocks.some(b=>b.y>=p.y-4&&Math.abs(b.x-p.x)<b.r+4&&b.y-p.y<(b.kind==='well'?34:14))||g.enemies.some(e=>e.r>=14&&dist(e,p)<32&&e.y>=p.y)){
+ if(g.stage!=='lost'&&(g.blocks.some(b=>b.y>=p.y-4&&Math.abs(b.x-p.x)<b.r+4&&b.y-p.y<(b.kind==='well'?34:14))||g.enemies.some(e=>e.r>=14&&dist(e,p)<32&&e.y>=p.y))){
  v.alpha(.77,()=>hare(v,p,t,p.angle,p.coat,p.item,p))
  }
  drawFx()
+ if(!p.inv&&!g.done&&p.dash<SAFE&&g.shots.some(s=>s.owner!=='nell'&&dist(p,s)<54)){
+ v.oval(p.x,p.y,3,3,dark)
+ v.oval(p.x,p.y,2,2,mint)
+ v.rect(p.x-1,p.y-1,2,2,pale)
+ }
  if(g.stage==='duel'){
  // The current Nell has a bright chevron at her feet even if both coats match.
  const x=p.x,y=p.y+10

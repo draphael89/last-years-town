@@ -1,3 +1,4 @@
+import {brood,type Outside,type Nest} from './post'
 import {terrain,routeTerrain,type Fruit} from './terrain'
 import {deal,drain,season,keepsakes} from './fortune'
 import type {Screen} from './carpentry'
@@ -40,6 +41,9 @@ export class Game{
  screen:Screen|null=null
  stock:number[]=[]
  charms:number[]=[]
+ outside:Outside|null=null
+ visited=false
+ nests:Nest[]=[]
  water=0
  waterMax=0
  refills=0
@@ -51,6 +55,7 @@ export class Game{
  cash=0
  get capacity(){return magazine(this.p)}
  transition=0
+ outro=0
  wave=0
  waveAt=0
  next=0
@@ -88,8 +93,8 @@ export class Game{
  }
  cancel(){if(this.dialog?.cancel){this.dialog=null;this.onChange()}}
  home(){
- this.p=hero();this.year=draft(this.book);this.p.coat=this.year.coat
- this.stats=stats();this.cash=0;this.elapsed=0;this.lastHit='';this.ending='';this.branch=0;this.gift=false;this.shell=-1;this.heals=0;this.witness=false
+ this.outro=0;this.p=hero();this.year=draft(this.book);this.p.coat=this.year.coat
+ this.stats=stats();this.cash=0;this.visited=false;this.outside=null;this.elapsed=0;this.lastHit='';this.ending='';this.branch=0;this.gift=false;this.shell=-1;this.heals=0;this.witness=false
  const deck=deal(this.year.plan.seed)
  this.stock=deck.shell;this.charms=[deck.charms[0]]
  this.water=this.waterMax=this.refills=0
@@ -101,19 +106,19 @@ export class Game{
  this.fx('spring',this.p);this.p.angle=.36
  }
  clearRoom(){
- this.dialog=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.marks=[];this.millCD=0;this.apples=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
+ this.dialog=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.marks=[];this.millCD=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
- Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0})
+ Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0})
  this.p.load=this.p.load.map((_,i)=>magazine(this.p,i))
  this.onChange()
  }
- enter(index:Exclude<Floor,0>,place:Place){
+ enter(index:Exclude<Floor,0>,place:Exclude<Place,'post'|'spring'>){
  if(this.room.index===0)this.year.marks=this.marks.slice(-8)
  const old=index===1?this.book.history[0]||null:index===3?this.book.history[1]||null:null
  const plan=old?.plan||(index===1?this.year.plan:choosePlan((this.year.plan.seed^Math.imul(18677,index+this.branch*6))>>>0))
  this.room={index,place,old,seed:plan.seed,wet:place==='mill'||place==='works'&&!this.year.wet||index===1&&this.year.wet||index===3&&!!old?.wet,boarded:!!old?.boarded,
- name:{spring:'Plum Street',autumn:'Last Year’s Town',orchard:'The Cider Walk',mill:'The Millrace',rain:'Two Springs Down',works:'The First Tap'}[place]}
+ name:{post:'Dead Letter Office',spring:'Plum Street',autumn:'Last Year’s Town',orchard:'The Cider Walk',mill:'The Millrace',rain:'Two Springs Down',works:'The First Tap'}[place]}
  this.stage='fight';this.year.floor=index
  this.clearRoom()
  this.blocks=index===2?routeTerrain(this.room.seed,place==='mill'):walls(plan,index!==4)
@@ -135,14 +140,17 @@ export class Game{
  this.year.ending=won?'won':'lost';this.year.tool=this.p.item
  this.year.spot=pos(this.p);this.year.marks=this.year.marks.concat(this.marks).slice(-16);this.year.floor=this.room.index
  this.year.coat=this.p.coat;this.year.charms=[...this.charms]
+ this.year.dry=this.lastHit==='dry';this.year.stolen=this.stats.stolen;this.year.settled=this.stats.settled
  this.book=archive(this.book,this.year);this.save(this.book)
+ this.outro=won||this.lastHit?40:0
  this.stage=won?'won':'lost';this.dialog=null;this.toastT=this.bannerT=0
  this.record('spring',this.year.number,this.year.ending)
  this.fx(won?'victory':'defeat',this.p,0,'nell',2);this.onChange()
  }
  step(input:Pad){
  this.tick++
- if(this.done||this.dialog)return
+ if(this.done){if(this.outro>0)this.outro--;return}
+ if(this.dialog)return
  if(this.transition>0){this.transition--;return}
  if(this.freeze){this.freeze--;if(input.dodge)this.p.buffer=6;if(input.shoot)this.p.shoot=6;return}
  this.time++
@@ -158,6 +166,7 @@ export class Game{
  player(this,input)
  terrain(this)
  think(this)
+ if(this.nests.length)brood(this)
  shots(this)
  if(!this.done)drain(this)
  if(!this.done)progress(this)

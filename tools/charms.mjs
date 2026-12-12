@@ -145,6 +145,11 @@ KgoKgggggKoK
 .KboggggooK
 ..KKooooKK
 ....KKKK`]
+charms.push(
+'.KKKKKKKKKKK KgggggggggooK KgKGKgKggKgbK KgKgggKggKgbK KggKggKggKooK KbKKgggKggobK KbKKggKggKKbK KoKKggKggKKbK KK.KooKgoK.KK ...KobKgbK ....KK.KK',
+'.....KKKK ....KwwKUK ...KwwKTuK ..KwKKUuUK .KwwKTuUKK KwwKKulKKgK KKKKKKKoggK ...KggKKoggK ..KgggoKKooK .KggggoK.KK .KKggoK ...KKK',
+'.........KKK ........KgYK .......KgoK ......KgoK ....KKbbK ...KRRbMK ..KRRRxMK ..KMxXMxK .KRxMRMxK KMRMMMxXXKK KxMMMMMMxxK .KXxxxXxxK ..KKKKKKK',
+'....KKKK ...KWwcK ...KwcK ...KwcK ..KWwK ..KwcK ..KooK ..KooK ..KobK ..KggoKKK .KgKogoogK KgoKKogKKoK .KK..KoK.K .......K')
 export function trinkets(add){
  for(let [i,a] of charms.entries()){
  const icon=new Ink(16,16,p)

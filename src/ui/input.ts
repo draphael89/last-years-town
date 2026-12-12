@@ -8,6 +8,7 @@ export class Input{
  down=false
  pointer=false
  touch=false
+ stickFire=false
  left=vec()
  right=vec()
  active=true
@@ -50,15 +51,15 @@ export class Input{
  if(right)this.right=v;else this.left=v
  dot.style.transform='translate('+v.x*d+'px,'+v.y*d+'px)'
  }
- el.onpointerdown=e=>{this.touch=true;this.audio();id=e.pointerId;el.setPointerCapture(id);drag(e)}
+ el.onpointerdown=e=>{this.touch=true;this.pointer=false;if(right)this.stickFire=true;this.audio();id=e.pointerId;el.setPointerCapture(id);drag(e)}
  el.onpointermove=drag
- el.onlostpointercapture=e=>{if(id===e.pointerId){reset();if(right)this.right=vec();else this.left=vec()}}
+ el.onlostpointercapture=e=>{if(id===e.pointerId){reset();if(right){this.right=vec();this.stickFire=false}else this.left=vec()}}
  }
  for(const el of document.querySelectorAll<HTMLElement>('[data-pad]')){
- el.onpointerdown=e=>{e.preventDefault();this.audio();this.pressed.add(el.dataset.pad!)}
+ el.onpointerdown=e=>{e.preventDefault();this.audio();this.pressed.add(el.dataset.input||el.dataset.pad!)}
  }
  }
- clear(){this.held.clear();this.pressed.clear();this.down=false;this.left=vec();this.right=vec()}
+ clear(){this.held.clear();this.pressed.clear();this.down=false;this.stickFire=false;this.left=vec();this.right=vec()}
  controller(){
  try{return navigator.getGamepads?.().find(p=>p?.connected)}catch{return null}
  }
@@ -78,7 +79,7 @@ export class Input{
  let twin=Math.hypot(rx,ry)>.2
  if(twin)this.pointer=false
  out.aim=twin?plus(g.p,vec(rx*115,ry*115)):this.pointer?this.cursor:null
- out.shoot=twin||this.down||press('Fire')||!!has('KeyJ')||!!pad?.buttons[7]?.pressed
+ out.shoot=twin||this.stickFire||this.down||press('Fire')||!!has('KeyJ')||!!pad?.buttons[7]?.pressed
  if(has('KeyJ'))out.aim=null
  out.x=x;out.y=y;out.dodge=press('Space')||press('ShiftLeft')||press('KeyK')
  out.use=press('KeyE')||press('Enter');out.reload=press('KeyR')

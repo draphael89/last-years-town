@@ -4,6 +4,8 @@ import {Pixel} from './pixel'
 import {along,TAU,type Point,vec,prng} from '../game/math'
 type Mote=Point&{v:Point,z:number,dz:number,size:number,life:number,ttl:number,col:string,kind:string}
 export class Effects{
+ bills:{x:number,y:number,dx:number,n:number,t:number}[]=[]
+ receipts:{x:number,y:number,n:number}[]=[]
  motes:Mote[]=[]
  scars:Mote[]=[]
  rings:{p:Point,n:number,ttl:number,size:number,c:string}[]=[]
@@ -13,7 +15,7 @@ export class Effects{
  trauma=0
  shake=vec()
  age=0
- clear(){this.motes=[];this.scars=[];this.rings=[];this.flashes=[];this.trauma=0;this.kick=vec();this.shake=vec()}
+ clear(){this.bills=[];this.receipts=[];this.motes=[];this.scars=[];this.rings=[];this.flashes=[];this.trauma=0;this.kick=vec();this.shake=vec()}
  scatter(p:Point,n:number,palette:string[],speed=1,life=20,kind='spark',a=0,arc=TAU){
  for(let i=0;i<n;i++){
  const v=along(a+(this.rng()-.5)*arc,(.34+this.rng())*speed)
@@ -33,10 +35,16 @@ export class Effects{
  if(!reduced)this.kick=along(a+Math.PI,f.amount>1?2:o==='3'?1.8:.96)
  break}
  case 'hit':this.scatter(f,6,o?mint:gold,1.8,10,'spark',a,3.6);break
- case 'defeat':this.scatter(f,19*f.amount,gold,2.8,22);this.scatter(f,9,['#fff7da','#fcdb94','#9c654f'],1.3,36,'chip');this.pulse(f,f.amount*17,'#ffed9fbb');shake=f.amount*1.65;break
+ case 'defeat':
+ if(!reduced&&o!=='nell'){
+ this.receipts.push({x:f.x,y:f.y,n:42})
+ for(let i=0;i<2*f.amount;i++)this.bills.push({x:f.x,y:f.y,dx:(i%2?-1:1)*(.45+this.rng()*.8),n:0,t:22+Math.floor(this.rng()*12)})
+ }
+ this.scatter(f,19*f.amount,gold,2.8,22);this.scatter(f,9,['#fff7da','#fcdb94','#9c654f'],1.3,36,'chip');this.pulse(f,f.amount*17,'#ffed9fbb');shake=f.amount*1.65;break
  case 'burst':if(o==='flour'){this.scatter(f,37,['#fdf6c9','#f5ddbb','#d2b8aa'],4.3,26,'dust');this.pulse(f,f.amount,'#fffcd7');shake=1.8;break}
  this.scatter(f,18,o==='box'?warm:gold,2.5,16);this.scatter(f,9,warm,1.3,37,'chip');this.pulse(f,f.amount,'#f9d16f');shake=1.55;break
  case 'ouch':this.pulse(f,33,'#ff7482');this.scatter(f,19,red,2.3,21);shake=3.2;break
+ case 'snap':this.scatter(f,11,gold,2.5,12);this.pulse(f,19,'#ffda82',11);break
  case 'steal':this.pulse(f,26,mint[1]);this.scatter(f,16,mint,2.3,19);break
  case 'jump':this.scatter(f,11,['#fce09e','#fff2b2','#c9935a'],1,18,'dust',a+Math.PI,2.5);break
  case 'step':if(o==='land'){this.scatter(f,13,['#ebd898','#d2a867','#fff0b2'],1.52,16,'dust',a+Math.PI,2.6);break}this.scatter(f,2,['#ebd898','#d2a867'],.56,10,'dust',a+Math.PI,1.9);break
@@ -50,6 +58,8 @@ export class Effects{
  if(!reduced)this.trauma=Math.max(this.trauma,shake)
  }
  step(){
+ this.bills=this.bills.filter(m=>++m.n<m.t)
+ this.receipts=this.receipts.filter(m=>--m.n>0)
  this.age++;this.shake=along(this.age*2.6,this.trauma)
  this.trauma=Math.max(0,this.trauma*.73-.08);this.kick.x*=.55;this.kick.y*=.55
  for(const m of this.motes){
@@ -74,6 +84,15 @@ export class Effects{
  let y=m.y-m.z+(m.kind==='chip'||m.kind==='dust'?7:0)
  if(m.kind==='chip'){v.rect(m.x,m.y+8,2,1,'#2b203966');v.rect(m.x-1,y,3,2,'#512a38')}
  v.rect(m.x,y,s+(m.kind==='chip'?1:0),s,m.col)
+ }
+ for(const m of this.bills){
+ const u=m.n/m.t,x=m.x-7+m.n*m.dx,y=m.y-4-26*Math.sin(u*Math.PI)+4*u
+ v.alpha(.82*(1-u*u),()=>v.sprite('bill'+[0,1,2,3,2,1][Math.floor(m.n/3)%6],x,y,m.dx<0))
+ }
+ for(const receipt of this.receipts){
+ const u=(42-receipt.n)/42,dx=u**2.4,dy=u**1.6
+ const x=receipt.x+(58-receipt.x)*dx,y=receipt.y+(41-receipt.y)*dy-18*Math.sin(u*Math.PI)
+ v.alpha(.86,()=>v.sprite('stamp',x-7,y-5))
  }
  for(const f of this.flashes){
  let p=f.p,t=along(f.a,8),x=p.x+t.x,y=p.y+t.y

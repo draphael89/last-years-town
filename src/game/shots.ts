@@ -13,6 +13,15 @@ export function bolt(g:Game,p:Point,a:number,speed:number,owner:Shot['owner'],ma
  const s:Shot={start:pos(p),travel:0,returning:false,homing:owner==='nell'&&has(g,'star')?.061:0,bee:false,...pos(p),id:g.serial++,age:0,v:along(a,speed),owner,mat,damage,life:405,r:owner==='nell'?2.5:3.2,bounce:0,echo:false,tool:0,hits:[],curve:0}
  g.shots.push(s);return s
 }
+export function swarm(g:Game,origin:Point,n=3,power=9){
+ const target=nearest(origin,g.enemies.filter(e=>e.hp>0&&!e.wait))
+ const angle=target?aim(origin,target):g.p.angle
+ for(let j=0;j<n;j++){
+ const bee=bolt(g,origin,angle+(j-(n-1)/2)*.45,4.24,'nell',null,power)
+ bee.homing=.16;bee.bee=true;bee.life=80;bee.tool=7
+ }
+ g.fx('tap',origin,0,'honey')
+}
 export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
  if(e.hp<=0||e.wait>0||g.done)return
  e.flash=4;e.hp-=n
@@ -24,7 +33,7 @@ export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
  g.freeze=Math.max(g.freeze,e.r>13?3:2)
  g.stats.settled++
  if(g.shell===3&&g.p.dash&&++g.heals%2===0){g.p.hp=Math.min(g.p.max,g.p.hp+1);g.fx('heart',g.p)}
- if(e.kind!=='hare')g.cash+=e.r>13?6:2
+ if(e.kind!=='hare')g.cash+=e.r>13?5:1
  }
 }
 export function blast(g:Game,p:Point,n:number,rad=31,except=-1){
@@ -64,7 +73,7 @@ function end(g:Game,s:Shot,hits=-1){
  }
  }
 }
-const cause={squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
+const cause={cuckoo:'A wrongly addressed egg',squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
 export function shots(g:Game){
  const p=g.p
  for(const d of g.delays)if(--d.left===0)delayed(g,d)
@@ -104,6 +113,7 @@ export function shots(g:Game){
  }
  if(!player&&g.screen&&footprint(s,g.screen)){
  g.fx('crack',s,a,'wood');s.life=0
+ if(has(g,'wattle'))swarm(g,s,3,13)
  if(--g.screen.pips<=0){g.fx('burst',g.screen,0,'box',12);g.screen=null}
  break
  }
@@ -139,9 +149,7 @@ export function shots(g:Game){
  const applied=boost(g,s,s.travel,dist(p,e),e.pin>0)
  damage(g,e,applied,a,s.tool===4||has(g,'shellac')&&e.strikes%5===0?'ink':s.mat)
  if(e.hp>0&&has(g,'comb')&&e.strikes%6===0&&s.tool!==7){
- for(const j of [-1,0,1]){
- const bee=bolt(g,p,aim(p,e)+j*.44,4.24,'nell',null,9);bee.homing=.16;bee.bee=true;bee.life=80;bee.tool=7
- }g.fx('tap',p,0,'honey')
+ swarm(g,p)
  }
  s.hits.push(e.id)
  if(s.tool!==4&&s.tool!==5){end(g,s,e.id);break}

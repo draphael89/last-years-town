@@ -15,14 +15,14 @@ export function browse(g:Game){
  const read=(i:number)=>shells[i%5]
  for(const num of g.stock.slice(0,2)){
  const item=read(num)
- choices.push({name:item.name+'  ·  '+item.cost+' stamps',description:item.detail,action:()=>{
+ choices.push({icon:'shell'+num,name:item.name+'  ·  '+item.cost+' stamps',description:item.detail,action:()=>{
  if(g.cash<item.cost){g.say('Short by '+(item.cost-g.cash)+' stamps');return}
  const old=g.shell
  g.cash-=item.cost;g.stock=g.stock.filter(id=>id!==num);if(old>=0)g.stock.push(old)
  g.shell=num;g.fx('choose',g.p);g.say(item.name+' fitted')
  }})
  }
- choices.push({name:'Hot broth  ·  6 stamps',description:(soup(g)>1?'Mend two hearts.':'Mend a heart.')+' Once per stop.',action:()=>{
+ choices.push({icon:'perk2',name:'Hot broth  ·  6 stamps',description:(soup(g)>1?'Mend two hearts.':'Mend a heart.')+' Once per stop.',action:()=>{
  if(g.tea||g.p.hp===g.p.max||g.cash<6){g.say(g.tea?'Sold out':g.cash<6?'Short by '+(6-g.cash)+' stamps':'Already healthy');return}
  g.cash-=6;g.tea=true;g.p.hp=Math.min(g.p.max,g.p.hp+soup(g));g.fx('heart',g.p);g.say('Hot broth · mended')
  }})

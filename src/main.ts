@@ -58,7 +58,7 @@ async function boot(){
  }
  simulate(input:ReturnType<typeof idle>,force=false){
  const {world,hud}=this
- if(hud.blocked&&!force)return
+ if(hud.blocked&&!force&&!g.outro)return
  if(world.entered!==g.entered){world.fx.clear();world.entered=g.entered}
  this.worldTime++;world.fx.step()
  g.step(input)

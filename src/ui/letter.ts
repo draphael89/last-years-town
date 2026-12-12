@@ -17,7 +17,8 @@ function subject(g:Game){
  const id=g.dialog?.id
  const current='nell'+g.p.coat
  if(g.done)return (g.stage==='lost'?'lost':'nell')+g.p.coat
- if(id==='tenant')return 'older'+(g.room.old?.coat??0)
+ if(id==='tenant'||id==='inherit')return 'older'+(g.room.old?.coat??0)
+ if(id==='post')return 'cuckoo'
  if(id==='market')return 'crab'
  if(id==='cache')return 'cache'
  if(id==='tool')return 'rack'
