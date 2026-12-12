@@ -1,3 +1,4 @@
+import {SPLASH,rushWidth,drops,pins} from '../game/patterns'
 import {hedge,testimony} from '../game/enemies'
 import {stall} from '../game/market'
 import {Pixel,cel,clocks} from './pixel'
@@ -71,35 +72,49 @@ function telegraph(v:Pixel,e:Enemy,t:number){
  v.line(x,y+dy,x+side*48,y+dy,'#92f1cc85',1,3,3)
  }
  }
- }else if(k==='copy'&&e.load===2){
- for(const dx of [-37,37])target(v,vec(Math.min(474,Math.max(38,e.target.x+dx)),e.target.y),13,u)
  }else if(k==='cart'||k==='dive'){
- const b=along(e.heading,k==='cart'?178:172)
- const perp=along(e.heading+Math.PI/2,k==='cart'?15:8)
- v.alpha(.15,()=>{for(let i=-1;i<=1;i+=.12)v.line(e.x+perp.x*i,e.y+perp.y*i,e.x+b.x+perp.x*i,e.y+b.y+perp.y*i,danger,2)})
- for(let s of [-1,1]){
- let p=vec(e.x+s*perp.x,e.y+s*perp.y)
- v.line(p.x,p.y,p.x+b.x,p.y+b.y,dark,2,5,4)
- v.line(p.x,p.y,p.x+b.x,p.y+b.y,c,1,5,4)}
- }else if(k==='lob'){
- target(v,e.target,11,u)
- }else if(k==='stamp'||k==='wheel'||k==='copy'&&e.load===4){
- v.ring(e.x,e.y,21+Math.round(16*u),'#ff335b99')
- for(let i=0;i<14;i++){let b=along(e.heading+TAU*i/14,22);v.diamond(e.x+b.x,e.y+b.y,2,dark);v.diamond(e.x+b.x,e.y+b.y,1,c)}
- }else{
- const n=k==='sweep'?13:k==='fan'&&e.kind!=='fisher'?11:k==='fan'||k==='pin'?5:k==='copy'&&e.load===3?9:k==='copy'&&e.load===5?5:k==='copy'&&e.load===6?7:k==='call'?4:3
- for(let j=0;j<n;j++){
- const z=e.heading+(j-(n-1)*.5)*(n>=9?.2:k==='copy'&&e.load===0?.105:.258)
- const p=plus(e,along(z,16)),q=plus(e,along(z,26+(1-u)*8))
- v.line(p.x,p.y,q.x,q.y,'#35122dce',2,3,3);v.line(p.x,p.y,q.x,q.y,c,1,3,3)
+ const r=rushWidth(e),end=e.path.at(-1)||e
+ const normal=along(e.heading+Math.PI/2)
+ const points=Array.from({length:2*r+1},(_,i)=>i-r)
+ const dir=along(e.heading)
+ // One strip per offset, including the rounded ends used by swept collision.
+ v.alpha(.19,()=>{
+ for(const i of points){
+ const x=normal.x*i,y=normal.y*i,cap=Math.sqrt(r*r-i*i)
+ v.line(e.x+x-dir.x*cap,e.y+y-dir.y*cap,end.x+x+dir.x*cap,end.y+y+dir.y*cap,danger,1)
+ }
+ })
+ for(const side of [-1,1]){
+ const x=normal.x*r*side,y=normal.y*r*side
+ v.line(e.x+x,e.y+y,end.x+x,end.y+y,dark,2,5,4)
+ v.line(e.x+x,e.y+y,end.x+x,end.y+y,c,1,5,4)
+ for(let i=0;i<r*4;i++){
+ if(i%9>5)continue
+ const angle=e.heading-Math.PI/2+Math.PI*i/(r*4)
+ const off=along(angle,r*side),at=side>0?end:e
+ v.rect(at.x+off.x,at.y+off.y,2,2,dark);v.rect(at.x+off.x,at.y+off.y,1,1,c)
  }
  }
- if(k==='pin'){
- for(let i of [-108,-54,0,54,108]){
- let x=e.target.x+i
- if(x<30||x>481)continue
- v.rect(x-4,64,9,194,'#ff275d42')
- v.line(x,67,x,257,dark,2,5,4);v.line(x,67,x,257,c,1,5,4)}
+ if(k==='dive'||e.hp<e.max*.55)for(let i=e.path.length-1;i>=0;i-=7){
+ const at=e.path[i]
+ for(const side of [-1,1])v.diamond(at.x+normal.x*r*side,at.y+normal.y*r*side,2,c)
+ }
+ }
+ for(const spot of drops(e))target(v,spot,SPLASH,u)
+ const ring=k==='stamp'||k==='wheel'||k==='copy'&&e.load===4
+ if(ring)v.ring(e.x,e.y,23+Math.round(12*u),'#ff335b88')
+ for(const trace of e.traces){
+ const start=Math.floor(trace.length*(ring?.65:e.r>13?.52:.38)),end=Math.ceil(trace.length*(1-.16*u))
+ for(let j=start;j<end;j++){
+ const a=trace[j]
+ if((j-start)%5<3||j===end-1){v.rect(a.x,a.y,2,2,'#341323d6');v.rect(a.x,a.y,1,1,c)}
+ }
+ const last=trace[Math.min(trace.length-1,end-1)]
+ v.diamond(last.x,last.y,1,c)
+ }
+ if(k==='pin')for(const x of pins(e)){
+ v.rect(x-7,64,15,194,'#ff275d38')
+ v.line(x,67,x,257,dark,2,5,4);v.line(x,67,x,257,c,1,5,4)
  }
 }
 function target(v:Pixel,p:Point,r:number,part:number){
@@ -345,7 +360,7 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  v.sprite('relic'+glyph.icon,glyph.x-8,glyph.y-8)
  }}
  }
- for(const d of g.delays)if(d.kind==='lob')target(v,d,13,d.left/d.total)
+ for(const d of g.delays)if(d.kind==='lob')target(v,d,SPLASH,d.left/d.total)
  if(g.stage==='lost'&&g.outro){
  const u=(40-g.outro)/40
  const frozen={...p,dash:0,hurt:11,moving:false,x:p.x,y:p.y-Math.sin(u*Math.PI)*6}

@@ -1,11 +1,12 @@
 import {vec,type Point} from './math'
 import type {Material} from './items'
+import type {Ray} from './patterns'
 import type {Year} from './history'
 export type Kind='squirrel'|'baker'|'fisher'|'barnaby'|'shrike'|'hare'|'crow'|'cuckoo'
 export type Attack='band'|'lob'|'dive'|'cart'|'fan'|'stamp'|'copy'|'pin'|'sweep'|'wheel'|'call'|'hedge'|'brood'
 export type Enemy=Point&{
  id:number,kind:Kind,hp:number,max:number,r:number,age:number,wait:number,cd:number,cycle:number,attack:Attack|null,
- wind:number,duration:number,heading:number,target:Point,charge:number,flash:number,pin:number,stun:number,dir:number,walk:number,load:number,coat:number,alt:boolean,knock:Point,strikes:number
+ wind:number,duration:number,heading:number,target:Point,charge:number,flash:number,pin:number,stun:number,dir:number,walk:number,path:Point[],rays:Ray[],traces:Point[][],load:number,coat:number,alt:boolean,knock:Point,strikes:number
 }
 export type Shot=Point&{id:number,v:Point,r:number,age:number,life:number,mat:Material|null,bounce:number,damage:number,owner:'nell'|Kind,echo:boolean,tool:number,hits:number[],curve:number,start:Point,travel:number,returning:boolean,homing:number,bee:boolean}
 export type Delay=Point&{kind:'echo'|'cider'|'lob'|'enemyEcho'|'barbs'|'seal'|'wind'|'sickle',left:number,total:number,angle:number,origin:Point,owner:Shot['owner'],power:number}

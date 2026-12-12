@@ -1,3 +1,4 @@
+import {SPLASH} from './patterns'
 import {dust} from './terrain'
 import {has,earnTime,boost} from './fortune'
 import {wetAt} from '../world/geometry'
@@ -47,7 +48,7 @@ function delayed(g:Game,d:Delay){
  s.echo=true;s.tool=1;g.fx('tap',d,d.angle,'echo')
  }else if(d.kind==='lob'){
  g.fx('puff',d,0,'dough')
- if(dist(d,g.p)<13)hurt(g,aim(d,g.p),'The baker’s mixing bowl')
+ if(dist(d,g.p)<SPLASH)hurt(g,aim(d,g.p),'The baker’s mixing bowl')
  for(let i=0;i<4;i++)bolt(g,d,i*TAU/4,1.18,d.owner,'dough')
  }else if(d.kind==='cider')blast(g,d,d.power,39)
  else if(d.kind==='barbs'){
