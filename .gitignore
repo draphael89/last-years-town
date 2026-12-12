@@ -4,3 +4,7 @@ dist/
 *.log
 playwright-report/
 test-results/
+art-source/review/
+.env
+.env.*
+*.tsbuildinfo

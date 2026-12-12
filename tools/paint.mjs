@@ -1,3 +1,4 @@
+import {portrait} from './filigree.mjs'
 import {postmarks} from './pangolin.mjs'
 import {slip} from './practice-slip.mjs'
 import {franking} from './franking.mjs'
@@ -66,6 +67,7 @@ import {title,lookout} from './letterhead.mjs'
 for(let i=0;i<12;i++)add('wheel'+i,wheel(i))
 trimming(add);stationery(add);trinkets(add);trades(add);birdArt(add);extras(add);passArt(add);waterfront(add);motifsArt(add);keepers(add);linens(add);stamps17(add)
 franking(add);slip(add);postmarks(add)
+const badge=new Ink(54,54);badge.put(portrait(),1,0);badge.save('src/assets/badge.png')
 add('cover',cover());add('title',title());for(let n=0;n<3;n++)add('lookout'+n,lookout(n))
 atlas.crop(0,0,atlas.w,y+row).save('src/assets/atlas.png')
 fs.writeFileSync('src/assets/index.json',JSON.stringify({index,clocks}))
