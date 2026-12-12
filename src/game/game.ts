@@ -85,7 +85,7 @@ export class Game{
  announce(s:string,n=104){this.banner=s;this.bannerT=n}
  fx(name:FxName,p:Point,angle=0,tone='',amount=1){this.fxQueue.push({name,...pos(p),angle,tone,amount})}
  mark(p:Point){this.marks.push(pos(p));if(this.marks.length>38)this.marks.shift()}
- show(d:Dialog){this.dialog=d;this.onChange()}
+ show(d:Dialog){this.dialog=d;this.fx('speak',this.p,0,d.id);this.onChange()}
  choose(i:number){
  const opt=this.dialog?.choices[i]
  if(!opt)return

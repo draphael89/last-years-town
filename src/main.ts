@@ -62,11 +62,15 @@ async function boot(){
  if(world.entered!==g.entered){world.fx.clear();world.entered=g.entered}
  this.worldTime++;world.fx.step()
  g.step(input)
- for(const f of g.fxQueue){score.event(f);world.fx.trigger(f,!user.prefs.motion)}
- g.fxQueue.length=0;this.steps++
+ this.flush();this.steps++
+ }
+ flush(){
+ for(const f of g.fxQueue){score.event(f);this.world.fx.trigger(f,!user.prefs.motion)}
+ g.fxQueue.length=0
  }
  draw(){
  const {world,hud,inputMap:input}=this
+ this.flush()
  world.draw(g,this.worldTime,input.cursor,input.pointer)
  hud.draw();score.update(g,hud.paused||!!g.dialog)
  this.frameId++
