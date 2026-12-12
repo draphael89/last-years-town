@@ -22,6 +22,9 @@ export class Input{
  pointer=false
  touch=false
  stickFire=false
+ touchAim:Point|null=null
+ touchMove:Point|null=null
+ resetSticks:(()=>void)[]=[]
  left=vec()
  right=vec()
  active=true
@@ -50,38 +53,61 @@ export class Input{
  this.cursor=locate(e);this.pointer=true
  if(e.button===0){this.down=true;this.pressed.add('Fire')}
  if(e.button===2)this.pressed.add('Space')
- if(e.button===1)this.pressed.add('KeyQ')
+ if(e.button===1){e.preventDefault();this.pressed.add('KeyQ')}
  })
- window.addEventListener('pointerup',e=>{if(!e.button)this.down=false})
+ window.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'&&!e.button)this.down=false})
+ window.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')this.down=false})
  canvas.addEventListener('contextmenu',e=>e.preventDefault())
- canvas.addEventListener('wheel',e=>{e.preventDefault();this.pressed.add('KeyQ')},{passive:false})
+ let wheel=-Infinity
+ canvas.addEventListener('wheel',e=>{
+ if(e.ctrlKey||!e.deltaY)return
+ e.preventDefault()
+ // A trackpad sends many wheel events, including its momentum tail.
+ if(e.timeStamp-wheel>126)this.pressed.add('KeyQ')
+ wheel=e.timeStamp
+ },{passive:false})
  for(const el of document.querySelectorAll<HTMLElement>('[data-stick]')){
  let id=-1
  const right=el.dataset.stick==='aim',dot=el.firstElementChild as HTMLElement
  function reset(){dot.style.transform='';id=-1}
+ this.resetSticks.push(reset)
  const drag=(e:PointerEvent)=>{
  if(e.pointerId!==id)return
  const r=el.getBoundingClientRect(),d=r.width*.34,x=(e.clientX-r.left-r.width/2)/d,y=(e.clientY-r.top-r.height/2)/d
  const len=Math.max(1,Math.hypot(x,y)),v=vec(x/len,y/len)
- if(right)this.right=v;else this.left=v
+ if(right){this.right=v;this.touchAim=v}
+ else {this.left=v;this.touchMove=v}
  dot.style.transform='translate('+v.x*d+'px,'+v.y*d+'px)'
  }
- el.onpointerdown=e=>{this.touch=true;this.pointer=false;if(right)this.stickFire=true;this.audio();id=e.pointerId;el.setPointerCapture(id);drag(e)}
+ el.onpointerdown=e=>{
+ if(id!==-1)return
+ this.touch=true;this.pointer=false
+ if(right){this.stickFire=true;this.pressed.add('Fire')}
+ this.audio();id=e.pointerId;el.setPointerCapture(id);drag(e)
+ }
  el.onpointermove=drag
  el.onlostpointercapture=e=>{if(id===e.pointerId){reset();if(right){this.right=vec();this.stickFire=false}else this.left=vec()}}
+ el.onpointercancel=e=>{
+ if(e.pointerId!==id)return
+ if(right){this.touchAim=null;this.pressed.delete('Fire')}else this.touchMove=null
+ }
  }
  for(const el of document.querySelectorAll<HTMLElement>('[data-pad]')){
  el.onpointerdown=e=>{e.preventDefault();this.audio();this.pressed.add(el.dataset.input||el.dataset.pad!)}
  }
  }
- clear(){this.held.clear();this.pressed.clear();this.down=false;this.stickFire=false;this.left=vec();this.right=vec()}
+ clear(){this.held.clear();this.pressed.clear();this.down=false;this.stickFire=false;this.left=vec();this.right=vec();this.touchMove=null;this.touchAim=null;for(const reset of this.resetSticks)reset()}
  controller(){
  try{return navigator.getGamepads?.().find(p=>p?.connected)}catch{return null}
  }
  poll(g:Game):Pad{
  const out=idle(),press=(s:string)=>this.pressed.has(s),has=(s:string)=>+(this.held.has(s)||press(s))
- let x=has('KeyD')-has('KeyA')+this.left.x,y=has('KeyS')-has('KeyW')+this.left.y
- let rx=has('ArrowRight')-has('ArrowLeft')+this.right.x,ry=has('ArrowDown')-has('ArrowUp')+this.right.y
+ // A touch can begin and end between samples. Consume the last deliberate
+ // vector once, even if the browser already released pointer capture.
+ const left=this.touchMove||this.left,right=this.touchAim||this.right
+ this.touchMove=this.touchAim=null
+ let x=has('KeyD')-has('KeyA')+left.x,y=has('KeyS')-has('KeyW')+left.y
+ let rx=has('ArrowRight')-has('ArrowLeft')+right.x,ry=has('ArrowDown')-has('ArrowUp')+right.y
  const pad=this.controller()
  if(pad){
  const move=stick(pad.axes[0],pad.axes[1]),look=stick(pad.axes[2],pad.axes[3],.15)

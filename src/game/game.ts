@@ -40,7 +40,7 @@ export class Game{
  serial=0
  tick=0
  time=0
- deferred={reload:false,pin:false,use:false}
+ deferred={reload:false,pin:false,use:false,aim:null as Point|null}
  freeze=0
  elapsed=0
  entered=0
@@ -120,7 +120,7 @@ export class Game{
  this.fx('spring',this.p);this.p.angle=.36
  }
  clearRoom(){
- this.deferred={reload:false,pin:false,use:false}
+ this.deferred={reload:false,pin:false,use:false,aim:null}
  this.spark.fill(0);this.flare.fill(0);this.rafters=0
  this.dialog=null;this.night=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
@@ -176,18 +176,21 @@ export class Game{
  this.tick++
  if(this.done){if(this.outro>0)this.outro--;return}
  if(this.dialog)return
- if(this.transition>0){this.transition--;return}
- if(this.freeze){
- this.freeze--
+ if(this.transition||this.freeze){
+ // Swallow stale input under the blackout, but preserve a tap once the
+ // new room is legible. All buffered edges resolve on the first live tick.
+ if(this.transition){if(--this.transition>=6)return}
+ else this.freeze--
  if(input.dodge)queueDodge(this.p,input)
  if(input.shoot)queueFire(this,input)
  if(input.swap)this.p.swapQueued=true
+ if(input.pin)this.deferred.aim=input.aim?pos(input.aim):null
  for(const key of ['pin','use','reload'] as const)this.deferred[key]||=input[key]
  return
  }
  if(this.deferred.use||this.deferred.reload||this.deferred.pin){
- input={...input,use:input.use||this.deferred.use,pin:input.pin||this.deferred.pin,reload:input.reload||this.deferred.reload}
- this.deferred={reload:false,pin:false,use:false}
+ input={...input,aim:input.aim||this.deferred.aim,use:input.use||this.deferred.use,pin:input.pin||this.deferred.pin,reload:input.reload||this.deferred.reload}
+ this.deferred={reload:false,pin:false,use:false,aim:null}
  }
  this.time++
  if(this.screen&&--this.screen.ticks<=0){this.fx('pry',this.screen);this.screen=null}

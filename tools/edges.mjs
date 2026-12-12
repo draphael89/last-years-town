@@ -46,3 +46,42 @@ await browser(async(p,shot)=>{
  assert(after.x>launched.x+28)
  console.log({start,firing,launched,turn,after})
 })
+await browser(async p=>{
+ await p.evaluate(()=>lab.scene.manual=true)
+ const pt=async selector=>{
+ const b=await p.locator(selector).boundingBox()
+ assert(b)
+ return {x:b.x+b.width*.83,y:b.y+b.height*.5}
+ }
+ const a=await pt('[data-stick=aim]'),m=await pt('[data-stick=move]')
+ const ptr=await p.context().newCDPSession(p)
+ for(let [i,point] of [a,m].entries()){
+ await ptr.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:2,...point}]})
+ await ptr.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ const [one,two]=await p.evaluate(()=>[lab.input.poll(lab.g),lab.input.poll(lab.g)])
+ if(i===0){
+ assert(one.shoot&&one.aim.x>300)
+ assert(!two.shoot)
+ }else{
+ assert(one.x>.8)
+ assert(!two.x)
+ }
+ }
+ console.log('One motion and one directed shot retained on subframe touch release')
+},{isMobile:true,hasTouch:true,viewport:{width:844,height:390}})
+await browser(async p=>{
+ const rows=await p.evaluate(async()=>{
+ const {scene,input,g}=lab
+ scene.manual=true
+ const r=[]
+ for(const t of [0,9,14,22,39,201]){
+ const e=new WheelEvent('wheel',{deltaY:10})
+ Object.defineProperty(e,'timeStamp',{value:t})
+ input.canvas.dispatchEvent(e)
+ r.push(input.poll(g).swap)
+ }
+ return r
+ })
+ assert.deepEqual(rows,[true,false,false,false,false,true])
+ console.log('Wheel momentum tail consumed once per gesture')
+})

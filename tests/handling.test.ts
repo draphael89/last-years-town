@@ -128,3 +128,26 @@ test('the receipt only counts gold windows that actually open before the last ti
  assert.deepEqual([r.snaps,r.reloads],early?[0,0]:[1,1])
  }
 })
+test('the last six reveal frames hold shot, swap, dodge and directed plank inputs for the first live tick',()=>{
+ for(let lead=1;lead<=7;lead++)for(const press of ['dodge','shoot','swap','pin']as const){
+ const g=new Game()
+ g.enter(2,'mill');g.blocks=[];g.fxQueue=[]
+ g.transition=lead
+ const kit=g.p.pocket[1]
+ g.step({...idle(),y:1,aim:vec(402,204),[press]:true})
+ while(g.transition)g.step(idle())
+ assert.equal(g.time,0);assert.equal(g.p.item,0)
+ assert.equal(g.fxQueue.length,0)
+ g.step(idle())
+ const buffered=lead<=6
+ const p=g.p
+ assert.equal(g.time,1)
+ assert.equal(p.dash===24,buffered&&press==='dodge')
+ assert.equal(!!g.shots.length,buffered&&press==='shoot')
+ assert.equal(p.item===kit,buffered&&press==='swap')
+ assert.equal(!!g.screen,buffered&&press==='pin')
+ if(g.screen)assert.deepEqual([g.screen.x,g.screen.y],[278,204])
+ if(p.dash)assert.equal(p.dashAngle,Math.PI/2)
+ if(g.shots.length)assert.equal(p.angle,0)
+ }
+})
