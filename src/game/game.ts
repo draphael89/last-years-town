@@ -1,3 +1,4 @@
+import {practice,installMeter} from './practice'
 import {brood,type Outside,type Nest} from './post'
 import {terrain,routeTerrain,type Fruit} from './terrain'
 import {deal,drain,season,keepsakes} from './fortune'
@@ -12,13 +13,14 @@ import {shots} from './shots'
 import {think} from './enemies'
 import {interactions,progress,pin,begin} from './town'
 import {tools} from './items'
-const stats=()=>({dodges:0,hits:0,stolen:0,settled:0,counters:0,rooms:0})
+const stats=()=>({dodges:0,hits:0,stolen:0,settled:0,counters:0,rooms:0,snaps:0,reloads:0,bossSnaps:0,bossReloads:0})
 export class Game{
  book:Book
  year:ReturnType<typeof draft>
  save:(b:Book)=>void
  room!:Room
  p=hero()
+ practice=practice()
  stage:Stage='home'
  stats=stats()
  blocks:Barrier[]=[]
@@ -33,6 +35,7 @@ export class Game{
  serial=0
  tick=0
  time=0
+ deferred={reload:false,pin:false,use:false}
  freeze=0
  elapsed=0
  entered=0
@@ -47,6 +50,7 @@ export class Game{
  water=0
  waterMax=0
  refills=0
+ topUp=0
  redrawn=false
  shell=-1
  tea=false
@@ -103,13 +107,15 @@ export class Game{
  this.blocks=walls(this.year.plan);this.blocks.forEach(b=>b.hp=Infinity)
  this.p.pocket=[0,deck.satchel[0]]
  if(this.book.ward==='share')this.p.hp=this.p.max=7
+ installMeter(this)
  this.fx('spring',this.p);this.p.angle=.36
  }
  clearRoom(){
- this.dialog=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.marks=[];this.millCD=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
+ this.deferred={reload:false,pin:false,use:false}
+ this.dialog=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.marks=[];this.millCD=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
- Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0})
+ Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
  this.p.load=this.p.load.map((_,i)=>magazine(this.p,i))
  this.onChange()
  }
@@ -141,6 +147,10 @@ export class Game{
  this.year.spot=pos(this.p);this.year.marks=this.year.marks.concat(this.marks).slice(-16);this.year.floor=this.room.index
  this.year.coat=this.p.coat;this.year.charms=[...this.charms]
  this.year.dry=this.lastHit==='dry';this.year.stolen=this.stats.stolen;this.year.settled=this.stats.settled
+ if(this.room.index===4&&(this.stage==='boss'||won)){
+ const collector=this.enemies.find(e=>e.kind==='shrike')
+ this.year.race={remaining:collector?Math.ceil(collector.hp/collector.max*100):0,snaps:this.stats.bossSnaps,reloads:this.stats.bossReloads,refills:this.refills}
+ }
  this.book=archive(this.book,this.year);this.save(this.book)
  this.outro=won||this.lastHit?40:0
  this.stage=won?'won':'lost';this.dialog=null;this.toastT=this.bannerT=0
@@ -152,12 +162,25 @@ export class Game{
  if(this.done){if(this.outro>0)this.outro--;return}
  if(this.dialog)return
  if(this.transition>0){this.transition--;return}
- if(this.freeze){this.freeze--;if(input.dodge)this.p.buffer=6;if(input.shoot)this.p.shoot=6;return}
+ if(this.freeze){
+ this.freeze--
+ if(input.dodge)this.p.buffer=6
+ if(input.shoot)this.p.shoot=6
+ if(input.swap)this.p.swapQueued=true
+ for(const key of ['pin','use','reload'] as const)this.deferred[key]||=input[key]
+ return
+ }
+ if(this.deferred.use||this.deferred.reload||this.deferred.pin){
+ input={...input,use:input.use||this.deferred.use,pin:input.pin||this.deferred.pin,reload:input.reload||this.deferred.reload}
+ this.deferred={reload:false,pin:false,use:false}
+ }
  this.time++
  if(this.screen&&--this.screen.ticks<=0){this.fx('pry',this.screen);this.screen=null}
  if(this.room.index>0)this.elapsed++
+ if(this.topUp)this.topUp--
  if(this.bannerT)this.bannerT--
  if(this.toastT)this.toastT--
+ if(input.use&&this.p.dash>0&&this.p.dash<=6)this.deferred.use=true
  if(input.use&&!this.p.dash){
  const act=this.action
  if(act){act.act();return}

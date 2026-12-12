@@ -8,13 +8,21 @@ import {bolt,blast,swarm} from './shots'
 export const magazine=(p:Hero,i=p.item)=>tools[i].cap+(p.perks.includes(1)?2:0)
 export const reloadTime=(p:Hero)=>Math.round(tools[p.item].reload*(p.perks.includes(4)?.67:1))
 export const SAFE=9
-export const notch=(p:Hero)=>!p.spent&&p.reload>0&&Math.abs(p.reload-Math.round(reloadTime(p)*.38))<=4
+export function windowFor(p:Hero){
+ const n=reloadTime(p),center=Math.round(n*.38)
+ return {first:center+4,last:center-4,total:n}
+}
+export const notch=(p:Hero)=>{
+ const w=windowFor(p)
+ return !p.spent&&p.reload>0&&p.reload<=w.first&&p.reload>=w.last
+}
 export function equip(g:Game,t:number,fill=true){
  const p=g.p
  if(!p.pocket.includes(t)){
  if(p.pocket.length===2)p.pocket[p.pocket.indexOf(p.item)]=t
  else p.pocket.push(t)
  }
+ p.swapQueued=false;p.feedback=0;p.result=''
  p.item=t;p.reload=0;p.kick=0;p.snap=false;p.spent=false
  if(fill)p.load[t]=magazine(p)
  g.fx('choose',p)
@@ -23,6 +31,9 @@ function reload(g:Game){
  const p=g.p
  if(p.reload||p.load[p.item]===magazine(p))return
  p.spent=false;p.reload=reloadTime(p);g.fx('reload',p)
+ if(g.stage!=='home')g.stats.reloads++
+ if(g.room.index===4&&g.stage==='boss')g.stats.bossReloads++
+ g.record('reload',p.item)
  if(g.shell===4){g.shots=g.shots.filter(s=>s.owner==='nell'||dist(s,p)>26);g.fx('burst',p,0,'stamp',26)}
 }
 function fire(g:Game){
@@ -55,7 +66,7 @@ function fire(g:Game){
 }
 export function player(g:Game,input:Pad){
  const p=g.p
- for(const k of ['cd','kick','inv','hurt','dashCD','dash','buffer','shoot','bonus','swapCD']as const)if(p[k]>0)p[k]--
+ for(const k of ['cd','kick','inv','hurt','dashCD','dash','buffer','shoot','bonus','swapCD','feedback']as const)if(p[k]>0)p[k]--
  if(input.shoot)p.shoot=6
  if(input.dodge)p.buffer=6
  if(input.aim&&dist(p,input.aim)>1)p.angle=aim(p,input.aim)
@@ -63,7 +74,8 @@ export function player(g:Game,input:Pad){
  const target=nearest(p,g.enemies.filter(e=>e.wait<=0&&!e.stun))
  if(target)p.angle=aim(p,target)
  }
- if(input.swap&&p.pocket.length>1&&p.dash<=0){
+ if(input.swap)p.swapQueued=true
+ if(p.swapQueued&&p.pocket.length>1&&p.dash<=0){
  equip(g,p.pocket[(p.pocket.indexOf(p.item)+1)%p.pocket.length],false)
  g.say(tools[p.item].name,55)
  if(has(g,'clasp')&&!p.swapCD){
@@ -71,13 +83,18 @@ export function player(g:Game,input:Pad){
  if(found){
  found.life=0;p.stamp=found.mat;p.counter=has(g,'silk')?3:2;p.swapCD=60
  g.stats.stolen++;g.fx('steal',p,0,p.stamp||'')
- g.say('Magpie clasp · two charged shots',56)
+ g.say('Magpie clasp · '+p.counter+' charged shots',56)
  }
  }
  }
  // The reload notch is a single optional timing input. A miss just finishes normally.
  if(input.reload&&p.reload&&!p.spent){
- if(notch(p)){
+ p.feedback=28
+ p.result=notch(p)?'gold':p.reload>windowFor(p).first?'early':'late'
+ if(p.result==='gold'){
+ if(g.stage!=='home')g.stats.snaps++
+ else if(g.practice.left)g.practice.gold++
+ if(g.room.index===4&&g.stage==='boss')g.stats.bossSnaps++
  p.reload=1;p.snap=true;g.fx('snap',p);g.record('snap')
  if(has(g,'wax'))swarm(g,p,5,13)
  }

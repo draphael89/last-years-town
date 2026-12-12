@@ -1,3 +1,4 @@
+import {padActive} from './input'
 import {keepsakes,seasonNames,season,reserve,weather} from '../game/fortune'
 import {shells} from '../game/market'
 import type {Game} from '../game/game'
@@ -19,7 +20,8 @@ export function showPocket(g:Game,pix:Pixel,prefs:Prefs,close:()=>void){
  }
  label('div','Spring '+g.year.number+'   /   '+seasonNames[season(g)],panel,'tiny')
  label('h1','Nell’s satchel')
- label('p',weather[season(g)]+' The final tank holds '+reserve(g)/60+' seconds. Steal up to three more by dodging through shots.')
+ const reload=touch?'Load':padActive()?'LB':'R'
+ label('p',weather[season(g)]+' '+reserve(g)/60+'s to beat the Collector. Your first 3 steals add 1s each. Tap '+reload+' on gold to finish reloading and power the next shot ×1.5.')
  const list=label('div','',panel,'inventory')
  const pair=(name:string,detail:string,icon:string)=>{
  const li=label('section','',list)
@@ -29,12 +31,12 @@ export function showPocket(g:Game,pix:Pixel,prefs:Prefs,close:()=>void){
  label('span',detail,text)
  }
  const p=g.p
- for(const i of [p.item,...p.pocket.filter(id=>id!==p.item)])pair(tools[i].name+(p.item===i?'  ·  In hand':touch?'  ·  Swap':'  ·  Q'),tools[i].effect,'tool'+i)
+ for(const i of [p.item,...p.pocket.filter(id=>id!==p.item)])pair(tools[i].name+(p.item===i?'  ·  In hand':touch?'  ·  Swap':padActive()?'  ·  Y':'  ·  Q'),tools[i].effect,'tool'+i)
  for(const i of g.charms)pair(keepsakes[i].name,keepsakes[i].effect,'relic'+i)
  if(g.shell>=0)pair(shells[g.shell].name,shells[g.shell].detail,'shell'+g.shell)
  for(const i of p.perks)pair(benefits[i].name,benefits[i].text,'perk'+i)
  panel.dataset.full=String(list.children.length>8)
- const btn=label('button',touch?'Close satchel':'Close satchel  ·  I',panel,'button pick active')
+ const btn=label('button',touch?'Close satchel':padActive()?'Close satchel  ·  View':'Close satchel  ·  I',panel,'button pick active')
  btn.prepend(illustration('wash','wash',pix),illustration('quill','quill',pix))
  btn.onclick=close
  return panel

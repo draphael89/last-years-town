@@ -1,3 +1,4 @@
+import {tickMeter} from './practice'
 import type {Game} from './game'
 import {dist,vec,aim,along,TAU,pos,plus,clamp,type Point} from './math'
 import {wetAt,move,barrier,canStand} from '../world/geometry'
@@ -148,6 +149,7 @@ export function think(g:Game){
  if(e.wait){e.wait--;continue}
  if(e.flash)e.flash--
  if(e.pin)e.pin--
+ if(e.meter){tickMeter(g,e);continue}
  if(Math.abs(e.knock.x)+Math.abs(e.knock.y)>.02&&e.r<14&&!e.wind&&!e.charge){
  move(e,e.knock,g.blocks,e.r);e.knock.x*=.72;e.knock.y*=.72}
  if(e.stun){e.stun--;continue}

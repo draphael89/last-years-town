@@ -6,6 +6,15 @@ export const footprint=(p:Point,b:Screen)=>{
  const x=p.x-b.x,y=p.y-b.y
  return Math.abs(x*b.n.x+y*b.n.y)<4&&Math.abs(x*b.n.y-y*b.n.x)<24
 }
+export function pinAction(g:Game){
+ if(g.stage==='home')return g.year.boarded?'pryDoor':'board'
+ if(g.stage==='clear'||g.stage==='tenant'||g.done)return 'none'
+ if(g.screen)return 'pull'
+ if(g.pinned>0)return 'pryDoor'
+ if(g.pinUsed)return 'recover'
+ if(g.stage==='fight'&&g.room.index===1&&g.wave<2&&!g.pried)return 'board'
+ return 'brace'
+}
 // In a fight the same pin can hold a shutter, or catch three projectiles on a plank.
 // A clean crossing puts a pin back in the pouch. Only one board can exist at once.
 export function brace(g:Game){
@@ -31,7 +40,7 @@ export function shove(g:Game,b:Barrier){
  const next=vec(Math.round(b.x+v.x),Math.round(b.y+v.y))
  const blocks=g.blocks.filter(other=>other!==b)
  const keep=[SHED,LEVER,NOTICE,START,WELL,vec(256,110),vec(403,91),vec(148,148),vec(100,78),vec(91,213),vec(420,202),vec(369,162)]
- const ok=canStand(next,blocks,23)&&next.x>=66&&next.x<=446&&next.y>=103&&next.y<=224&&
+ const ok=g.enemies.every(e=>!e.meter||dist(e,next)>32)&&canStand(next,blocks,23)&&next.x>=66&&next.x<=446&&next.y>=103&&next.y<=224&&
  keep.every(p=>dist(p,next)>31)&&inspect([...blocks,{...b,...next}])
  if(!ok){g.say('That would block a path',57);return}
  Object.assign(b,next)

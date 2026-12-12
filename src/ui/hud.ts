@@ -1,3 +1,7 @@
+import {pressure} from '../game/practice'
+import {padActive} from './input'
+import {pinAction} from '../game/carpentry'
+import {notch,windowFor} from '../game/player'
 import {showPocket} from './pocket'
 import {drawLetter} from './letter'
 import {keepsakes,seasonNames,season} from '../game/fortune'
@@ -22,7 +26,8 @@ const set=(id:string,value:string)=>{
  if(el.textContent!==value)el.textContent=value
  el.hidden=!value
 }
-const key=(s:string)=>'<kbd>'+s+'</kbd>'
+const binding:Record<string,string>={J:'RT',E:'X',F:'B',Q:'Y',I:'View',R:'LB',Space:'A',WASD:'Left stick',Mouse:'Right stick'}
+const key=(s:string)=>'<kbd>'+(padActive()?binding[s]||s:s)+'</kbd>'
 export class Hud{
  paused=false
  bag=false
@@ -111,7 +116,7 @@ export class Hud{
  by='Municipal field notes  /  Spring '+g.book.year
  title='On break'
  body= g.room.index===0?'Board up last year’s houses. Take the well down. One tap per address, even when the Tree grows two of you.': tools[p.item].name+' · '+tools[p.item].effect+' Dodge through a shot to steal its property.'
- extra='<div class="help">'+(touch()?['Left|Run','Right|Hold to fire','Dodge|Cross a shot','Use|Talk or enter','Pin|Board or pry','Swap|Change tool','Load|Tap on gold','Portrait|Open satchel']:['WASD|Move','Mouse|Aim and fire','Space|Dodge','E|Use or speak','F|Board or pry','Q|Swap tools','R|Reload · hit gold for power','J|Auto-aim and fire']).map(s=>{let [k,v]=s.split('|');return '<span>'+key(k)+' '+v+'</span>'}).join('')+'</div>'
+ extra='<div class="help">'+(touch()?['Left|Run','Right|Hold to fire','Dodge|Cross a shot','Use|Talk or enter','Pin|Board or pry','Swap|Change tool','Load|Tap on gold','Portrait|Open satchel']:padActive()?['Left stick|Move','Right stick|Aim and fire','A|Dodge','X|Use or speak','B|Board or pry','Y|Swap tools','LB|Reload · hit gold for power','RT|Auto-aim and fire']:['WASD|Move','Mouse|Aim and fire','Space|Dodge','E|Use or speak','F|Board or pry','Q|Swap tools','R|Reload · hit gold for power','J|Auto-aim and fire']).map(s=>{let [k,v]=s.split('|');return '<span>'+key(k)+' '+v+'</span>'}).join('')+'</div>'
  extra+='<div class="tiny">'+(p.perks.length?p.perks.map(i=>benefits[i].name).join(' • '):g.shell>=0?shells[g.shell].name+' · '+shells[g.shell].detail:this.writable()?'Local saves • '+g.book.wins+' charters signed':'Local saves unavailable')+'</div>'
  opts=[['Resume','']]
  if(g.room.index!==0)opts.push(['End this year','Return to a new spring. This counts as a loss.'])
@@ -119,8 +124,13 @@ export class Hud{
  const won=g.stage==='won'
  by='Spring '+g.year.number+'  /  '+g.room.name
  title=won?'Signed in duplicate':'Another spring'
- body=(won?g.ending:g.lastHit==='dry'?'The reservoir ran dry. Try matching your keepsakes to a faster tool.':g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
- extra='<div class="tiny">'+g.stats.settled+' claims settled • '+g.stats.stolen+' shots stolen • '+Math.floor(g.elapsed/3600)+'m '+Math.floor(g.elapsed%3600/60)+'s</div>'
+ const race=g.year.race
+ const dry=g.lastHit==='dry'
+ const action=touch()?'Load':padActive()?'LB':'R'
+ const advice=!race?.snaps?'Tap '+action+' on gold for a faster reload and a stronger shot.':race.refills<3?'Each of your first three shot crossings buys a second.':'Match a tool to your keepsakes. Check both routes for a better delivery.'
+ body=(won?g.ending:dry?'The tank ran dry. The Collector had '+(race?.remaining??0)+'% left. '+advice:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
+ const receipt=race?race.snaps+'/'+race.reloads+' gold reloads  •  '+race.refills+'/3 refills  •  '+p.hp+' hearts':g.stats.settled+' claims  •  '+g.stats.stolen+' steals  •  '+g.stats.snaps+' gold reloads'
+ extra='<div class="tiny">'+receipt+'  •  '+Math.floor(g.elapsed/3600)+'m '+Math.floor(g.elapsed%3600/60)+'s</div>'
  opts=[['Back to Plum Street','See who came home.'],['Quick descent','R  ·  Straight to last year’s town.']]
  }else if(g.dialog){
  by=g.dialog.by;title=g.dialog.title;body=g.dialog.body
@@ -163,37 +173,62 @@ export class Hud{
  set('gun',tools[p.item].short)
  $('slot').setAttribute('aria-label',tools[p.item].short+' '+p.load[p.item]+' of '+magazine(p))
  set('stamp',p.stamp?stampName[p.stamp]:'')
- const flank=g.room.index<=1&&g.wave<2&&!g.pried
- html('board',g.stage==='clear'||g.stage==='tenant'?'':key('F')+(g.pinned>0||g.stage==='home'&&g.year.boarded?' Pry door':g.screen?' Pull pin':g.pinUsed?' Steal a shot':flank?' Board door':' Brace plank'))
- const boss=g.enemies.find(e=>e.kind==='hare'||e.r>13)
- html('boss',boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
- set('water',boss?.kind==='shrike'?Math.ceil(g.water/60)+'s':'')
+ const alt=p.pocket.find(id=>id!==p.item)
+ html('spare',alt===undefined?'':(touch()?'↔':key('Q'))+' '+tools[alt].short+' <b>'+p.load[alt]+'</b>'+(p.swapQueued?' ›':''))
+ $('spare').dataset.next=String(p.swapQueued)
+ const pin=pinAction(g)
+ html('board',pin==='none'?'':pin==='recover'?key('Space')+' Cross to re-pin':key('F')+' '+({pryDoor:'Pry door',board:'Board door',pull:'Pull pin',brace:'Brace plank'})[pin])
+ const reloadKey=touch()?'Load':'R'
+ const cue=$('reloadCue'),lesson=!g.stats.snaps&&!!p.reload&&!p.spent
+ const pending=p.reload&&!p.spent&&p.reload>=windowFor(p).last
+ const result=p.feedback&&p.result==='gold'?'×1.5':p.feedback&&p.result==='late'?'Late':p.feedback&&p.result==='early'?'Early':''
+ html('reloadCue',pending?key(reloadKey):result)
+ if(pending||result){
+ const dx=p.x>458?-39:19
+ cue.style.left=clamp((p.x+dx)*100/512,1,94)+'%'
+ // Keep the threat visible when a projectile would pass behind the key.
+ const crowded=g.shots.some(s=>s.owner!=='nell'&&Math.abs(s.x-p.x-dx-8)<18&&Math.abs(s.y-p.y-15)<12)
+ cue.style.opacity=crowded?'.15':'1'
+ cue.style.top=((p.y+15)*100/288)+'%'
+ cue.dataset.state=pending?notch(p)?'now':'wait':p.result==='gold'?'gold':'miss'
+ }
+ const boss=g.enemies.find(e=>!e.meter&&(e.kind==='hare'||e.r>13))
+ const training=g.stage==='home'&&g.practice.left>0
+ html('boss',training?'Collector pace · '+Math.floor(100*pressure(g,g.enemies.find(e=>e.meter)!))+'%':boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
+ set('water',training?Math.ceil(g.practice.left/60)+'s':boss?.kind==='shrike'?Math.ceil(g.water/60)+'s'+(g.topUp?' +1':''):'')
+ $('water').dataset.low=String(!training&&g.water<=300)
+ $('water').dataset.fill=String(!!g.topUp)
  let a=g.action
  if(touch()){
  const pad=document.querySelector<HTMLElement>('[data-pad=KeyE]')!
- const role=a?'Use':'Load'
+ const role=a&&!p.reload?'Use':'Load'
+ pad.dataset.state=notch(p)?'now':''
  if(pad.textContent!==role)pad.textContent=role
- pad.dataset.input=a?'KeyE':'KeyR'
- const pin=document.querySelector<HTMLElement>('[data-pad=KeyF]')!
- const braced=!!(g.pinned||g.screen||g.stage==='home'&&g.year.boarded)
- pin.hidden=g.stage==='tenant'||g.stage==='clear'
- const title=braced?'Pry':'Pin'
- if(pin.textContent!==title)pin.textContent=title
+ pad.dataset.input=role==='Use'?'KeyE':'KeyR'
+ const pinButton=document.querySelector<HTMLElement>('[data-pad=KeyF]')!
+ pinButton.hidden=pin==='none'||pin==='recover'
+ const title=pin==='pryDoor'?'Pry':pin==='pull'?'Pull':pin==='board'?'Pin':'Brace'
+ if(pinButton.textContent!==title)pinButton.textContent=title
+ const dodge=document.querySelector<HTMLElement>('[data-pad=Space]')!
+ const move=pin==='recover'?'Steal':'Dodge'
+ if(dodge.textContent!==move)dodge.textContent=move
  }
- html('prompt',a?(touch()?'':key('E')+' ')+a.label:'')
+ html('prompt',a&&(!training||a.id==='well')?(touch()?'':key('E')+' ')+a.label:'')
  if(a){
  let e=$('prompt')
  e.style.left=clamp(a.x*100/512,13,87)+'%'
  e.style.top=clamp((a.y-(a.id==='well'||a.id==='works'?60:48))*100/288,14,78)+'%'
  }
  const quiet=g.stage==='home'
- set('banner',g.bannerT&&!boss?g.banner:'')
- set('toast',g.toastT?touch()?g.toast.replace('F to board','Pin to board').replace('F to pry','Tap Pry'):g.toast:'')
- let tip=quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('Q')+' '+tools[p.pocket.find(n=>n!==p.item)??0].short+' '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?seasonNames[season(g)]+' · '+key('I')+' Inspect gear':''):
+ set('banner',g.bannerT&&!boss&&!training?g.banner:'')
+ const text=touch()?g.toast.replace('F to board','Pin to board').replace('F to pry','Tap Pry'):padActive()?g.toast.replace('F to ','B to '):g.toast
+ set('toast',g.toastT?text:'')
+ let tip=training?'Hit gold on reload · fill the green bar':quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?key('J')+' Fire at the brass duck to test your tools':''):
  g.room.index===1&&g.time<258&&g.book.year<=2?key('Space')+' Cross a shot to steal it':
- g.stage==='fight'&&g.room.index===1&&g.time>320&&g.time<550&&g.book.year<=3?key('R')+' Hit gold on reload for power':
  g.stage==='clear'&&g.room.index===1?'←  Cider · close      Mill · distance  →':
  g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?'Spend stamps at the shell queue':''
+ $('tip').classList.toggle('lesson',lesson)
+ if(lesson&&!g.toastT)tip=key(reloadKey)+' on gold · fast load + ×1.5'
  html('tip',g.toastT?'':tip)
  }
 }

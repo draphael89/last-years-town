@@ -2,7 +2,7 @@ import {doorstep,postComplete} from './post'
 import {windfall} from './terrain'
 import {formation,count,shouldRing} from './encounters'
 import {award,keepsakes,parcel,season,postage,weather} from './fortune'
-import {brace,pry,shove} from './carpentry'
+import {brace,pry,shove,pinAction} from './carpentry'
 import {browse,stall} from './market'
 import type {Game} from './game'
 import {spawn} from './enemies'
@@ -31,7 +31,7 @@ function register(g:Game){
  const names=['Plum Street','the first street','the mill and orchard','the rain courts','the First Tap']
  g.show({id:'letter',by:'Department of Water  /  Spring '+g.year.number,title:'Town register',body:statement,cancel:true,
  choices:[...g.book.history.map(y=>option('Read the receipt · Spring '+y.number,tools[y.tool].name+'  /  '+(y.ending==='won'?'Charter signed':y.dry?'Tap closed':'Keys returned'),()=>{
- const detail=y.dry?'Water cut off.':y.ending==='won'?'Charter signed in duplicate.':'Front key recovered at '+names[y.floor]+'.'
+ const detail=y.dry?'Dry with '+(y.race?y.race.remaining+'% left. '+y.race.snaps+' gold reloads, '+y.race.refills+' refills.':'an unpaid bill.'):y.ending==='won'?'Charter signed in duplicate.':'Front key recovered at '+names[y.floor]+'.'
  const line=y.boarded?'Boards fixed to No. 9 from inside.':'Tenant requests that the house be left open.'
  const count=y.settled===undefined?'':y.settled+' claims settled. '+(y.stolen||0)+' shots stolen.'
  letter(g,'9 Plum Street  /  Spring '+y.number,'Rent paid by Nell',detail+' '+line+' '+count+' Still downstairs with one '+tools[y.tool].name+'.')
@@ -63,6 +63,8 @@ export function interactions(g:Game):Action[]{
  add('well',WELL,'Descend the well',()=>g.enter(1,'autumn'),67)
  add('shed',SHED,g.year.boarded?'Pry open':'Board both shutters',()=>board(g),35)
  add('water',LEVER,g.year.wet?'Close sluice':'Flood the trench',()=>changeWater(g),28)
+ const meter=g.enemies.find(e=>e.meter)
+ if(meter)add('meter',meter,'Read the water meter',()=>letter(g,'Water Department  /  Free test','Seven seconds','Fire at the brass duck for seven seconds. The needle shows whether you can beat the Collector before the tap shuts. Tap reload when the line reaches gold to finish early and hit harder. No stamps charged.'),31)
  add('tools',rack,'Borrow a tool',()=>kit(g),38)
  add('notice',NOTICE,'Town register',()=>register(g),29)
  if(g.book.guest)add('clerk',house,'Talk to the cuckoo',()=>g.show({id:'post',by:'9½ Plum Street  /  First let in Spring '+g.book.guest,title:'No forwarding address',body:'“Got my first bill on Tuesday. Sat up half the night reading the envelope.” At her feet, two identical envelopes. One addressed to 9½. One from 9½.',choices:[more()],cancel:true}),30)
@@ -73,7 +75,7 @@ export function interactions(g:Game):Action[]{
  add(id,t.place,t.name+' & '+t.name,()=>g.show({id:'twins',by:t.address+' • Two licenses',title:t.name+' & '+t.name,body:'“'+t.line+'”',cancel:true,
  choices:[option(tools[t.tool].name,tools[t.tool].effect,()=>{g.p.pocket=[0,t.tool];equip(g,t.tool)},'tool'+t.tool),...g.gift?[]:[option('One favor this year',t.trade,()=>{g.gift=true;givePerk(g.p,({fen:3,pip:4,roan:1})[id]);g.fx('choose',g.p);g.say('A favor from '+t.name)})],more()]}),28)
  }
- }else if(g.stage==='fight'&&g.room.index===1&&g.wave<2&&!g.pried){
+ }else if(pinAction(g)==='board'||pinAction(g)==='pryDoor'){
  add('board',SHED,g.pinned>0?'Pry the shutter':'Seal the flank',()=>pin(g),40)
  }
  if(g.stage==='tenant')add('tenant',g.room.old?.boarded?house:oldSpot,g.room.old?.boarded?'Pry last year’s door':'Speak to Nell',()=>meet(g),45)
@@ -93,11 +95,10 @@ export function interactions(g:Game):Action[]{
 }
 export function pin(g:Game){
  if(g.stage==='home'){board(g);return}
- if(g.stage==='clear'||g.stage==='tenant')return
- if(g.stage!=='fight'||g.room.index!==1||g.wave>=2||g.pried){brace(g);return}
- if(g.pinned>0){
- pry(g);return}
- if(g.pinUsed){g.say('Pin spent',52);return}
+ const role=pinAction(g)
+ if(role==='none')return
+ if(role==='pryDoor'){pry(g);return}
+ if(role!=='board'){brace(g);return}
  g.pinUsed=true;g.pinned=240;g.fx('nail',SHED);g.say('North door held · F to pry')
 }
 function route(g:Game,i:number){g.branch=i;g.enter(2,i?'mill':'orchard')}
@@ -208,7 +209,7 @@ export function progress(g:Game){
  if(g.enemies.length)return
  if(!g.next){
  g.next=g.time+(j===1||j===4?37:19);g.shots=[];g.delays=[]
- if(j===1||j===4)g.say(j===1?g.pinned||g.year.boarded||g.room.boarded?'“You boarded my porch. My turnips went bad.”':'“I’ve been boiling the same turnip since May.”':'Empty tank ends the run · steal shots to buy time',177)
+ if(j===1||j===4)g.say(j===1?g.pinned||g.year.boarded||g.room.boarded?'“You boarded my porch. My turnips went bad.”':'“I’ve been boiling the same turnip since May.”':'Beat the clock · cross 3 shots for 1s each',177)
  return}
  if(g.time<g.next)return
  if(j===1||j===4){

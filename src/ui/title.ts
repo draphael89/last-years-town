@@ -1,3 +1,4 @@
+import {padActive} from './input'
 import {Pixel,cel} from '../view/pixel'
 import type {Game} from '../game/game'
 import type {Prefs} from '../game/history'
@@ -38,7 +39,7 @@ export class Title{
  this.hud.menu()
  }
  keys(){
- this.g.show({id:'notes',by:'Field notes • 2 / 2',title:'One tap per address',body:matchMedia('(pointer:coarse)').matches?'Drag the left stick to run. Hold the right stick to fire. Aim by sliding it. Dodge through a shot to steal it. Pin a door or pry it open. Tap Nell’s face to compare your tools. The Collector closes the tap when the water runs out.':'WASD to move. Aim with the mouse and hold to fire. Space to dodge through a shot and steal its trick. E to use a door. F to hold the flank or pry it open. Q swaps tools. I opens your bag. The Collector closes the tap when the water runs out. Build a combination that can beat the clock.',
+ this.g.show({id:'notes',by:'Field notes • 2 / 2',title:'One tap per address',body:matchMedia('(pointer:coarse)').matches?'Drag the left stick to run. Hold the right stick to fire. Aim by sliding it. Dodge through a shot to steal it. Pin a door or pry it open. Tap Load on gold for power. Tap Nell’s face to compare tools. Beat the Collector before the tank runs dry.':padActive()?'Left stick to move. Right stick to shoot. A to dodge through a shot and steal it. X to interact. B to pin or pry. Y swaps tools. LB on gold for a stronger shot. View opens your bag. Beat the Collector before the tank runs dry.':'WASD to move. Aim with the mouse and hold to fire. Space to dodge through a shot and steal its trick. E to use a door. F to hold the flank or pry it open. Q swaps tools. R on gold for a stronger shot. I opens your bag. Beat the Collector before the tank runs dry.',
  choices:[{name:'Play',description:'',action:()=>this.go()},{name:'Back',description:'',action:()=>this.hideNotes()}],cancel:true})
  }
  hideNotes(){this.el.hidden=false;this.notes=false;this.g.dialog=null;this.hud.menu();document.getElementById('hud')!.hidden=true}

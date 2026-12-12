@@ -1,3 +1,4 @@
+import {pressure,SAMPLE} from '../game/practice'
 import {Pixel} from '../view/pixel'
 import type {Game} from '../game/game'
 import {magazine} from '../game/player'
@@ -71,11 +72,16 @@ export class Trim{
  v.sprite('stamp',51,36)
  for(let i=0;i<g.charms.length;i++)v.sprite('relic'+g.charms[i],80+Math.min(15,Math.floor(94/g.charms.length))*i,35)
  v.sprite('pause',481,6)
- const boss=g.enemies.find(e=>e.kind==='hare'||e.r>13)
+ const boss=g.enemies.find(e=>!e.meter&&(e.kind==='hare'||e.r>13))
+ if(g.stage==='home'&&g.practice.left){
+ const e=g.enemies.find(e=>e.meter)!
+ track(v,204,21,104,Math.min(1,pressure(g,e)),false)
+ track(v,204,31,104,g.practice.left/SAMPLE,true)
+ }
  if(boss){
  const pct=Math.max(0,boss.hp/boss.max)
  if(boss.kind==='shrike'){
- const h=g.water/g.waterMax
+ const h=Math.min(1,g.water/g.waterMax)
  track(v,204,31,104,h,g.water<=300)
  for(let i=0;i<3;i++){
  const x=191+i*5;v.diamond(x,33,3,ink);v.diamond(x,33,2,g.refills>i?'#495469':'#9cffeb')}

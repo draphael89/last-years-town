@@ -1,3 +1,4 @@
+import {testHit} from './practice'
 import {SPLASH} from './patterns'
 import {dust} from './terrain'
 import {has,earnTime,boost} from './fortune'
@@ -25,6 +26,7 @@ export function swarm(g:Game,origin:Point,n=3,power=9){
 }
 export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
  if(e.hp<=0||e.wait>0||g.done)return
+ if(e.meter){if(m==='ink')e.pin=16;testHit(g,e,n,a);return}
  e.flash=4;e.hp-=n
  if(e.r<14)e.knock=along(a,m==='ink'?4:1.3)
  if(m==='ink')e.pin=e.r>14?16:52

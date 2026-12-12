@@ -1,3 +1,4 @@
+import {pressure} from '../game/practice'
 import {SPLASH,rushWidth,drops,pins} from '../game/patterns'
 import {hedge,testimony} from '../game/enemies'
 import {stall} from '../game/market'
@@ -6,7 +7,7 @@ import type {Game} from '../game/game'
 import type {Enemy,Hero} from '../game/types'
 import {type Point,along,aim,plus,dist,vec,sector,TAU} from '../game/math'
 import {has} from '../game/fortune'
-import {reloadTime,SAFE,notch} from '../game/player'
+import {windowFor,SAFE,notch} from '../game/player'
 import {stampName,type Material} from '../game/items'
 import {WELL,LEVER,SHED} from '../world/geometry'
 import {neighbor,oldSpot,tenants,chest,rack} from '../game/town'
@@ -40,10 +41,16 @@ export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:
  }
  }
  if(p?.reload){
- let n=reloadTime(p)
- v.rect(at.x-13,at.y+13,27,4,dark)
- v.rect(at.x-12,at.y+14,25*(1-p.reload/n),2,mint)
- if(!p.spent){v.rect(at.x+1,at.y+14,6,2,notch(p)?pale:gold);v.rect(at.x+3,at.y+12,2,1,gold)}
+ const {total,first,last}=windowFor(p)
+ const x=at.x-15,y=at.y+14,pos=(remaining:number)=>Math.round(30*(1-remaining/total))
+ const start=pos(first),stop=pos(last),cursor=pos(p.reload)
+ v.rect(x-1,y-1,33,5,dark)
+ v.rect(x,y,cursor,3,'#25a890')
+ if(!p.spent){
+ v.rect(x+start,y,stop-start+1,3,notch(p)?'#fff08b':gold)
+ v.rect(x+start,y-2,1,1,gold);v.rect(x+stop,y-2,1,1,gold)
+ }
+ v.rect(x+cursor-1,y-1,3,5,dark);v.rect(x+cursor,y-1,1,5,pale)
  }else if(p?.snap){
  v.diamond(at.x-11,at.y-8,4,dark);v.diamond(at.x-11,at.y-8,3,gold);v.rect(at.x-12,at.y-9,2,2,pale)
  }
@@ -352,6 +359,19 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  else add(b,11,()=>v.sprite('box',b.x-32,b.y-38))
  }
  for(let e of g.enemies){
+ if(e.meter){
+ add(e,15,()=>{
+ const x=e.x,y=e.y-(e.flash>2?2:0)
+ v.alpha(p.y<e.y&&dist(p,e)<33?.4:1,()=>{
+ v.sprite('meter',x-22,y-28,e.x>256,e.flash===4)
+ const a=-2.9+2.62*Math.min(1,g.practice.left||g.practice.rest?pressure(g,e):0)
+ v.line(x,y-5,x+Math.cos(a)*7,y-5+Math.sin(a)*7,dark,2)
+ v.line(x,y-5,x+Math.cos(a)*7,y-5+Math.sin(a)*7,gold)
+ v.oval(x,y-5,1,1,pale)
+ })
+ })
+ continue
+ }
  telegraph(v,e,t);add(e,e.wait?0:e.r,()=>enemy(v,e,t))
  if(e.kind==='hare'&&e.wind&&e.attack==='copy'){
  for(const glyph of testimony(g,e)){

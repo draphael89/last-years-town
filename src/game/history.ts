@@ -3,7 +3,7 @@ import {choosePlan,type Plan,canStand,barrier,inspect,walls} from '../world/geom
 import type {Point} from './math'
 import {tools} from './items'
 export type Resident='fen'|'pip'|'roan'
-export type Year={number:number,plan:Plan,boarded:boolean,wet:boolean,coat:number,tool:number,ending:'lost'|'won'|'first',spot:Point,marks:Point[],tenants:Resident[],floor:number,charms?:number[],dry?:boolean,stolen?:number,settled?:number}
+export type Year={number:number,plan:Plan,boarded:boolean,wet:boolean,coat:number,tool:number,ending:'lost'|'won'|'first',spot:Point,marks:Point[],tenants:Resident[],floor:number,charms?:number[],dry?:boolean,stolen?:number,settled?:number,race?:{remaining:number,snaps:number,reloads:number,refills:number}}
 export type Book={guest?:number,version:1,seed:number,year:number,history:Year[],saved:Resident[],wins:number,best:number,ward:'share'|'upstairs'|null,unlocks:number[],deaths:number}
 export type Prefs={sfx:boolean,music:boolean,motion:boolean,assist:boolean}
 export const BOOK_KEY='last-years-town.ledger.v1'
@@ -37,6 +37,7 @@ function validYear(y:Year,n:number){
  num(y.plan.seed,0xffffffff)&&num(y.plan.layout,15)&&Array.isArray(y.plan.boxes)&&y.plan.boxes.length<=5&&
  y.plan.boxes.every(point)&&inspect(walls(y.plan))&&
  (y.charms===undefined||Array.isArray(y.charms)&&y.charms.length<=7&&y.charms.every(x=>num(x,keepsakes.length-1)))&&
+ (y.race===undefined||y.race&&num(y.race.remaining,100)&&num(y.race.snaps)&&num(y.race.reloads)&&num(y.race.refills,3))&&
  (y.stolen===undefined||num(y.stolen))&&(y.settled===undefined||num(y.settled))
 }
 export function readBook(raw:string|null):Book{

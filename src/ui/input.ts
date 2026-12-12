@@ -1,6 +1,11 @@
 import {idle,type Pad} from '../game/types'
 import {vec,plus,along,clamp,nearest,type Point} from '../game/math'
 import type {Game} from '../game/game'
+export const padActive=()=>document.documentElement.dataset.control==='pad'
+function method(control:string){
+ const root=document.documentElement
+ if(root.dataset.control!==control)root.dataset.control=control
+}
 export class Input{
  held=new Set<string>()
  pressed=new Set<string>()
@@ -22,10 +27,12 @@ export class Input{
  if(e.altKey||e.ctrlKey||e.metaKey)return
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyF','KeyE','Tab','Enter'].includes(e.code)&&!(e.target instanceof HTMLButtonElement&&['Enter','Space','Tab'].includes(e.code)))e.preventDefault()
  if(e.repeat)return
+ method('keys')
  this.audio()
  if(this.callback(e.code)){e.preventDefault();return}
  this.held.add(e.code);this.pressed.add(e.code)
  })
+ window.addEventListener('pointerdown',e=>method(e.pointerType==='touch'?'touch':'keys'),{capture:true,passive:true})
  window.addEventListener('keyup',e=>this.held.delete(e.code))
  canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;this.cursor=locate(e);this.pointer=true})
  canvas.addEventListener('pointerleave',()=>{if(!this.down)this.pointer=false})
@@ -70,6 +77,7 @@ export class Input{
  const pad=this.controller()
  if(pad){
  const [mx,my,ax,ay]=pad.axes.map(v=>Math.abs(v)<.2?0:v)
+ if(mx||my||ax||ay||pad.buttons.some(b=>b.pressed)){method('pad');this.pointer=false}
  x+=mx||0;y+=my||0;rx+=ax||0;ry+=ay||0
  for(let [k,b] of [[0,'Space'],[1,'KeyF'],[2,'KeyE'],[3,'KeyQ'],[4,'KeyR'],[5,'Space'],[8,'KeyI'],[9,'Escape'],[12,'ArrowUp'],[13,'ArrowDown']] as const){
  if(pad.buttons[k]?.pressed||k===12&&my<-.62||k===13&&my>.62){if(!this.pressedPad.has(k)){this.pressedPad.add(k);if(!this.callback(b))this.pressed.add(b)}}
@@ -80,7 +88,7 @@ export class Input{
  if(twin)this.pointer=false
  out.aim=twin?plus(g.p,vec(rx*115,ry*115)):this.pointer?this.cursor:null
  out.shoot=twin||this.stickFire||this.down||press('Fire')||!!has('KeyJ')||!!pad?.buttons[7]?.pressed
- if(has('KeyJ'))out.aim=null
+ if(has('KeyJ')||pad?.buttons[7]?.pressed&&!twin)out.aim=null
  out.x=x;out.y=y;out.dodge=press('Space')||press('ShiftLeft')||press('KeyK')
  out.use=press('KeyE')||press('Enter');out.reload=press('KeyR')
  out.pin=press('KeyF');out.swap=press('KeyQ')
