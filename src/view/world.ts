@@ -1,3 +1,4 @@
+import {routes} from '../game/fortune'
 import {daylight,iris,signOff} from './light'
 import type {Game} from '../game/game'
 import {clamp,along,prng,vec,type Point} from '../game/math'
@@ -88,6 +89,10 @@ export class World{
  v.diamond(x,y,route?5:3,route?'#ffbc35':'#fff4b6')
  if(route){
  if(a.id==='mill'||a.id==='orchard'){
+ const entry=routes(g)[a.id==='mill'?1:0]
+ v.line(x,y-5,x,y-15,'#32182d',2);v.line(x,y-5,x,y-15,'#ffc65a')
+ v.oval(x,y-21,11,11,'#261629');v.oval(x,y-21,10,10,'#cb7644');v.oval(x,y-21,9,9,'#54313d')
+ v.sprite('relic'+entry.charm,x-8,y-29)
  let s=a.id==='mill'?1:-1
  v.line(x-s,y-2,x+s,y,'#4a2a34',2);v.line(x+s,y,x-s,y+2,'#4a2a34',2)
  }else{v.rect(x-2,y-1,5,1,'#5b2d2a');v.rect(x-1,y,3,1,'#5b2d2a');v.rect(x,y+1,1,1,'#5b2d2a')}

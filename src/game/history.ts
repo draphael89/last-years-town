@@ -34,7 +34,7 @@ function validYear(y:Year,n:number){
  return y.number===n&&point(y.spot)&&num(y.coat,3)&&num(y.floor,4)&&num(y.tool,tools.length-1)&&
  (y.ending==='lost'||y.ending==='won')&&typeof y.wet==='boolean'&&typeof y.boarded==='boolean'&&
  Array.isArray(y.marks)&&y.marks.length<=16&&y.marks.every(point)&&residents(y.tenants)&&
- num(y.plan.seed,0xffffffff)&&num(y.plan.layout,15)&&Array.isArray(y.plan.boxes)&&y.plan.boxes.length<=5&&
+ (y.plan.gardens===undefined||typeof y.plan.gardens==='boolean')&&num(y.plan.seed,0xffffffff)&&num(y.plan.layout,15)&&Array.isArray(y.plan.boxes)&&y.plan.boxes.length<=5&&
  y.plan.boxes.every(point)&&inspect(walls(y.plan))&&
  (y.charms===undefined||Array.isArray(y.charms)&&y.charms.length<=7&&y.charms.every(x=>num(x,keepsakes.length-1)))&&
  (y.race===undefined||y.race&&num(y.race.remaining,100)&&num(y.race.snaps)&&num(y.race.reloads)&&num(y.race.refills,3))&&

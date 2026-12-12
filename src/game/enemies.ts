@@ -1,3 +1,4 @@
+import {flank} from './sight'
 import {tickMeter} from './practice'
 import type {Game} from './game'
 import {dist,vec,aim,along,TAU,pos,plus,clamp,type Point} from './math'
@@ -135,8 +136,9 @@ function travel(g:Game,e:Enemy){
  }}
  if(d<46)b=a+Math.PI
  if(e.x<=48||e.x>=464||e.y<90||e.y>237)b=aim(e,vec(256,156))
- const delta=along(b,spec.speed*factor)
- for(const x of g.enemies)if(x!==e&&x.wait===0&&dist(e,x)<x.r+e.r+9){
+ const route=flank(e,g.p,g.blocks)
+ const delta=route?vec(route.x*spec.speed*factor,route.y*spec.speed*factor):along(b,spec.speed*factor)
+ if(!route)for(const x of g.enemies)if(x!==e&&x.wait===0&&dist(e,x)<x.r+e.r+9){
  const force=along(aim(x,e),.68);delta.x+=force.x;delta.y+=force.y
  }
  move(e,delta,g.blocks,e.r)

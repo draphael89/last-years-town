@@ -3,8 +3,8 @@ export const WELL=vec(256,146),SHED=vec(256,66), LEVER=vec(310,91), NOTICE=vec(1
 export const START=vec(256,204),RIGHT=vec(470,157),LEFT=vec(42,157),SOUTH=vec(256,248)
 export const TRENCH=339
 export const wetAt=(p:Point)=>Math.abs(p.x-TRENCH)<13&&!(p.y>88&&p.y<113||p.y>205&&p.y<230)
-export type Barrier=Point&{r:number,hp:number,kind:'well'|'box'|'rock'|'post'|'cart'|'drum'|'stock'}
-export type Plan={seed:number,boxes:Point[],layout:number}
+export type Barrier=Point&{r:number,hp:number,kind:'well'|'box'|'rock'|'post'|'cart'|'drum'|'stock'|'bed'|'bank'|'axle'|'capstan'|'lock'}
+export type Plan={seed:number,boxes:Point[],layout:number,gardens?:boolean}
 export const fence={left:35,right:477,top:76,bottom:250}
 const patterns=[
  [[134,187],[390,128]],[[152,124],[382,205]],[[114,136],[400,161],[203,217]],
@@ -21,11 +21,31 @@ const patterns=[
  [[143,99],[225,165],[290,190],[408,133]]]
 export function makePlan(seed:number,layout=(seed>>>8)%patterns.length):Plan{
  const rnd=prng(seed)
- return {seed,layout,boxes:patterns[layout].map(([x,y])=>vec(x+Math.round(rnd()*18-9),y+Math.round(rnd()*12-6)))}
+ return {seed,layout,gardens:true,boxes:patterns[layout].map(([x,y])=>vec(x+Math.round(rnd()*18-9),y+Math.round(rnd()*12-6)))}
 }
 export const barrier=(p:Point,kind:Barrier['kind'],r:number,hp=Infinity):Barrier=>({...p,kind,r,hp})
 export function walls(plan:Plan,well=true){
- return [...well?[barrier(WELL,'well',18)]:[],...plan.boxes.map(p=>barrier(p,'box',11,30))]
+ // The raised beds belong to the address. Saves predating them retain their old footprints.
+ const ledges:Barrier[]=[]
+ if(well&&plan.gardens){
+ const s=plan.seed
+ const l=106+((s>>>16)%61),r=372+((s>>>10)%49)
+ const side=s&1
+ ledges.push(barrier(vec(l,246),'bed',22),barrier(vec(r,246),'bed',22))
+ if(s&4)ledges.push(barrier(vec(side?37:475,112),'bed',19))
+ else ledges.push(barrier(vec(side?37:475,202),'bed',19))
+ }else if(!well){
+ const flip=Boolean(plan.seed&1)
+ ledges.push(barrier(vec(flip?99:142,244),'capstan',23),barrier(vec(flip?409:421,78),'capstan',23))
+ // The pump has its own loading dock. Retain a crate only if its full margin
+ // leaves a connected floor, including corners behind a capstan.
+ for(const p of plan.boxes){
+ const crate=barrier(p,'box',11,30)
+ if(canStand(p,ledges,14)&&inspect([...ledges,crate]))ledges.push(crate)
+ }
+ return ledges
+ }
+ return [...well?[barrier(WELL,'well',18)]:[],...ledges,...plan.boxes.map(p=>barrier(p,'box',11,30))]
 }
 export function canStand(p:Point,walls:Barrier[],r:number){
  return p.x>=fence.left&&p.x<=fence.right&&p.y>=fence.top&&p.y<=fence.bottom&&walls.every(b=>b.hp<=0||dist(p,b)>=r+b.r-.01)

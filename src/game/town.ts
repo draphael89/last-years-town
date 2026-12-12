@@ -1,7 +1,7 @@
 import {doorstep,postComplete} from './post'
-import {windfall} from './terrain'
+import {hasTrees,windfall} from './terrain'
 import {formation,count,shouldRing} from './encounters'
-import {award,keepsakes,parcel,season,postage,weather} from './fortune'
+import {award,keepsakes,parcel,routes,season,postage,weather} from './fortune'
 import {brace,pry,shove,pinAction} from './carpentry'
 import {browse,stall} from './market'
 import type {Game} from './game'
@@ -85,8 +85,9 @@ export function interactions(g:Game):Action[]{
  else if(g.room.index===1||g.room.index===3)add('house',house,'Read the door',()=>letter(g,'9 Plum Street','The nail heads','Smooth wood on this side. She drove the nails from inside.'),31)
  if(!g.cache)add('reward',chest,'Open the parcel',()=>reward(g),34)
  if(g.room.index===1){
- add('orchard',LEFT,'Cider Walk · close range',()=>route(g,0),41)
- add('mill',RIGHT,'Millrace · distance',()=>route(g,1),41)
+ const [cider,mill]=routes(g)
+ add('orchard',LEFT,'Cider Walk · '+cider.name,()=>route(g,0),41)
+ add('mill',RIGHT,'Millrace · '+mill.name,()=>route(g,1),41)
  }else if(g.room.index===2)add('down',SOUTH,'Two springs down',()=>g.enter(3,'rain'),41)
  else if(g.room.index===3)add('works',WELL,'Enter the waterworks',()=>g.enter(4,'works'),48)
  else if(g.room.index===4)add('charter',chest,'Sign the water charter',()=>verdict(g),38)
@@ -171,8 +172,9 @@ function resolved(g:Game){
  }else land(g)
 }
 function send(g:Game,index:number){
- if(g.room.place==='orchard')windfall(g)
+ if(hasTrees(g))windfall(g)
  const group=formation(g,index)
+ if(index&&g.room.index===1)group.pop()
  for(const [i,{kind,point}] of group.entries()){
  spawn(g,kind,point,(index?20:23)+i*11,24+i*14)
  }
@@ -181,6 +183,7 @@ function send(g:Game,index:number){
  if(index&&g.room.index===1){g.fx('burst',SHED,0,'box',15);g.pinned=0;g.pinUsed=false}
 }
 export function begin(g:Game){
+ if(g.room.index===3)g.say(g.branch?'The mill flooded our street · jump the stream to reload':'Your apple seeds took root · dodge for a burst',184)
  if(g.room.index===2)g.say(g.branch?'Dodge through water to refill your tool':'Dodge over apples to burst them',172)
  if(g.room.index===4)g.say(g.room.wet?'Run to the water to wash away ink':'The pump is dry. You sent the water upstairs.',220)
  if(g.room.index===1){
@@ -196,7 +199,17 @@ export function progress(g:Game){
  if(g.wave<count(g)){
  if(!g.next&&shouldRing(g)){
  g.next=g.time+(j===1?49:22);g.staged=true
- if(j===1)g.say(g.pinned?'Footsteps behind the boards':'Flank incoming · F to board',65)}
+ if(j===1){
+ // The pin cuts off the head of the procession. Two late deliveries
+ // still come in from the sides, even if the upper shutter is fastened.
+ const delivery=formation(g,1).at(-1)!
+ const east=delivery.point.x>256
+ spawn(g,delivery.kind,vec(east?449:63,166),36,23)
+ spawn(g,g.year.plan.seed&8?'crow':'squirrel',vec(east?66:446,141),92,26)
+ g.record('sides')
+ g.say(g.pinned?'Two got round the back':'North door · F to board',68)
+ }
+ }
  if(g.next&&g.time>=g.next){
  if(j===1&&g.pinned>0){
  if(g.pinned===240)g.record('blocked')

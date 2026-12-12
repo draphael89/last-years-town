@@ -75,13 +75,14 @@ function trial(seed:number,route:number,style:Style){
  }
  g.fxQueue=[]
  }
+ if(!won&&!g.done&&process.env.BB_DETAIL)console.log(g.room.place,g.p.x,g.p.y,g.blocks,g.enemies.map(e=>({x:e.x,y:e.y,kind:e.kind,hp:e.hp,cycle:e.cycle,age:e.age})))
  if(g.lastHit==='dry')dry=1
  return {seed,style,route,tool:g.p.item,autumnEnd,opening,first,firsts,preBossHits,automatic:g.stats.dodges,won,dry,hearts:g.p.hp,turn,empty,total,flankWait,shields,before,normal,free,vanish,distant,steals:g.stats.stolen,alive:g.p.hp>0,rooms:g.stats.rooms,stopped:!won&&!g.done}
 }
 const base=Number(process.argv[2]||876531)
 const size=Number(process.argv[3]||36)
 const r=prng(base)
-const seeds=Array.from({length:size},()=>Math.floor(r()*2**32))
+const seeds=process.env.BB_DETAIL?[base]:Array.from({length:size},()=>Math.floor(r()*2**32))
 const all:ReturnType<typeof trial>[][]=[]
 const median=(arr:number[])=>{
  const a=arr.slice().sort((a,b)=>a-b)

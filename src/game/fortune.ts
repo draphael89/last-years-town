@@ -46,17 +46,34 @@ export function award(g:Game,n:number){
  g.say(keepsakes[n].name+' · '+keepsakes[n].brief,164)
  g.record('keepsake',n,keepsakes[n].id)
 }
-export function parcel(g:Game){
- const seed=g.year.plan.seed^Math.imul(g.room.index+76*g.branch,0x7f4a7c15)
+export function parcel(g:Game,index=g.room.index,branch=g.branch,redrawn=g.redrawn){
+ const seed=g.year.plan.seed^Math.imul(index+76*branch,0x7f4a7c15)
  let order=bag(keepsakes.length,seed^0x6638e913).filter(i=>!g.charms.includes(i))
  const armory=bag(tools.length-1,seed^0x271bab34).map(n=>n+1).filter(i=>!g.p.pocket.includes(i))
  // Route identity shapes the draw without guaranteeing a particular combo.
- if(g.room.index===2){
- const taste=g.branch?['kite','amber','shellac','silk','clock','poise','wax']:['pea','briar','comb','reed','bobbin','wattle','clasp']
+ if(index===2){
+ const taste=branch?['kite','amber','shellac','silk','clock','poise','wax']:['pea','briar','comb','reed','bobbin','wattle','clasp']
  order=order.sort((a,b)=>Number(taste.includes(keepsakes[b].id))-Number(taste.includes(keepsakes[a].id)))
  }
- const registered=g.room.index===2||season(g)===3&&g.room.index===1||g.redrawn||((seed^(seed>>>16))>>>0)%5<2
- return {registered,charm:order[g.redrawn?1:0],tool:armory[g.redrawn?1:0]}
+ const registered=index===2||season(g)===3&&index===1||redrawn||((seed^(seed>>>16))>>>0)%5<2
+ return {registered,charm:order[redrawn?1:0],tool:armory[redrawn?1:0]}
+}
+// A posted manifest is a truthful forecast. Opening a letter or inheriting
+// an item invalidates it, looking at it never draws again.
+function manifest(g:Game){
+ return [0,1].map(i=>{
+ const entry=parcel(g,2,i,false)
+ return {tool:entry.tool,charm:entry.charm,...keepsakes[entry.charm]}
+ })
+}
+const notices=new WeakMap<Game,{key:string,stock:ReturnType<typeof manifest>}>()
+export function routes(g:Game){
+ const key=g.year.plan.seed+'-'+g.charms.join('.')+'-'+g.p.pocket.join('.')
+ const old=notices.get(g)
+ if(old?.key===key)return old.stock
+ const stock=manifest(g)
+ notices.set(g,{key,stock})
+ return stock
 }
 export const seasonNames=['High water','The late post','A lean harvest','Two Aprils'] as const
 export function season(g:Game){return g.year.plan.seed>>>15&3}

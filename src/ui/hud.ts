@@ -4,7 +4,7 @@ import {pinAction} from '../game/carpentry'
 import {notch,windowFor} from '../game/player'
 import {showPocket} from './pocket'
 import {drawLetter} from './letter'
-import {keepsakes,seasonNames,season} from '../game/fortune'
+import {keepsakes,seasonNames,season,routes} from '../game/fortune'
 import {Trim} from './trim'
 import {shells} from '../game/market'
 import type {Game} from '../game/game'
@@ -216,7 +216,8 @@ export class Hud{
  html('prompt',a&&(!training||a.id==='well')?(touch()?'':key('E')+' ')+a.label:'')
  if(a){
  let e=$('prompt')
- e.style.left=clamp(a.x*100/512,13,87)+'%'
+ const edge=a.id==='mill'||a.id==='orchard'?17:14
+ e.style.left=clamp(a.x*100/512,edge,100-edge)+'%'
  e.style.top=clamp((a.y-(a.id==='well'||a.id==='works'?60:48))*100/288,14,78)+'%'
  }
  const quiet=g.stage==='home'
@@ -225,7 +226,7 @@ export class Hud{
  set('toast',g.toastT?text:'')
  let tip=training?'Hit gold on reload · fill the green bar':quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?key('J')+' Fire at the brass duck to test your tools':''):
  g.room.index===1&&g.time<258&&g.book.year<=2?key('Space')+' Cross a shot to steal it':
- g.stage==='clear'&&g.room.index===1?'←  Cider · close      Mill · distance  →':
+ g.stage==='clear'&&g.room.index===1?'←  '+routes(g)[0].name+'   '+key('I')+' Compare   '+routes(g)[1].name+'  →':
  g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?'Spend stamps at the shell queue':''
  $('tip').classList.toggle('lesson',lesson)
  if(lesson&&!g.toastT)tip=key(reloadKey)+' on gold · fast load + ×1.5'

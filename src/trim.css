@@ -52,7 +52,12 @@ kbd{font:inherit;line-height:1.1;min-width:1.24em;text-align:center;padding:.02e
 #reloadCue[data-state=now] kbd{background:#fffacc;box-shadow:0 0 0 .23cqw #5a1e24,0 0 0 .38cqw #ffbc3b}
 #water[data-low=true]{color:#ffb067}
 #water[data-fill=true]{color:#84ffcc}
-#tip{max-width:42cqw;text-align:center;white-space:normal}
+#tip{max-width:39cqw;text-align:center;white-space:normal}
+@media (pointer:fine){
+ #toast{left:55%;max-width:48cqw;white-space:normal;text-align:center;line-height:1}
+ #spare{left:20cqw}
+ #spare b{margin-left:.16cqw}
+}
 #hud #board{white-space:nowrap}
 @media (pointer:coarse){
  #spare{left:20.6cqw;top:10.4cqw;bottom:auto;font-size:2.11cqw}

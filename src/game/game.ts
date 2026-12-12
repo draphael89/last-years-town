@@ -1,6 +1,6 @@
 import {practice,installMeter} from './practice'
 import {brood,type Outside,type Nest} from './post'
-import {terrain,routeTerrain,type Fruit} from './terrain'
+import {terrain,routeTerrain,spill,type Fruit} from './terrain'
 import {deal,drain,season,keepsakes} from './fortune'
 import type {Screen} from './carpentry'
 import type {Action,Dialog,Enemy,Fx,FxName,Pad,Room,Stage,Shot,Delay,Floor,Place} from './types'
@@ -123,11 +123,12 @@ export class Game{
  if(this.room.index===0)this.year.marks=this.marks.slice(-8)
  const old=index===1?this.book.history[0]||null:index===3?this.book.history[1]||null:null
  const plan=old?.plan||(index===1?this.year.plan:choosePlan((this.year.plan.seed^Math.imul(18677,index+this.branch*6))>>>0))
- this.room={index,place,old,seed:plan.seed,wet:place==='mill'||place==='works'&&!this.year.wet||index===1&&this.year.wet||index===3&&!!old?.wet,boarded:!!old?.boarded,
+ this.room={index,place,old,seed:plan.seed,wet:place==='mill'||place==='works'&&!this.year.wet||index===1&&this.year.wet||index===3&&(!!old?.wet||!!this.branch),boarded:!!old?.boarded,
  name:{post:'Dead Letter Office',spring:'Plum Street',autumn:'Last Year’s Town',orchard:'The Cider Walk',mill:'The Millrace',rain:'Two Springs Down',works:'The First Tap'}[place]}
  this.stage='fight';this.year.floor=index
  this.clearRoom()
  this.blocks=index===2?routeTerrain(this.room.seed,place==='mill'):walls(plan,index!==4)
+ if(index===3)spill(this)
  this.fx('drop',this.p)
  this.announce(this.room.name)
  begin(this)

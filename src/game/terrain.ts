@@ -1,51 +1,90 @@
 import type {Game} from './game'
-import {canStand,wetAt,barrier,inspect,type Barrier} from '../world/geometry'
+import {canStand,barrier,inspect,type Barrier,START,TRENCH} from '../world/geometry'
 import {along,dist,prng,plus,vec,type Point} from './math'
 import {blast} from './shots'
 
-export type Fruit = Point & {age:number,branch:Point}
+export type Fruit=Point&{age:number,branch:Point}
+export const hasTrees=(g:Game)=>g.room.place==='orchard'||(g.room.place==='rain'&&!g.branch)
+export const hasRace=(g:Game)=>g.room.place==='mill'||(g.room.place==='rain'&&!!g.branch)
+export const crosses=(p:Point)=>Math.abs(p.x-TRENCH)<19&&p.y>96&&p.y<226
+// Each plan has one protected approach and one open line. The banks overlap
+// the boundary, so there is never a one-pixel alley behind the leaves.
+const orchards=[
+ {banks:[[106,244],[139,236],[161,212],[372,77],[401,92],[418,117]],trees:[[126,129],[305,192],[193,102],[409,188]]},
+ {banks:[[99,79],[125,102],[136,128],[334,246],[365,228],[397,221]],trees:[[100,202],[216,123],[408,137],[311,160]]},
+ {banks:[[145,250],[174,234],[200,224],[365,77],[380,103],[395,125]],trees:[[132,162],[288,149],[394,200],[189,95]]},
+ {banks:[[94,245],[127,244],[386,244],[418,243],[192,82],[190,113]],trees:[[93,151],[278,175],[385,153],[291,111]]},
+ {banks:[[152,244],[164,214],[181,184],[419,77],[397,98],[376,119]],trees:[[92,131],[223,113],[321,183],[414,204]]}
+]
+const foundries=[
+ {axes:[[123,237],[184,80]],drums:[[100,134],[200,183],[393,154],[274,129]]},
+ {axes:[[116,80],[182,238]],drums:[[99,184],[222,142],[414,202],[264,159]]},
+ {axes:[[112,238],[95,81]],drums:[[113,157],[197,111],[423,134],[303,202]]},
+ {axes:[[214,246],[132,81]],drums:[[163,155],[298,189],[92,183],[407,143]]}
+]
 export function routeTerrain(seed:number,mill:boolean){
  const r=prng(seed^0x051ad162)
- const lots=mill?[
- [[91,124],[175,202],[392,145],[276,129]],
- [[123,98],[228,163],[404,202],[130,206]],
- [[113,155],[191,124],[423,132],[303,202]],
- [[230,153],[180,226],[76,190],[397,175]]
- ]:[
- [[116,160],[327,122],[422,202]],
- [[123,109],[190,195],[370,152]],
- [[189,149],[405,130],[91,206]],
- [[105,179],[198,106],[317,178],[422,166]],
- [[130,127],[370,204],[307,146]]
- ]
- const lot=lots[Math.floor(r()*lots.length)]
- for(let attempt=0;attempt<12;attempt++){
- const pieces=lot.map(([x,y])=>{
- const dx=Math.round((r()-.5)*16),dy=Math.round((r()-.5)*18)
- return barrier(vec(x+dx,y+dy),mill?'drum':'stock',mill?12:14,mill?24:Infinity)
- })
+ for(let n=0;n<16;n++){
+ const pieces:Barrier[]=[]
+ const choose=(x:number,y:number)=>vec(x+Math.round(r()*10-5),y+Math.round(r()*10-5))
+ if(mill){
+ const floor=foundries[Math.floor(r()*foundries.length)]
+ for(const y of [76,161,249])pieces.push(barrier(vec(TRENCH,y),'lock',y===161?21:24))
+ for(const [x,y] of floor.axes)pieces.push(barrier(vec(x,y),'axle',22))
+ for(const [x,y] of floor.drums)pieces.push(barrier(choose(x,y),'drum',12,24))
+ }else{
+ const floor=orchards[Math.floor(r()*orchards.length)]
+ for(const [x,y] of floor.banks)pieces.push(barrier(vec(x,y),'bank',20))
+ for(const [x,y] of floor.trees)pieces.push(barrier(choose(x,y),'stock',15))
+ }
  if(inspect(pieces))return pieces
  }
  throw Error('Impassable route at '+seed)
 }
+// Water and seeds fall through cracks in the street. Preserve the exact crates
+// and saved well. Test positions before adding the new obstruction.
+export function spill(g:Game){
+ if(g.branch){
+ for(const y of [161,152,170,143,179]){
+ const next=barrier(vec(TRENCH,y),'lock',21)
+ if(canStand(next,g.blocks,21)&&inspect([...g.blocks,next])){
+ g.blocks.push(next);break
+ }
+ }
+ }else{
+ const options=[vec(143,149),vec(378,169),vec(183,119),vec(376,133),vec(93,172),vec(427,137),vec(285,136),vec(187,180)]
+ const offset=g.room.seed%options.length
+ for(let i=0;i<options.length;i++){
+ const at=options[(i+offset)%options.length]
+ const next=barrier(at,'stock',15)
+ if(canStand(next,g.blocks,20)&&inspect([...g.blocks,next])){g.blocks.push(next);break}
+ }
+ }
+}
 export function windfall(g:Game){
  const trees=g.blocks.filter(b=>b.kind==='stock')
+ if(!trees.length)return
  const first=((g.room.seed>>>9)+g.wave)%trees.length
- for(const tree of trees.slice(first,first+1)){
- const side=tree.x<256?0:Math.PI
- for(const spin of [.48,-.64,1.17,-1.25]){
- const place=plus(tree,along(side+spin,45))
- if(!canStand(place,g.blocks,12))continue
- g.apples.push({...place,branch:tree,age:0});break
- }
+ // A fruit rolls across each retreat in front of Nell. Diegetic rings show
+ // where it lands and how long she has to reach it.
+ const a=g.wave?g.p:START
+ const flip=(g.room.seed&1?1:-1)*(g.wave%2?-1:1)
+ const width=g.room.place==='rain'?1:2
+ for(let j=0;j<width;j++){
+ const sign=flip*(j?-1:1)
+ const tree=trees[(first+j)%trees.length]
+ const choices=[[34*sign,-18],[38*sign,13],[17*sign,-32],[8*sign,28],[-25*sign,-18],[-28*sign,24]].map(([x,y])=>plus(a,vec(x,y)))
+ for(const theta of [0,.78,1.57,-.79,3.14])choices.push(plus(tree,along(theta,46)))
+ const at=choices.find(v=>canStand(v,g.blocks,10)&&g.apples.every(f=>dist(f,v)>30))
+ if(at)g.apples.push({...at,branch:tree,age:0})
  }
 }
 export function terrain(g:Game){
  const p=g.p
- if(g.room.place==='orchard'){
+ if(hasTrees(g)){
  for(const f of g.apples){
  if(++f.age===32)g.fx('step',f,0,'land')
- if(f.age<32||!p.dash||dist(f,p)>17)continue
+ if(f.age<32||!p.dash||dist(f,p)>20)continue
  f.age=999
  g.fx('steal',p,0,'dough')
  p.stamp='dough';p.counter=Math.max(p.counter,2)
@@ -54,16 +93,15 @@ export function terrain(g:Game){
  }
  g.apples=g.apples.filter(f=>f.age<375)
  }
- if(g.room.place==='mill'&&g.stage==='fight'){
+ if(hasRace(g)&&(g.stage==='fight'||g.stage==='duel')){
  if(g.millCD)g.millCD--
- if(!g.millCD&&wetAt(p)&&p.dash>0&&p.load[p.item]<g.capacity){
+ if(!g.millCD&&crosses(p)&&p.dash>0&&p.load[p.item]<g.capacity){
  g.millCD=94;p.reload=0;p.load[p.item]=g.capacity
  g.fx('water',p);g.fx('ready',p);g.fx('steal',p,0,'band')
  g.record('mill')
  }
  }
 }
-// A cracked flour drum neutralizes nearby red shots. Other drums survive the puff.
 export function dust(g:Game,place:Barrier){
  for(const s of g.shots)if(s.owner!=='nell'&&dist(s,place)<=54)s.life=0
  g.fx('burst',place,0,'flour',54)

@@ -5,7 +5,7 @@ import type {Year} from './history'
 export type Kind='squirrel'|'baker'|'fisher'|'barnaby'|'shrike'|'hare'|'crow'|'cuckoo'
 export type Attack='band'|'lob'|'dive'|'cart'|'fan'|'stamp'|'copy'|'pin'|'sweep'|'wheel'|'call'|'hedge'|'brood'
 export type Enemy=Point&{
- meter?:boolean,id:number,kind:Kind,hp:number,max:number,r:number,age:number,wait:number,cd:number,cycle:number,attack:Attack|null,
+ blind?:number,detour?:Point[],meter?:boolean,id:number,kind:Kind,hp:number,max:number,r:number,age:number,wait:number,cd:number,cycle:number,attack:Attack|null,
  wind:number,duration:number,heading:number,target:Point,charge:number,flash:number,pin:number,stun:number,dir:number,walk:number,path:Point[],rays:Ray[],traces:Point[][],load:number,coat:number,alt:boolean,knock:Point,strikes:number
 }
 export type Shot=Point&{id:number,v:Point,r:number,age:number,life:number,mat:Material|null,bounce:number,damage:number,owner:'nell'|Kind,echo:boolean,tool:number,hits:number[],curve:number,start:Point,travel:number,returning:boolean,homing:number,bee:boolean}

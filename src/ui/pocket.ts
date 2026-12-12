@@ -1,5 +1,5 @@
 import {padActive} from './input'
-import {keepsakes,seasonNames,season,reserve,weather} from '../game/fortune'
+import {keepsakes,seasonNames,season,reserve,weather,routes} from '../game/fortune'
 import {shells} from '../game/market'
 import type {Game} from '../game/game'
 import {tools,benefits} from '../game/items'
@@ -32,6 +32,9 @@ export function showPocket(g:Game,pix:Pixel,prefs:Prefs,close:()=>void){
  }
  const p=g.p
  for(const i of [p.item,...p.pocket.filter(id=>id!==p.item)])pair(tools[i].name+(p.item===i?'  ·  In hand':touch?'  ·  Swap':padActive()?'  ·  Y':'  ·  Q'),tools[i].effect,'tool'+i)
+ if(g.room.index===1&&g.stage==='clear'){
+ for(const [i,route]of routes(g).entries())pair((i?'Millrace · ':'Cider Walk · ')+route.name,route.brief+' or '+tools[route.tool].name+'.','relic'+route.charm)
+ }
  for(const i of g.charms)pair(keepsakes[i].name,keepsakes[i].effect,'relic'+i)
  if(g.shell>=0)pair(shells[g.shell].name,shells[g.shell].detail,'shell'+g.shell)
  for(const i of p.perks)pair(benefits[i].name,benefits[i].text,'perk'+i)

@@ -1,4 +1,5 @@
 import type {Game} from './game'
+import {clearLine} from './sight'
 import {has} from './fortune'
 import {dist,aim,along,vec,nearest,plus,pos} from './math'
 import {move,wetAt} from '../world/geometry'
@@ -71,7 +72,8 @@ export function player(g:Game,input:Pad){
  if(input.dodge)p.buffer=6
  if(input.aim&&dist(p,input.aim)>1)p.angle=aim(p,input.aim)
  else if(input.shoot){
- const target=nearest(p,g.enemies.filter(e=>e.wait<=0&&!e.stun))
+ const active=g.enemies.filter(e=>e.wait<=0&&e.hp>0)
+ const target=nearest(p,active.filter(e=>clearLine(p,e,g.blocks)))||nearest(p,active)
  if(target)p.angle=aim(p,target)
  }
  if(input.swap)p.swapQueued=true

@@ -11,7 +11,7 @@ import {spawn} from './enemies'
 export const SAMPLE=7*60
 export const practice=()=>({left:0,rest:0,score:0,gold:0})
 export function meterSpot(g:Game){
- const options=[vec(55,163),vec(454,155),vec(66,121),vec(451,120),vec(62,193),vec(449,189),vec(87,167),vec(396,151)]
+ const options=[vec(55,163),vec(454,155),vec(66,121),vec(451,120),vec(62,193),vec(449,189),vec(87,167),vec(396,151),vec(135,234),vec(384,234),vec(315,229),vec(200,229),vec(315,165)]
  const clear=options.filter(p=>canStand(p,g.blocks,17)&&[vec(148,148),vec(403,91),vec(369,162),vec(91,213),vec(420,202)].every(q=>dist(q,p)>32))
  return clear.find(p=>g.blocks.every(b=>gap(b,p,START)>b.r+3))||clear[0]||options[0]
 }

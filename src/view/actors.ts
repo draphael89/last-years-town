@@ -1,3 +1,4 @@
+import {hasRace} from '../game/terrain'
 import {pressure} from '../game/practice'
 import {SPLASH,rushWidth,drops,pins} from '../game/patterns'
 import {hedge,testimony} from '../game/enemies'
@@ -268,7 +269,7 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  v.sprite('windfall',x-6,y-8)
  })
  }
- if(g.room.place==='mill'&&g.stage==='fight')for(const y of [131,181]){
+ if(hasRace(g)&&(g.stage==='fight'||g.stage==='duel'))for(const y of [122,199]){
  v.alpha(g.millCD?.35:.93,()=>{
  v.diamond(339,y,6,dark);v.diamond(339,y,5,mint)
  for(let k=-1;k<2;k++)v.rect(339+k*2,y-2,1,5,dark)
@@ -354,7 +355,19 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  v.rect(x,b.y+1+i,2,1,'#c2ffff94')
  }
  },b.y+4)
- else if(b.kind==='stock')add(b,21,()=>v.alpha(b.y>p.y&&b.y-p.y<43&&Math.abs(b.x-p.x)<28?.44:1,()=>v.sprite('apple-tree'+(b.x%2===0?0:1),b.x-28,b.y-37)))
+ else if(b.kind==='bed'||b.kind==='bank'||b.kind==='lock'||b.kind==='axle'||b.kind==='capstan'){
+ const below=(q:Point)=>b.y>q.y&&b.y-q.y<48&&Math.abs(b.x-q.x)<30
+ const fade=below(p)||g.enemies.some(below)
+ const art=b.kind==='bed'?'bed'+(g.room.index===3?2:g.room.index):b.kind==='capstan'||b.kind==='axle'?b.kind+(Math.floor(t/7)%8):b.kind
+ add(b,b.r+1,()=>v.alpha(fade?.45:1,()=>{
+ v.sprite(art,b.x-27,b.y-31,b.kind==='bank'&&!!(b.x%2))
+ if(b.kind==='lock')for(let j=0;j<3;j++)v.rect(b.x-9+j*8,b.y+2+(Math.floor(t/4)+j*3)%9,2,1,'#b8fff4')
+ }))
+ }
+ else if(b.kind==='stock'){
+ const behind=(q:Point)=>b.y>q.y-4&&b.y-q.y<46&&Math.abs(b.x-q.x)<29
+ add(b,20,()=>v.alpha(behind(p)||g.enemies.some(behind)?.35:1,()=>v.sprite('apple-tree'+(b.x%2===0?0:1),b.x-28,b.y-37)))
+ }
  else if(b.kind==='drum')add(b,12,()=>v.sprite('drum',b.x-18,b.y-20))
  else add(b,11,()=>v.sprite('box',b.x-32,b.y-38))
  }
