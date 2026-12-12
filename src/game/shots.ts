@@ -42,7 +42,7 @@ export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
  if(e.kind!=='hare')g.cash+=e.r>13?5:1
  }
 }
-export function blast(g:Game,p:Point,n:number,rad=31,except=-1){
+export function blast(g:Game,p:Point,n:number,rad=31,except?:number){
  if(has(g,'star'))rad*=1.5
  g.fx('burst',p,0,'stamp',rad)
  for(const e of g.enemies)if(e.id!==except&&dist(p,e)<e.r+rad)damage(g,e,n,aim(p,e),'ink')
@@ -69,13 +69,13 @@ function delayed(g:Game,d:Delay){
  g.fx('tap',d,d.angle,'stamp')
  }
 }
-function end(g:Game,s:Shot,hits=-1){
+function end(g:Game,s:Shot,hits?:number){
  s.life=0
  if(s.owner==='nell'){
  if(s.plant&&plant(g,s))activate(g,2,s)
  if(s.mat==='dough')blast(g,s,15,34,hits)
  if(s.tool===2){
- if(hits>=0)blast(g,s,18,31,hits)
+ if(hits!==undefined)blast(g,s,18,31,hits)
  else g.delays.push({...pos(s),origin:pos(s),angle:0,kind:'cider',owner:'nell',left:60,total:60,power:26})
  }
  }

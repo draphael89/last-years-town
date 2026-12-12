@@ -64,7 +64,7 @@ export function interactions(g:Game):Action[]{
  add('shed',SHED,g.year.boarded?'Pry open':'Board both shutters',()=>board(g),35)
  add('water',LEVER,g.year.wet?'Drain street · Barnaby':'Flood street · Hattie',()=>changeWater(g),28)
  const meter=g.enemies.find(e=>e.meter)
- if(meter)add('meter',meter,'Read the water meter',()=>letter(g,'Water Department  /  Free test','Seven seconds','Fire at the brass duck for seven seconds. The needle shows whether you can beat the Collector before the tap shuts. Tap reload when the line reaches gold to finish early and hit harder. No stamps charged.'),31)
+ if(meter)add('meter',meter,'Read the water meter',()=>letter(g,'Water Department  /  Free test','Seven seconds','Shoot the brass duck for seven seconds. See how today’s kit fares against the Collector’s clock. The duck stands still. He won’t. Step close for a whole fan. Tap reload on gold for extra power.'),31)
  add('tools',rack,'Borrow a tool',()=>kit(g),38)
  add('notice',NOTICE,'Town register',()=>register(g),29)
  if(g.book.guest)add('clerk',house,'Talk to the cuckoo',()=>g.show({id:'post',by:'9½ Plum Street  /  First let in Spring '+g.book.guest,title:'No forwarding address',body:'“Got my first bill on Tuesday. Sat up half the night reading the envelope.” At her feet, two identical envelopes. One addressed to 9½. One from 9½.',choices:[more()],cancel:true}),30)

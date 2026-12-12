@@ -8,7 +8,7 @@ import {hero} from './types'
 import {dist,nearest,pos,vec,type Point} from './math'
 import {archive,draft,fresh,type Book,type Resident} from './history'
 import {walls,START,choosePlan,type Barrier,WELL} from '../world/geometry'
-import {equip,magazine,player} from './player'
+import {facing,magazine,player} from './player'
 import {shots} from './shots'
 import {think} from './enemies'
 import {interactions,progress,pin,begin} from './town'
@@ -196,8 +196,9 @@ export class Game{
  const act=this.action
  if(act){act.act();return}
  }
+ this.p.angle=facing(this,input)
  if(input.pin)pin(this)
- player(this,input)
+ player(this,input,this.p.angle)
  if(this.room.index===1&&this.room.wet){
  this.tracks.push(pos(this.p));if(this.tracks.length>87)this.tracks.shift()
  }

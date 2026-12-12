@@ -149,14 +149,14 @@ export class Hud{
  const action=touch()?'Load':padActive()?'LB':'R'
  const advice=!race?.snaps?'Tap '+action+' on gold for a faster reload and a stronger shot.':race.refills<3?'Each of your first three shot crossings buys a second.':'Match a tool to your keepsakes. Check both routes for a better delivery.'
  body=(won?g.ending:dry?'The tank ran dry. The Collector had '+(race?.remaining??0)+'% left. '+advice:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
- const receipt=race?race.snaps+'/'+race.reloads+' gold reloads  •  '+race.refills+'/3 refills  •  '+p.hp+' hearts':g.stats.settled+' claims  •  '+g.stats.stolen+' steals  •  '+g.stats.snaps+' gold reloads'
+ const receipt=race?(race.reloads?race.snaps+'/'+race.reloads+' gold reloads':'No reloads due')+'  •  '+race.refills+'/3 refills  •  '+p.hp+' hearts':g.stats.settled+' claims  •  '+g.stats.stolen+' steals  •  '+g.stats.snaps+' gold reloads'
  extra='<div class="tiny">'+receipt+'  •  '+Math.floor(g.elapsed/3600)+'m '+Math.floor(g.elapsed%3600/60)+'s</div>'
  opts=[['Back to Plum Street','See who came home.'],['Quick descent',(touch()||padActive()?'':'R  ·  ')+'Straight to last year’s town.']]
  }else if(g.dialog){
  by=g.dialog.by;title=g.dialog.title;body=g.dialog.body
  opts=g.dialog.choices.map(c=>{
  const link=forecast(g,c.icon)
- return link?[c.name+' · '+link.name,c.description]:[c.name,c.description]
+ return link?[c.name+' · '+link.name,link.offer||c.description+' '+link.rule]:[c.name,c.description]
  })
  }
  const panel=document.createElement('section');panel.className='panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label',title)
@@ -164,7 +164,7 @@ export class Hud{
  for(let [i,[s,t]]of opts.entries()){
  const btn=document.createElement('button');btn.className='button pick'
  const match=forecast(g,g.dialog?.choices[i]?.icon)
- if(match){btn.dataset.link=match.name;btn.title=match.rule}
+ if(match)btn.dataset.link=match.name
  btn.innerHTML='<b>'+(i+1)+'</b><span>'+s+(t?'<small>'+t+'</small>':'')+'</span>'
  btn.onclick=()=>this.activate(i);btn.onpointermove=()=>{if(this.selected!==i){this.selected=i;this.highlight()}}
  panel.append(btn)
@@ -245,7 +245,7 @@ export class Hud{
  }
  const boss=g.enemies.find(e=>!e.meter&&(e.kind==='hare'||e.r>13))
  const training=g.stage==='home'&&g.practice.left>0
- html('boss',training?'Collector pace · '+Math.floor(100*pressure(g,g.enemies.find(e=>e.meter)!))+'%':boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='heron'?'Hattie, Keeper of Linen':boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
+ html('boss',training?'Current kit · '+Math.floor(100*pressure(g,g.enemies.find(e=>e.meter)!))+'%':boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='heron'?'Hattie, Keeper of Linen':boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
  set('water',training?Math.ceil(g.practice.left/60)+'s':boss?.kind==='shrike'?Math.ceil(g.water/60)+'s'+(g.topUp?' +1':''):'')
  $('water').dataset.low=String(!training&&g.water<=300)
  $('water').dataset.fill=String(!!g.topUp)

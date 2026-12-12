@@ -1,7 +1,7 @@
 import type {Game} from './game'
 import type {Enemy} from './types'
 import {canStand,START} from '../world/geometry'
-import {dist,vec} from './math'
+import {dist,vec,type Point} from './math'
 import {gap} from './patterns'
 import {reserve} from './fortune'
 import {spawn} from './enemies'
@@ -11,10 +11,21 @@ import {spawn} from './enemies'
 export const SAMPLE=7*60
 export const practice=()=>({left:0,rest:0,score:0,gold:0})
 export function meterSpot(g:Game){
- const options=[vec(55,163),vec(454,155),vec(66,121),vec(451,120),vec(62,193),vec(449,189),vec(87,167),vec(396,151),vec(135,234),vec(384,234),vec(315,229),vec(200,229),vec(315,165)]
- const clear=options.filter(p=>canStand(p,g.blocks,17)&&[vec(148,148),vec(403,91),vec(369,162),vec(91,213),vec(420,202)].every(q=>dist(q,p)>32))
+ // A first strip from the well must reach even with the shortest-range tool.
+ // Prefer the sides. Reject lines that a solid box or the well would intercept.
+ const options=[vec(144,205),vec(376,196),vec(358,226),vec(154,228),vec(155,178),vec(347,182),vec(171,198),vec(330,209),vec(184,226),vec(320,228),vec(199,199),vec(313,181)]
+ for(let r=110;r>=56;r-=12)for(let j=0;j<32;j++)options.push(vec(Math.round(START.x+r*Math.cos(j*Math.PI/16)),Math.round(START.y+r*Math.sin(j*Math.PI/16))))
+ const clear=options.filter(p=>p.y<=232&&canStand(p,g.blocks,17)&&[vec(148,148),vec(403,91),vec(369,162),vec(91,213),vec(420,202)].every(q=>dist(q,p)>32))
  return clear.find(p=>g.blocks.every(b=>gap(b,p,START)>b.r+3))||clear[0]||options[0]
 }
+export function missedStrip(g:Game){
+ if(g.stage!=='home'||g.practice.left||g.practice.rest)return
+ const duck=g.enemies.find(e=>e.meter)
+ if(!duck)return
+ if(!canSee(g,duck))g.say('Step past the crate to test your aim',90)
+ else if([2,3,5].includes(g.p.item)&&dist(duck,g.p)>136)g.say('Step closer to the brass duck',92)
+}
+const canSee=(g:Game,p:Point)=>g.blocks.every(b=>gap(b,p,g.p)>b.r+2)
 export function installMeter(g:Game){
  const spot=meterSpot(g)
  const serial=g.serial

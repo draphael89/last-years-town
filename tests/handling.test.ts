@@ -78,7 +78,7 @@ test('9 exact timing ticks on all seven tools, including speed perk, single rewa
 test('testing the pressure gives no rewards, persists no damage and allows a normal descent',()=>{
  const g=new Game(fresh(82453));g.transition=0
  g.track=true
- for(let i=0;i<535;i++)g.step({...idle(),shoot:true,reload:notch(g.p)})
+ for(let i=0;i<535&&!g.practice.rest;i++)g.step({...idle(),shoot:true,reload:notch(g.p)})
  assert(g.events.some(e=>e.kind==='pressure'&&e.id>0))
  assert(g.practice.gold>0)
  assert.equal(g.stats.settled+g.stats.snaps+g.cash,0)
@@ -107,4 +107,24 @@ test('buffering an input through hit-stop does not refresh keepsake cooldowns or
  g.step({...idle(),use:true})
  g.step(idle())
  assert.deepEqual([g.spark[12],g.flare[3],g.rafters],[19,29,11])
+})
+test('a plank follows the current aim sample, including a flick toward the right on the pin tick',()=>{
+ const g=new Game()
+ g.enter(4,'works');g.transition=0
+ g.blocks=[]
+ g.step({...idle(),aim:vec(470,204),pin:true})
+ assert(g.screen)
+ assert.deepEqual([g.screen.x,g.screen.y,g.p.angle],[278,204,0])
+})
+test('the receipt only counts gold windows that actually open before the last tick',()=>{
+ for(const early of [true,false]){
+ const g=new Game()
+ g.enter(4,'works');g.transition=0;g.stage='boss';g.enemies=[];g.charms=[]
+ spawn(g,'shrike',vec(125,155),0,300)
+ equip(g,3);g.p.load[3]=0
+ g.water=early?12:49
+ while(!g.done)g.step({...idle(),reload:notch(g.p)})
+ const r=g.book.history[0].race!
+ assert.deepEqual([r.snaps,r.reloads],early?[0,0]:[1,1])
+ }
 })

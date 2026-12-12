@@ -1,4 +1,5 @@
 import type {Game} from './game'
+import {missedStrip} from './practice'
 import {light,activate,pairFor} from './tandem'
 import {clearLine} from './sight'
 import {has} from './fortune'
@@ -32,9 +33,8 @@ export function equip(g:Game,t:number,fill=true){
 function reload(g:Game){
  const p=g.p
  if(p.reload||p.load[p.item]===magazine(p))return
- p.spent=false;p.reload=reloadTime(p);g.fx('reload',p)
+ p.spent=false;p.offered=false;p.reload=reloadTime(p);g.fx('reload',p)
  if(g.stage!=='home')g.stats.reloads++
- if(g.room.index===4&&g.stage==='boss')g.stats.bossReloads++
  g.record('reload',p.item)
  if(g.shell===4){g.shots=g.shots.filter(s=>s.owner==='nell'||dist(s,p)>26);g.fx('burst',p,0,'stamp',26)}
 }
@@ -76,19 +76,26 @@ function fire(g:Game){
  }
  p.nextEcho=false;p.snap=false
  if(m&&--p.counter<=0)p.stamp=null
- if(!p.load[t])reload(g)
+ if(!p.load[t]){missedStrip(g);reload(g)}
 }
-export function player(g:Game,input:Pad){
+// Resolve the aim once so a same-sample turn and plank use the same direction.
+export function facing(g:Game,input:Pad){
+ const p=g.p
+ if(input.aim&&dist(p,input.aim)>1)return aim(p,input.aim)
+ if(input.shoot){
+ const active=g.enemies.filter(e=>e.wait<=0&&e.hp>0)
+ const target=nearest(p,active.filter(e=>clearLine(p,e,g.blocks)))||nearest(p,active)
+ if(target)return aim(p,target)
+ }
+ if(!input.aim&&!input.shoot&&Math.hypot(input.x,input.y)>.09)return Math.atan2(input.y,input.x)
+ return p.angle
+}
+export function player(g:Game,input:Pad,angle=facing(g,input)){
  const p=g.p
  for(const k of ['cd','kick','inv','hurt','dashCD','dash','buffer','shoot','bonus','swapCD','feedback']as const)if(p[k]>0)p[k]--
  if(input.shoot)p.shoot=6
  if(input.dodge)p.buffer=6
- if(input.aim&&dist(p,input.aim)>1)p.angle=aim(p,input.aim)
- else if(input.shoot){
- const active=g.enemies.filter(e=>e.wait<=0&&e.hp>0)
- const target=nearest(p,active.filter(e=>clearLine(p,e,g.blocks)))||nearest(p,active)
- if(target)p.angle=aim(p,target)
- }
+ p.angle=angle
  if(input.swap)p.swapQueued=true
  if(p.swapQueued&&p.pocket.length>1&&p.dash<=0){
  equip(g,p.pocket[(p.pocket.indexOf(p.item)+1)%p.pocket.length],false)
@@ -102,6 +109,12 @@ export function player(g:Game,input:Pad){
  g.say('Magpie clasp · '+p.counter+' charged shots',56)
  }
  }
+ }
+ // Count a window only once the player could actually act on it. A charge
+ // that would open after the tap shuts never belongs on the receipt.
+ if(p.reload&&!p.offered&&g.room.index===4&&g.stage==='boss'){
+ const w=windowFor(p)
+ if(p.reload<=w.first&&p.reload>=w.last){g.stats.bossReloads++;p.offered=true}
  }
  // The reload notch is a single optional timing input. A miss just finishes normally.
  if(input.reload&&p.reload&&!p.spent){
@@ -127,7 +140,7 @@ export function player(g:Game,input:Pad){
  p.moving=len>.09
  p.focus=p.moving||p.dash||p.buffer?0:Math.min(24,p.focus+1)
  p.momentum=p.moving?Math.min(40,p.momentum+1):Math.max(0,p.momentum-6)
- if(p.moving){p.travel=Math.atan2(input.y,input.x);if(!input.aim&&!input.shoot)p.angle=p.travel}
+ if(p.moving)p.travel=Math.atan2(input.y,input.x)
  if(p.buffer&&!p.dashCD){
  p.buffer=0;p.dash=24;p.dashCD=p.perks.includes(0)?31:39;p.dashAngle=p.moving?p.travel:p.angle;p.tagged=false;p.bonus=84;p.nextEcho=true;g.fx('jump',p,p.dashAngle);g.stats.dodges++
  }

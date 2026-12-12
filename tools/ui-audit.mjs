@@ -88,7 +88,7 @@ for(const [width,height,touch]of [[1280,720,false],[667,375,true],[844,390,true]
  await p.keyboard.press('ArrowDown')
  const active=()=>p.locator('.pick.active').innerText()
  const first=await active()
- assert(first.includes('Carbon'))
+ assert(first.includes('Carbon')&&first.includes('echoes twice'))
  if(touch)await p.tap('.compare')
  else await p.keyboard.press('i')
  if(touch)await p.tap('.pocket .pick')
@@ -104,4 +104,4 @@ for(const [width,height,touch]of [[1280,720,false],[667,375,true],[844,390,true]
 }
 fs.writeFileSync(dir+'/panels.json',JSON.stringify(rows,null,2))
 console.table(rows)
-assert(!rows.some(row=>row.clipped))
+assert(!rows.some(row=>row.clipped||row.margin<row.width*.018))
