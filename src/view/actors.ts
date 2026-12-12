@@ -1,3 +1,4 @@
+import {gauge,lessonMat} from './duck'
 import {recoil} from './strokes'
 import {onGrip,husk,grip,nightDoor,doorAt,EXPOSURE} from '../game/summer'
 import {hasRace,bankReach} from '../game/terrain'
@@ -69,7 +70,7 @@ export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:
  }else if(p?.snap){
  v.diamond(at.x-11,at.y-8,4,dark);v.diamond(at.x-11,at.y-8,3,gold);v.rect(at.x-12,at.y-9,2,2,pale)
  }
- if(p?.stamp&&(!p.tagged||p.dash<7)){
+ if(!pacifist&&p?.stamp&&(!p.tagged||p.dash<7)){
  const x=at.x+(Math.cos(p.angle)>0?-14:14),y=at.y-20
  v.light(at.x,at.y,17,'#27ffd84a')
  if(p.fold){
@@ -350,6 +351,18 @@ export function board(v:Pixel,x:number,y:number){
 }
 export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void,motion=true){
  const p=g.p
+ if(g.lesson){
+ const l=g.lesson
+ lessonMat(v,g,t,motion,()=>{
+ v.shadow(l.duck,16)
+ gauge(v,l.duck,t,l.result==='sent'?1:l.live?Math.min(.86,l.clock/143):p.tagged?.74:.14,motion)
+ v.shadow(p,8)
+ hare(v,p,t,p.dash?p.dashAngle:0,p.coat,p.item,p,true)
+ drawFx()
+ bullets(g,v)
+ })
+ return
+ }
  const layers:{y:number,draw:()=>void}[]=[]
  if(has(g,'poise')&&p.focus){
  for(let s of [-1,1]){
@@ -564,14 +577,7 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void,motion=true){
  for(let e of g.enemies){
  if(e.meter){
  add(e,15,()=>{
- const x=e.x,y=e.y-(e.flash>2?2:0)
- v.alpha(p.y<e.y&&dist(p,e)<33?.4:1,()=>{
- v.sprite('meter',x-22,y-28,e.x>256,e.flash===4)
- const a=-2.9+2.62*Math.min(1,g.practice.left||g.practice.rest?pressure(g,e):0)
- v.line(x,y-5,x+Math.cos(a)*7,y-5+Math.sin(a)*7,dark,2)
- v.line(x,y-5,x+Math.cos(a)*7,y-5+Math.sin(a)*7,gold)
- v.oval(x,y-5,1,1,pale)
- })
+ v.alpha(p.y<e.y&&dist(p,e)<33?.4:1,()=>gauge(v,e,t,g.practice.left||g.practice.rest?pressure(g,e):0,motion))
  })
  continue
  }

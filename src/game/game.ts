@@ -1,3 +1,4 @@
+import {type Lesson,lessonTick,endLesson} from './lesson'
 import {beginSummer,summerStep,type Night} from './summer'
 import {practice,installMeter} from './practice'
 import {brood,type Outside,type Nest} from './post'
@@ -16,6 +17,7 @@ import {interactions,progress,pin,begin} from './town'
 import {tools,type Material} from './items'
 const stats=()=>({dodges:0,hits:0,replies:0,stolen:0,settled:0,counters:0,rooms:0,snaps:0,reloads:0,bossSnaps:0,bossReloads:0})
 export class Game{
+ lesson:Lesson|null=null
  partner:ReturnType<typeof draft>|null=null
  night:Night|null=null
  book:Book
@@ -117,6 +119,7 @@ export class Game{
  }
  cancel(){if(this.dialog?.cancel){this.reveal=0;this.dialog=null;this.onChange()}}
  home(){
+ endLesson(this)
  this.outro=0;this.p=hero();this.year=draft(this.book);this.p.coat=this.year.coat
  this.stats=stats();this.cash=0;this.visited=false;this.partner=null;this.outside=null;this.elapsed=0;this.lastHit='';this.ending='';this.branch=0;this.gift=false;this.shell=-1;this.heals=0;this.witness=false
  const deck=deal(this.year.plan.seed)
@@ -142,6 +145,7 @@ export class Game{
  this.onChange()
  }
  enter(index:Exclude<Floor,0>,place:Exclude<Place,'post'|'spring'>){
+ endLesson(this)
  if(place==='summer'&&(!this.partner||index!==4))return
  if(index===2)this.branch=place==='mill'?1:0
  if(this.room.index===0)this.year.marks=this.marks.slice(-8)
@@ -169,6 +173,7 @@ export class Game{
  }
  finish(won:boolean){
  if(this.done)return
+ endLesson(this)
  this.year.ending=won?'won':'lost';this.year.tool=this.p.item
  this.year.spot=pos(this.p);this.year.marks=this.year.marks.concat(this.marks).slice(-16);this.year.floor=this.room.index
  this.year.coat=this.p.coat;this.year.charms=[...this.charms]
@@ -204,6 +209,7 @@ export class Game{
  input={...input,aim:input.aim||this.deferred.aim,use:input.use||this.deferred.use,pin:input.pin||this.deferred.pin,reload:input.reload||this.deferred.reload}
  this.deferred={reload:false,pin:false,use:false,aim:null}
  }
+ if(this.lesson){lessonTick(this,this.lesson,input);return}
  this.time++
  if(this.screen&&--this.screen.ticks<=0){this.fx('pry',this.screen);this.screen=null}
  if(this.room.index>0)this.elapsed++

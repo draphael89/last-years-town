@@ -77,7 +77,7 @@ export class World{
  v.rect(x+10,y+1,7,9,'#fbe2ab');v.rect(x+11,y+3,5,1,'#604253');v.rect(x+11,y+5,3,1,'#604253')
  v.rect(x+11,y-4,5,2,'#93522e');v.rect(x+11,y-4,2,2,'#ffd869')})}}
  for(let m of g.marks){v.rect(m.x,m.y,3,2,'#442037');v.rect(m.x,m.y,2,1,'#dc9050')}
- this.fx.ground(v)
+ if(!g.lesson)this.fx.ground(v)
  }
  draw(g:Game,t:number,aim:Point|null,pointer:boolean){
  const {v,fx}=this,c=v.c,quiet=!this.prefs.motion
@@ -87,10 +87,10 @@ export class World{
  this.pan=vec(dx,dy)
  if(dx||dy){v.rect(0,0,512,288,'#231c2d');c.translate(dx,dy)}
  this.scene(g,t)
- actors(g,v,t,()=>fx.draw(v,g.p),!quiet)
+ actors(g,v,t,()=>{if(g.lesson)fx.ground(v);fx.draw(v,g.p)},!quiet)
  const selected=g.action
- if(!g.reveal)for(let a of g.actions){
- if(a.id==='board'||a.id===selected?.id||a.id==='home'||a.id==='move')continue
+ if(!g.reveal&&!g.lesson)for(let a of g.actions){
+ if(a.id==='meter'||a.id==='board'||a.id===selected?.id||a.id==='home'||a.id==='move')continue
  let dy=a.id==='well'?36:a.id==='shed'||a.id==='notice'?29:a.id==='tenant'?38:a.id==='neighbor'?33:25
  let x=a.x,y=a.y-dy+(quiet?0:Math.round(1.3*Math.sin(t/14+a.x)))
  if(a.id==='orchard'||a.id==='mill')y=a.y

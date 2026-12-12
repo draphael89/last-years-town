@@ -116,3 +116,23 @@ kbd{font:inherit;line-height:1.1;min-width:1.24em;text-align:center;padding:.02e
 #spare[data-pair=true] b{color:#cefce3}
 #spare[data-pair=true]:after{content:'';display:inline-block;margin:0 0 .18cqw .26cqw;width:.63cqw;height:.63cqw;transform:rotate(45deg);box-shadow:0 0 0 .13cqw #281828;background:#8affdc}
 #hud #board{right:7.14cqw;bottom:1.97cqw}
+/* The lesson is a real drill. Keep the type separate from the ruler so
+   changes to the bindings and the clock stay legible without hovering. */
+#hud.coaching > :not(#mobile,#banner,#boss,#toast,#prompt){display:none}
+#hud.coaching::before,#hud.coaching #prompt:after{display:none}
+#hud.coaching #banner{font-size:4.75cqw;top:1.88cqw;letter-spacing:.012em;color:#41202c;-webkit-text-stroke:0;text-shadow:0 .17cqw #fff7c0}
+#hud.coaching #boss{color:#ffd677;top:11.47cqw;font-size:2.92cqw}
+#hud.coaching #toast{left:50%;bottom:auto;top:42.2cqw;color:#fff5cb;text-align:center;max-width:none;white-space:nowrap;font-size:2.96cqw}
+#hud.coaching #prompt{top:19%;font-size:2.31cqw;color:#fbd881}
+#hud.coaching #mobile [data-pad=KeyF],#hud.coaching #mobile [data-pad=KeyQ],#hud.coaching #mobile [data-stick=aim]{display:none}
+#hud.coaching #mobile [data-pad=Space]{right:4cqw;bottom:1.3cqw}
+#hud.coaching #mobile [data-pad=KeyE]{display:none}
+#hud.coaching #mobile [data-stick=move]{bottom:1cqw;left:2.5cqw}
+@media(pointer:coarse){
+ #hud.coaching #toast{font-size:2.68cqw}
+ #hud.coaching #prompt{padding:.7cqw;width:11.4cqw;text-align:center}
+}
+#duckLesson{transform:translateX(-50%);font-size:2.05cqw;color:#ffedae;--outline:#31182b;line-height:1;letter-spacing:.011em;padding:.8cqw .42cqw}
+#duckLesson:hover{color:#fff}
+#duckLesson:after{content:'';position:absolute;left:49%;bottom:.21cqw;width:.6cqw;height:.6cqw;transform:rotate(45deg);background:#ffd65c;box-shadow:0 0 0 .16cqw #43213b}
+@media(pointer:coarse){#duckLesson{font-size:2.47cqw;padding:.9cqw .62cqw}}

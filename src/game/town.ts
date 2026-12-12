@@ -1,3 +1,4 @@
+import {startLesson,endLesson} from './lesson'
 import {nightDoor,invite,verdict17,husk} from './summer'
 import {doorstep,postComplete} from './post'
 import {hasTrees,windfall} from './terrain'
@@ -59,13 +60,15 @@ function kit(g:Game){
 export function interactions(g:Game):Action[]{
  const a:Action[]=[]
  function add(id:string,p:Point,label:string,act:()=>void,reach=32,key='E'){a.push({...p,id,label,act,reach,key})}
+ if(g.lesson){add('endPractice',vec(419,98),'Leave',()=>endLesson(g),600);return a}
  if(g.stage==='home'){
  for(let b of g.blocks)if(b.kind==='box')add('move',b,'Push crate',()=>shove(g,b),30)
  add('well',WELL,'Descend the well',()=>g.enter(1,'autumn'),67)
  add('shed',SHED,g.year.boarded?'Pry open':'Board both shutters',()=>board(g),35)
  add('water',LEVER,g.year.wet?'Drain street · Barnaby':'Flood street · Hattie',()=>changeWater(g),28)
  const meter=g.enemies.find(e=>e.meter)
- if(meter)add('meter',meter,'Read the water meter',()=>letter(g,'Water Department  /  Free test','Seven seconds','Shoot the brass duck for seven seconds. See how today’s kit fares against the Collector’s clock. The duck stands still. He won’t. Step close for a whole fan. Tap reload on gold for extra power.'),31)
+ if(meter)add('meter',meter,'Practice with the duck',()=>g.show({id:'meter',by:'Water Department  /  Free test',title:'The brass duck',body:'Shoot the duck for seven seconds to check your pace against the Collector. The duck stands still. He won’t. Or let him shoot first.',
+ choices:[option('Practice a return','Learn to catch a shot and send it back. No cost, no danger.',()=>startLesson(g)),more()],cancel:true}),31)
  add('tools',rack,'Borrow a tool',()=>kit(g),38)
  add('notice',NOTICE,'Town register',()=>register(g),29)
  if(g.book.ida)add('ida',husk,'Ask Ida for a favor',()=>g.show({id:'duet',by:'The third cup  /  Spring '+g.book.ida,title:'Ida, wide awake',body:'“Turns out I have a lovely singing voice. Mrs. Vale says I had a lovely sleeping one, too.”',cancel:true,

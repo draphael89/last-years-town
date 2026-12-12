@@ -38,6 +38,7 @@ export const pressure=(g:Game,e:Enemy)=>g.practice.score*reserve(g)/(SAMPLE*e.ma
 export function testHit(g:Game,e:Enemy,damage:number,angle:number){
  const m=g.practice
  e.flash=4
+ if(g.lesson)return
  if(m.rest)return
  if(!m.left){
  m.left=SAMPLE;m.score=m.gold=0;e.strikes=1

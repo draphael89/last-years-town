@@ -1,3 +1,5 @@
+import type {Game} from '../game/game'
+import {stampSite} from './stamp'
 import {cel,clocks,type Pixel} from './pixel'
 import {along,sector,dist,type Point} from '../game/math'
 import type {Hero,Fx} from '../game/types'
@@ -15,7 +17,7 @@ function view(angle:number){
 // Keep motion samples on the simulation clock. At 120 Hz two paints may draw
 // one frame. At 30 Hz the turn still leaves the correct path on the street.
 export class Strokes{
- steals:(Point&{dir:number,t:number,mark:string})[]=[]
+ steals:(Point&{dir:number,t:number,mark:string,site:ReturnType<typeof stampSite>})[]=[]
  laps:Trail[]=[]
  marks:Stroke[]=[]
  feet:Fragment[]=[]
@@ -34,11 +36,11 @@ export class Strokes{
  const i=cel(clocks.roll,(24-p.dash)*1000/60)
  this.laps.push({x:p.x,y:p.y,t:0,flip,key:'nell'+p.coat+'-'+k+'-roll'+i,tint:p.tagged?'#79ffeb':'#ffdf72'})
  }
- strike(f:Fx,reduced:boolean){
+ strike(f:Fx,reduced:boolean,g?:Game){
  const {k,flip}=view(f.angle)
- if(f.name==='steal'&&!reduced&&f.tone){
- const dir=f.amount>1?(Math.round(4*f.angle/Math.PI)+8)%8:-1
- this.steals.push({x:f.x,y:f.y,dir,t:0,mark:f.tone})
+ if(f.name==='steal'&&f.tone&&!g?.lesson){
+ const dir=!reduced&&f.amount>1?(Math.round(4*f.angle/Math.PI)+8)%8:-1
+ this.steals.push({x:f.x,y:f.y,dir,t:0,mark:f.tone,site:stampSite(f,g,reduced)})
  }
  if(f.name==='fire'){
  const tool=+f.tone
@@ -85,12 +87,14 @@ export class Strokes{
  draw(v:Pixel,p:Point){
  for(const m of this.steals){
  const t=m.t
- // Keep the pop above Nell when she hooks toward it. Along the top
- // boundary the badge peels to the side instead of covering her ears.
- const rise=m.y-27-9*(1-(1-Math.min(1,t/9))**2)-Math.max(0,t-15)*.75
- const y=Math.round(Math.max(58,Math.min(rise,p.y-30)))
- const offset=Math.max(0,Math.min(1,(98-m.y)/25))*(m.x>256?-43:43)
- const x=Math.max(27,Math.min(485,Math.round(m.x+offset)))
+ // Commit to one side for its whole life. A moving badge would
+ // look like a second target weaving through the volley.
+ const {x,compact}=m.site
+ const y=compact?m.site.y:Math.round(m.site.y+9*(1-Math.min(1,t/9))**2-Math.max(0,t-15)*.75)
+ if(compact){
+ if(dist({x,y},p)>23)v.alpha(Math.min(1,(22-t)/6),()=>v.sprite('mail-'+m.mark,x-9,y-9,false,false,.75))
+ continue
+ }
  const wing=[0,1,2,1][Math.floor(t/3)%4]
  v.alpha(Math.min(1,(22-t)/7),()=>{
  if(t<7)v.light(x,y,21,'#92f7df59')

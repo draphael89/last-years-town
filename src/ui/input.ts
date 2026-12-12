@@ -1,3 +1,4 @@
+import {chalk} from '../game/lesson'
 import {idle,type Pad} from '../game/types'
 import {vec,plus,along,clamp,nearest,type Point} from '../game/math'
 import type {Game} from '../game/game'
@@ -127,7 +128,8 @@ export class Input{
  }
  let twin=Math.hypot(rx,ry)>(padActive()?.09:.2)
  if(twin)this.pointer=false
- out.aim=twin?plus(g.p,vec(rx*115,ry*115)):this.pointer?this.cursor:null
+ const cursor=g.lesson&&this.cursor?vec((this.cursor.x-chalk.x)/chalk.scale,(this.cursor.y-chalk.y)/chalk.scale):this.cursor
+ out.aim=twin?plus(g.p,vec(rx*115,ry*115)):this.pointer?cursor:null
  out.shoot=twin||this.stickFire||this.down||press('Fire')||!!has('KeyJ')||!!pad?.buttons[7]?.pressed
  if(has('KeyJ')||pad?.buttons[7]?.pressed&&!twin)out.aim=null
  out.x=x;out.y=y;out.dodge=press('Space')||press('ShiftLeft')||press('KeyK')

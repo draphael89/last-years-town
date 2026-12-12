@@ -2,55 +2,70 @@ import {Ink} from './ink.mjs'
 import {p} from './filigree.mjs'
 
 const bronze={...p,q:'7c4140',D:'402438',b:'b95c30',o:'e8812e',g:'ffbd47',l:'21556a',i:'9a493f'}
-// The high water line runs through the duck's cheek. The handle and swivel
-// are separate value clusters. The dial has a live needle in the game.
-function meter(){
- const a=new Ink(45,44,bronze)
- a.stamp(5,26,`
- ....KKKKKKKKKKKKKKKKKKKKKKKKKK
- ..KKqnnnmmmnnnnnnnnnmmmnqqqqqqKK
- .KnmmmmmmnnnnnmmnnmmnnnnnqqqqqqK
- KgmmbbmmmbbbbbbbbnnnnnnnnnqqqqqnK
- KYYYYYggghhhhhhhhommmmmmmbnnnnnbK
- KqqgmmnoommnnqmmnmmbmmmmmmnnnnnqK
- .KKqnnnnnnnnnnnnnnmmmmnnnnnqqqKK
- ...KKKKKKKKKKKKKKKKKKKKKKKKKKK`)
- a.stamp(7,1,`
- ...................KKKKK
- ..................KgGgggK
- .................KgggggggKK
- .................KgggKwggoKKKKK
- .................KgggKKgowgggggK
- .................KgggggggooooobK
- .................KogggggooKKKKK
- ................KboggggobK
- ....KKK......KKKboggggooK
- ...KogKKKKKKKggggggggobK
- .KKgggggggggggggggggoobK
- KggggogoooggogggggooobbK
- KoogogobboboboggoobbbqqK
- KboooobbbbbboggoobqqqqK
- .KboobbqqqoggggbqqqqqK
- ..KbqqqboggoobbqqqqqK
- ...KKKqqqqqqqqqqqKKK
- ......KKKKKKKKKKK`)
- a.oval(22,22,13,12,p.K)
- a.oval(22,21,12,11,'923e29')
- a.oval(22,20,11,10,'f7ad41')
- a.oval(22,21,10,9,'ffe3a0')
- a.oval(22,22,9,8,'452237')
- a.oval(22,22,8,7,'1a4454')
- a.oval(22,20,7,5,'276572')
- for(const [x,y] of [[14,21],[16,18],[18,16],[22,15],[26,16],[28,18],[30,21]])a.rect(x,y,1,2,x>24?p.T:p.c)
- a.stamp(17,26,'KKKKKKKKKKK KTuUuluulUK KLLLlllLLLK KKKKKKKKKKK')
- a.rect(11,18,1,4,'ffefbb')
- a.rect(12,15,2,3,'ffefbb')
- a.rect(17,11,5,1,'ffffce')
- a.stamp(36,14,'..T. .uUu .TU. .U..')
+// Two brass wheels, a rotating clock key and a calibrated glass face.
+function meter(pose=0){
+ const a=new Ink(45,44,{K:'261a2b',D:'69303a',b:'ac4b2a',o:'ed792a',g:'ffb12f',G:'ffce49',Y:'ffe393',w:'fff4cc',r:'ea3b30',B:'492b3a',e:'87453d',H:'f4a550',t:'226d6c',a:'534040'})
+ const P=a.pal
+ a.stamp(2,19,'..KKKKKKKKK .KYYYYYYYggKK .KoooooooogbK ..KKbKbbbbKKK ...KKKKKK')
+ const key=['.KKKK. KggggK KwKKgK KGKKgK KgYYgK KgoobK KwYYgK KGKKgK KGKKgK KooooK .KKKK.','..KKK. .KYggK KGKKgK KggogK .KggK. KYYggK KoKKbK .KoggK ..KKK.','..KK... .KwYK. KGggggK KoooobK .KKKKK.']
+ a.stamp(0,[15,16,18,16][pose],key[[0,1,2,1][pose]])
+ a.stamp(6,13,`
+ .KKK..............KKKKKKKKKK.
+ KgYgKK..KKKKKKKKKKYYGGGgggggKK
+ .KYgggKKYYwwwwwYYGGGGGggggggoK
+ .KGGgogGGGGGGGGGGGgggoooogoogK
+ ..KgggooooogggoooogggKbbgggggKK
+ .KggggooobboooggggggoKgggggggYK
+ .KYggbbbbbbboooogggoooKgggGGgYK
+ .KgggggbbbKbbbboggggoooKggGGYgK
+ .KgggoooKoooobbbKooooooKggggggK
+ ..KggoobKbboooobbbKKbbbKooooogK
+ ..KoobbboKbbbbooooobbKKooogggoK
+ ...KobbboooKbbbboooooooboooggoK
+ ...KbbbboooKKbbbbbbbbbbbbboooK
+ ....KbbbbbboooooooooobbbooboK
+ .....KDDbbbbbbbbbbbbbbbbbDDK
+ ......KDDDDbbbbbbbbbbbbDDDK
+ .......KKKKDDDDDDDDDDDDDKK
+ ..........KKKKKKKKKKKKKK`)
+ a.stamp(18,0,`
+ .....KKKKKK...
+ ...KKYYYYYgKK...
+ ..KYwwwYGGGggK
+ .KGwwYGGGgggggK
+ .KYwYGGgggggggK
+ KGYGGGGgggKKggK..
+ KYGGGGgggKwKKggKKKKKK
+ KYGGGGgggKKKKgKYYgggoK
+ KGGggggggKKKggKoooorbK
+ .KggggggooggggKbbbKKK
+ .KggggggooggggKKKK
+ ..KggogggggoobbK
+ ...KoggggggoobK
+ ....KooogoooobK
+ .....KbooooooK
+ ......KDDDDDDK`)
+ a.stamp(16,13,'.KKKKKKKKKKKKK KYYgggggggggoK KgooooobbbbbK KbDDDDDDDDDK .KKKKKKKKKK')
+ a.rect(10,27,25,5,P.K)
+ a.rect(11,28,23,2,P.o)
+ for(let x of [14,31]){
+ a.oval(x,32,5,5,P.K);a.oval(x,32,4,4,P.b);a.oval(x,31,3,3,P.g)
+ a.oval(x,32,2,2,P.D);a.p(x,31,P.w);a.p(x,32,P.o)
+ a.rect(x-2,28,4,1,P.Y)
+ }
+ a.oval(22,22,11,11,P.K);a.oval(22,22,10,10,P.b)
+ a.oval(22,21,10,9,P.g);a.oval(22,22,9,9,P.D)
+ a.oval(22,22,8,8,P.G);a.oval(22,22,8,7,P.Y);a.oval(22,21,7,6,P.w)
+ for(let k=0;k<9;k++){
+ const t=-2.96+k*.336
+ a.line(22+Math.cos(t)*6,22+Math.sin(t)*6,22+Math.cos(t)*7,22+Math.sin(t)*7,k>5?P.r:P.D)
+ }
+ a.stamp(17,26,'BBBBBBBBBBB BttYwwYtttB .BBBBBBBBB')
+ a.rect(12,18,1,4,P.w);a.rect(13,16,2,3,P.w);a.rect(15,14,2,1,P.w)
  return a
 }
 export function waterfront(add){
- add('meter',meter())
+ add('meter',meter());for(let f=1;f<=3;f++)add('meter'+f,meter(f))
  for(const i of [0,1,2])add('bed'+i,bed(i))
  add('bank',bed(3,false));add('lock',hydraulic())
  for(let i=0;i<8;i++){

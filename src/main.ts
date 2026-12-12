@@ -63,11 +63,11 @@ async function boot(){
  if(world.entered!==g.entered){world.fx.clear();world.entered=g.entered}
  this.worldTime++;world.fx.step()
  g.step(input)
- if(user.prefs.motion&&g.p.dash&&!g.freeze&&!g.dialog)world.fx.strokes.trace(g.p)
+ if(user.prefs.motion&&g.p.dash&&!g.freeze&&!g.dialog&&!g.lesson?.paused&&!g.lesson?.result)world.fx.strokes.trace(g.p)
  this.flush();this.steps++
  }
  flush(){
- for(const f of g.fxQueue){score.event(f);this.world.fx.trigger(f,!user.prefs.motion)}
+ for(const f of g.fxQueue){score.event(f);this.world.fx.trigger(f,!user.prefs.motion,g)}
  g.fxQueue.length=0
  }
  draw(){

@@ -1,3 +1,4 @@
+import {startLesson,endLesson,lessonReady,practiceCue} from '../game/lesson'
 import {directions,onGrip} from '../game/summer'
 import {forecast,pairFor} from '../game/tandem'
 import {pressure} from '../game/practice'
@@ -46,6 +47,9 @@ export class Hud{
  get blocked(){return this.paused||!!this.g.dialog||this.g.done}
  constructor(public g:Game,public pix:Pixel,public prefs:Prefs,public save:()=>void,public writable:()=>boolean){
  this.trim=new Trim(pix,prefs)
+ $('duckLesson').onclick=()=>{
+ if(lessonReady(g)){this.unstick();startLesson(g)}
+ }
  $('satchel').onclick=()=>this.toggleBag()
  $('pause').onclick=()=>this.pause()
  $('prompt').onclick=()=>{if(!this.blocked)this.g.action?.act()}
@@ -65,6 +69,11 @@ export class Hud{
  this.paused=!this.paused;this.unstick();this.menu()
  }
  key(code:string){
+ if(!this.blocked&&this.g.lesson){
+ if(['Escape','KeyE','Enter','KeyH','Tab','KeyP'].includes(code)){endLesson(this.g);this.unstick();return true}
+ return ['KeyI','KeyF','KeyR','KeyQ'].includes(code)
+ }
+ if(!this.blocked&&this.g.stage==='home'&&code==='KeyH'){this.unstick();startLesson(this.g);return true}
  if(this.g.reveal){
  if(['Enter','KeyE','Space','Escape'].includes(code)){this.g.reveal=0;this.menu()}
  return true
@@ -225,11 +234,46 @@ export class Hud{
  control.classList.toggle('transparent',dim)
  }
  }
+ coach(){
+ const g=this.g,l=g.lesson!
+ const mode=practiceCue(g)
+ const pad=padActive()
+ const tap=touch()?'Dodge':pad?'A':'Space'
+ const move=touch()||pad?'Hold right':'Hold D'
+ const turn=touch()||pad?'Hold up':'Hold W'
+ const live=l.live
+ const done=l.result==='sent'
+ const title=done?(live?'Delivered!':'Good catch'):l.result==='caught'?'Stolen. Now add a turn.':l.result==='miss'?'Another try':l.paused?'Caught!  /  Time stopped':live?'2 of 2  /  Full speed':'1 of 2  /  The catch'
+ const note=done?(live?'One dodge. One reply. The stamp stays yours.':'Next, do both at full speed.'):
+ l.result==='miss'?'Dodge right when the shot reaches the corner.':l.result==='caught'?'Turn sooner. You can turn before the catch.':
+ l.paused?turn+' and tap '+tap+' again to turn.':
+ mode==='wait'?'Wait for the shot to reach the turn.':
+ mode==='turn'?turn+' and tap '+tap+' again.':
+ live?'Dodge right, then dodge up in midair!':move+' and tap '+tap+' to catch the shot.'
+ set('banner','Return to sender')
+ set('boss',title)
+ set('toast',note)
+ html('prompt',touch()?'Leave':key('E')+' Leave')
+ const el=$('prompt')
+ el.style.left='80%';el.style.top='20%'
+ if(touch()){
+ const use=document.querySelector<HTMLElement>('[data-pad=KeyE]')!
+ use.textContent='Leave'
+ use.dataset.input='KeyE'
+ use.dataset.binding='endPractice'
+ const act=document.querySelector<HTMLElement>('[data-pad=Space]')!
+ act.textContent='Dodge'
+ act.dataset.state=mode==='jump'||l.paused?'now':''
+ act.classList.remove('transparent')
+ }
+ }
  draw(){
  const g=this.g,p=g.p
  if(this.lastStage==='outro'&&g.outro||this.lastStage==='sealing'&&g.reveal)return
  if(this.lastDialog!==g.dialog||this.lastStage!==g.stage)this.menu()
  if(this.blocked)return
+ $('hud').classList.toggle('coaching',!!g.lesson)
+ if(g.lesson){this.coach();return}
  const place=g.night?'No. 17':g.room.place==='post'?'Dead Letters':g.room.index?['','Last Year',g.room.place==='mill'?'Millrace':'Cider Walk','Two Years Ago','First Tap'][g.room.index]:'Plum Street'
  html('place','<small>'+(g.room.index?g.room.old?'Spring '+g.room.old.number:'0'+g.room.index:'Spring '+g.book.year+' · '+seasonNames[season(g)])+'</small>'+place)
  $('place').dataset.format=g.room.index===0?'date':g.room.index===3?'old':g.room.old||g.room.place!=='mill'&&g.room.place!=='summer'?'year':'floor'
@@ -268,6 +312,13 @@ export class Hud{
  }
  const boss=g.enemies.find(e=>!e.meter&&(e.kind==='hare'||e.r>13))
  const training=g.stage==='home'&&g.practice.left>0
+ const duck=lessonReady(g)&&!padActive()?g.enemies.find(e=>e.meter):null
+ html('duckLesson',duck?(touch()?'':key('H')+' ')+'Practice a return':'')
+ if(duck){
+ const button=$('duckLesson')
+ button.style.left=duck.x/5.12+'%'
+ button.style.top=(duck.y-45)/5.12+'cqw'
+ }
  html('boss',training?'Collector pace · '+Math.floor(100*pressure(g,g.enemies.find(e=>e.meter)!))+'%':boss?(boss.kind==='cicada'?'Ida, Last to Wake':boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='heron'?'Hattie, Keeper of Linen':boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
  set('water',training?Math.ceil(g.practice.left/60)+'s':boss?.kind==='shrike'?Math.ceil(g.water/60)+'s'+(g.topUp?' +1':''):'')
  $('water').dataset.clock=String(boss?.kind==='shrike'&&!training)
@@ -296,6 +347,7 @@ export class Hud{
  if(pinButton.textContent!==title)pinButton.textContent=title
  const dodge=document.querySelector<HTMLElement>('[data-pad=Space]')!
  const move=pin==='recover'?'Steal':'Dodge'
+ delete dodge.dataset.state
  if(dodge.textContent!==move)dodge.textContent=move
  }
  html('prompt',a&&(touch()||!training||a.id==='well')?(touch()?'':key('E')+' ')+a.label:'')
@@ -312,7 +364,7 @@ export class Hud{
  const saying=g.toastT&&!turning
  set('toast',saying?text:'')
  const duet=g.night&&g.stage==='boss'?onGrip(g.night,p)>=0?key('Space')+' Dodge toward the other key':directions(g.night):''
- let tip=duet|| (training?'Keep firing · aim for 100% in 7s':quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?key('J')+' Fire at the brass duck to test your tools':g.time<1290?key('Space')+' Steal, turn + tap again to reply':''):
+ let tip=duet|| (training?'Keep firing · aim for 100% in 7s':quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?key('J')+' Fire at the brass duck to test your tools':g.time<1290?key('Space')+' Steal, turn + tap again to reply':padActive()?'Meet the duck to learn a return':key('H')+' Practice a return'):
  g.room.index===1&&g.time<258&&g.book.year<=2?key('Space')+' Cross a shot to steal it':
  g.stage==='clear'&&g.room.index===1?'←  '+routes(g)[0].name+'   '+key('I')+' Compare   '+routes(g)[1].name+'  →':
  g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?g.room.index===3&&g.partner?'← Root stairs · Well for the Collector':'Spend stamps at the shell queue':'')

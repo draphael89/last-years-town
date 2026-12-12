@@ -1,3 +1,4 @@
+import type {Game} from '../game/game'
 import {Postmark} from './postmark'
 import {Strokes} from './strokes'
 import type {Fx} from '../game/types'
@@ -25,9 +26,9 @@ export class Effects{
  this.motes.push({x:p.x,y:p.y,v,z:0,dz:kind==='chip'?1.7+this.rng()*1.4:0,size:this.rng()>.68?2:1,life:ttl,ttl,col:palette[Math.floor(this.rng()*palette.length)],kind})
  }}
  pulse(p:Point,size:number,c:string,ttl=13){this.rings.push({p,n:ttl,ttl,size,c})}
- trigger(f:Fx,reduced:boolean){
+ trigger(f:Fx,reduced:boolean,g?:Game){
  const gold=['#fff6a2','#ffa637','#ffe476','#fffce4'],mint=['#5dfae2','#d4fff1','#7adac2'],warm=['#ffab46','#e4763c','#fff086','#763c32'],red=['#ff275b','#ff9493','#ffdc86']
- this.strokes.strike(f,reduced)
+ this.strokes.strike(f,reduced,g)
  const a=f.angle,o=f.tone
  let shake=0
  switch(f.name){

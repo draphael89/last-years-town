@@ -1,3 +1,4 @@
+import {slip} from './practice-slip.mjs'
 import {franking} from './franking.mjs'
 import {parcelArt} from './unwrapped.mjs'
 import {courier} from './courier.mjs'
@@ -25,7 +26,7 @@ import {press,types} from './press.mjs'
 import {animal,cast,hermit} from './locals.mjs'
 import {makeTown,makeOrchard,makeWorks,well,box,sluice} from './town.mjs'
 import {ink} from './tones.mjs'
-let atlas=new Ink(2048,3072),x=0,y=0,row=0,index={}
+let atlas=new Ink(2048,4096),x=0,y=0,row=0,index={}
 export function add(key,a){
  if(x+a.w>atlas.w){y+=row;row=0;x=0}
  if(y+a.h>atlas.h)throw Error('overflow')
@@ -63,7 +64,7 @@ import {cover} from './frontispiece.mjs'
 import {title,lookout} from './letterhead.mjs'
 for(let i=0;i<12;i++)add('wheel'+i,wheel(i))
 trimming(add);stationery(add);trinkets(add);trades(add);birdArt(add);extras(add);passArt(add);waterfront(add);motifsArt(add);keepers(add);linens(add);stamps17(add)
-franking(add)
+franking(add);slip(add)
 add('cover',cover());add('title',title());for(let n=0;n<3;n++)add('lookout'+n,lookout(n))
 atlas.crop(0,0,atlas.w,y+row).save('src/assets/atlas.png')
 fs.writeFileSync('src/assets/index.json',JSON.stringify({index,clocks}))
