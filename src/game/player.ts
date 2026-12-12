@@ -85,10 +85,13 @@ export function queueDodge(p:Hero,input:Pad){
  if(p.dash>=7){
  // Only an intentional second press on a different heading can turn
  // the final part of a jump. Its invulnerability clock never restarts.
- if(directional&&p.bend===undefined&&!p.cut&&Math.cos(angle-p.dashAngle)<.78)p.bend=angle
+ // A fresh aim can steer a second press just as it steers the first.
+ // Passing underneath a stationary cursor must not flip the landing.
+ const aimed=input.aim&&dist(input.aim,p)>7&&(!p.rollAim||dist(input.aim,p.rollAim)>3)
+ if((directional||aimed)&&p.bend===undefined&&!p.cut&&Math.cos(angle-p.dashAngle)<.78)p.bend=angle
  return
  }
- p.buffer=6;p.bufferAngle=angle
+ p.buffer=6;p.bufferAngle=angle;p.rollAim=input.aim?pos(input.aim):undefined
 }
 export function queueFire(g:Game,input:Pad,angle=facing(g,input)){
  const p=g.p

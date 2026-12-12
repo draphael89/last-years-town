@@ -89,7 +89,7 @@ export class World{
  this.scene(g,t)
  actors(g,v,t,()=>fx.draw(v,g.p),!quiet)
  const selected=g.action
- for(let a of g.actions){
+ if(!g.reveal)for(let a of g.actions){
  if(a.id==='board'||a.id===selected?.id||a.id==='home'||a.id==='move')continue
  let dy=a.id==='well'?36:a.id==='shed'||a.id==='notice'?29:a.id==='tenant'?38:a.id==='neighbor'?33:25
  let x=a.x,y=a.y-dy+(quiet?0:Math.round(1.3*Math.sin(t/14+a.x)))

@@ -98,7 +98,7 @@ export function drain(g:Game){
  if(g.water<=300&&g.water%60===0)g.fx('warning',g.p,0,'time')
 }
 export function earnTime(g:Game){
- if(g.stage!=='boss'||g.room.index!==4||g.refills>=3)return
+ if(g.stage!=='boss'||g.room.place!=='works'||g.refills>=3)return
  g.refills++;g.water+=60;g.topUp=45
  g.fx('water',g.p,0,'bonus');g.record('fill',g.refills)
 }

@@ -41,6 +41,7 @@ export class Game{
  tick=0
  time=0
  deferred={reload:false,pin:false,use:false,aim:null as Point|null}
+ reveal=0
  freeze=0
  elapsed=0
  entered=0
@@ -96,14 +97,25 @@ export class Game{
  say(s:string,n=126){this.toast=s;this.toastT=n}
  announce(s:string,n=104){this.banner=s;this.bannerT=n}
  fx(name:FxName,p:Point,angle=0,tone='',amount=1,material?:Material|null){this.fxQueue.push({name,...pos(p),angle,tone,amount,material})}
+ // Close outstanding attacks in the simulation immediately. Their cancelled
+ // impressions can keep moving on the page, never collecting a hit or a steal.
+ cancelVolley(at:Point,how:'paid'|'fold'|'break'){
+ const letters=[]
+ for(const s of this.shots)if(s.owner!=='nell'&&s.life>0){
+ letters.push(pos(s))
+ s.life=0
+ }
+ this.fxQueue.push({...pos(at),name:'settle',tone:how,angle:0,letters,amount:letters.length})
+ this.record('letters',letters.length,how)
+ }
  mark(p:Point){this.marks.push(pos(p));if(this.marks.length>38)this.marks.shift()}
  show(d:Dialog){this.dialog=d;this.fx('speak',this.p,0,d.id);this.onChange()}
  choose(i:number){
  const opt=this.dialog?.choices[i]
  if(!opt)return
- this.dialog=null;this.fx('paper',this.p);opt.action();this.onChange()
+ this.reveal=0;this.dialog=null;this.fx('paper',this.p);opt.action();this.onChange()
  }
- cancel(){if(this.dialog?.cancel){this.dialog=null;this.onChange()}}
+ cancel(){if(this.dialog?.cancel){this.reveal=0;this.dialog=null;this.onChange()}}
  home(){
  this.outro=0;this.p=hero();this.year=draft(this.book);this.p.coat=this.year.coat
  this.stats=stats();this.cash=0;this.visited=false;this.partner=null;this.outside=null;this.elapsed=0;this.lastHit='';this.ending='';this.branch=0;this.gift=false;this.shell=-1;this.heals=0;this.witness=false
@@ -122,10 +134,10 @@ export class Game{
  clearRoom(){
  this.deferred={reload:false,pin:false,use:false,aim:null}
  this.spark.fill(0);this.flare.fill(0);this.rafters=0
- this.dialog=null;this.night=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
+ this.reveal=0;this.dialog=null;this.night=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
- Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,bend:undefined,cut:false,address:undefined,bufferAngle:undefined,fireAngle:undefined,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
+ Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,bend:undefined,rollAim:undefined,cut:false,address:undefined,bufferAngle:undefined,fireAngle:undefined,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
  this.p.load=this.p.load.map((_,i)=>magazine(this.p,i))
  this.onChange()
  }
@@ -175,7 +187,7 @@ export class Game{
  step(input:Pad){
  this.tick++
  if(this.done){if(this.outro>0)this.outro--;return}
- if(this.dialog)return
+ if(this.dialog){if(this.reveal)this.reveal--;return}
  if(this.transition||this.freeze){
  // Swallow stale input under the blackout, but preserve a tap once the
  // new room is legible. All buffered edges resolve on the first live tick.

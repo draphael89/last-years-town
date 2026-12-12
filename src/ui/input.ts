@@ -93,7 +93,11 @@ export class Input{
  }
  }
  for(const el of document.querySelectorAll<HTMLElement>('[data-pad]')){
- el.onpointerdown=e=>{e.preventDefault();this.audio();this.pressed.add(el.dataset.input||el.dataset.pad!)}
+ el.onpointerdown=e=>{
+ e.preventDefault();this.audio()
+ if(el.dataset.safeAfter&&performance.now()<Number(el.dataset.safeAfter))return
+ this.pressed.add(el.dataset.input||el.dataset.pad!)
+ }
  }
  }
  clear(){this.held.clear();this.pressed.clear();this.down=false;this.stickFire=false;this.left=vec();this.right=vec();this.touchMove=null;this.touchAim=null;for(const reset of this.resetSticks)reset()}

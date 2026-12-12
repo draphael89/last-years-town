@@ -493,7 +493,7 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void,motion=true){
  let owner=g.room.old
  v.alpha(g.time<165?.95:(205-g.time)/40,()=>hare(v,{x:owner.boarded?124:104,y:67},t,.41,owner.coat,owner.tool))
  }
- if(g.stage==='clear'&&g.room.index<4){
+ if(!g.reveal&&g.stage==='clear'&&g.room.index<4){
  const n=[0,1,0,2][Math.floor(t/13)%4]
  for(let j of [-2,-1,0]){
  let p=vec(stall.x+j*16,stall.y+3+j*2)
@@ -524,7 +524,7 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void,motion=true){
  const x=waiting.x+15*(i-(set.length-1)/2)
  v.sprite('relic'+icon,x-8,waiting.y+15)
  }}
- if(g.stage==='clear'&&(!g.cache||g.room.index===4)){
+ if(!g.reveal&&g.stage==='clear'&&(!g.cache||g.room.index===4)){
  add(chest,9,()=>{v.sprite('box',chest.x-32,chest.y-43)
  v.rect(chest.x-1,chest.y-13,3,17,gold);v.rect(chest.x-8,chest.y-6,17,2,gold)
  v.light(chest.x,chest.y-4,21,'#ffab424c')})}

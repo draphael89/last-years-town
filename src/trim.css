@@ -110,4 +110,9 @@ kbd{font:inherit;line-height:1.1;min-width:1.24em;text-align:center;padding:.02e
 #hud #vitals{top:7.55cqw}
 #hud #boss{top:2.03cqw;white-space:nowrap;line-height:1;color:#442435;font-size:2.4cqw;letter-spacing:.005em}
 #hud #water{top:7cqw}
+#hud #water[data-clock=true]{left:64.1%}
+#spare[data-pair=true]{color:#9effe6}
+#spare[data-pair=true] kbd{background:linear-gradient(#effffe 15%,#98f5db 15% 84%,#46b59a 84%)}
+#spare[data-pair=true] b{color:#cefce3}
+#spare[data-pair=true]:after{content:'';display:inline-block;margin:0 0 .18cqw .26cqw;width:.63cqw;height:.63cqw;transform:rotate(45deg);box-shadow:0 0 0 .13cqw #281828;background:#8affdc}
 #hud #board{right:7.14cqw;bottom:1.97cqw}

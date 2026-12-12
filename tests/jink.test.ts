@@ -60,3 +60,12 @@ test('radial dead zones preserve shallow angles, reject drift, and cap diagonal 
  assert(Math.abs(dist(stick(1,1),vec())-1)<.0001)
 })
 
+test('a deliberate mouse-only or right-stick turn accepts the same dodge as WASD',()=>{
+ for(const change of [true,false]){
+ const g=track(),p=g.p
+ const east=vec(p.x+16,p.y)
+ for(let i=0;i<35;i++)g.step({...idle(),aim:change&&i>=9?vec(p.x,32):east,dodge:i===0||i===9})
+ assert.equal(g.events.filter(k=>k.kind==='cut').length,+change)
+ assert.equal(p.y<124,change)
+ }
+})

@@ -44,7 +44,7 @@ export function invite(g:Game){
  g.show({id:'summer',by:'Root staircase  /  Key from Spring '+year,title:'Seventeen summers',
  body:'“Ida slept under the roots for seventeen years. They’ve charged her for seventeen kitchens. I kept your key. I can turn the other lock.”',
  choices:[
- {name:'Take the root stairs together',description:'Dodge between two keys. Fire while the wings are open. Five turns to break three seals. No clock.',action:()=>g.enter(4,'summer')},
+ {name:'Take the root stairs together',description:'Dodge between the keys, then shoot. One seal per opening. Five keys to break three seals.',action:()=>g.enter(4,'summer')},
  {name:'Stay on the street',description:'The well still leads to the Rate Collector.',action:()=>{}}
  ],cancel:true})
 }
@@ -90,15 +90,17 @@ function close(g:Game,n:Night,e:Enemy,broken:boolean){
  if(broken){
  n.bills++;n.pause=138
  g.record('break seal',n.bills);g.fx('stomp',e,0,'seal')
- g.shots.forEach(s=>{if(s.owner!=='nell')s.life=0})
+ if(n.bills<SEALS)g.cancelVolley(e,'break')
  g.freeze=Math.max(g.freeze,3)
  if(n.bills===SEALS){n.settled=true;return}
  if(!e.wind){e.cd=8;e.stun=5}
  }
- if(n.spent>=NIGHT_KEYS){
+ // Excess damage never crosses into the next seal. End a lost case
+ // when the remaining keys cannot possibly cover the unpaid bills.
+ if(SEALS-n.bills>NIGHT_KEYS-n.spent){
  n.sleep=35;g.shots.forEach(s=>s.life=0)
  e.wind=0;e.attack=null;e.stun=60
- g.say('The fifth key snaps',35)
+ g.say(n.spent===NIGHT_KEYS?'The fifth key snaps':'More seals than keys',35)
  }else g.say(broken?'Seal broken · '+(NIGHT_KEYS-n.spent)+' keys left':'The crack stays · '+(NIGHT_KEYS-n.spent)+' keys left',68)
 }
 // Damage goes through the same hit path as the other rooms, including

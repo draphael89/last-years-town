@@ -1,9 +1,11 @@
 // A single trace through an unmodified game. The stage directions below supply controller
 // inputs, wait on a state, or choose a visible letter. No position, health or deal changes.
-import {choice,navigate} from './pilot.ts'
+import {turns} from './turns.ts'
+import {along,plus} from '../src/game/math.ts'
+import {choice,navigate,danger} from './pilot.ts'
 import {notch} from '../src/game/player.ts'
 
-export function* take(lab,branch){
+export function* take(lab,branch,duet=false,reply=true){
  const {g,scene,hud,idle}=lab
  const press=(pad)=>scene.simulate({...idle(),...pad})
  const pause=function*(sec,title){
@@ -29,8 +31,8 @@ export function* take(lab,branch){
  for(let n=0;n<9400;n++){
  if(g.dialog||g.done||g.stage==='clear'||g.stage==='tenant')return
  if(n%7===0){
- act=choice(g,first?0:2)
- if(!first){
+ act=g.night?turns(g):choice(g,first?0:2)
+ if(!first&&!g.night){
  const egg=g.nests.find(a=>a.real)
  if(egg){
  const d=Math.hypot(egg.x-g.p.x,egg.y-g.p.y)
@@ -42,6 +44,13 @@ export function* take(lab,branch){
  if(notch(g.p))act.reload=true
  act.pin=g.stage==='boss'&&!g.screen&&!g.pinUsed&&g.shots.some(s=>s.owner!=='nell'&&Math.hypot(s.x-g.p.x,s.y-g.p.y)<48)
  }
+ }
+ const p=g.p
+ if(reply&&!first&&!g.night&&p.tagged&&!p.cut&&p.bend===undefined&&p.dash>=9&&p.dash<=15&&!g.freeze){
+ const turn=[-1,1].map(d=>along(p.dashAngle+d*Math.PI/2))
+ const loss=v=>danger(g,plus(p,{x:v.x*13,y:v.y*13}),10)
+ const safe=turn.sort((a,b)=>loss(a)-loss(b))[0]
+ if(loss(safe)<65)act={...act,...safe,dodge:true}
  }
  press(act);act.dodge=false;act.reload=false;act.pin=false
  yield label+(g.stage==='boss'&&g.room.place!=='post'?'Boss':'')
@@ -80,8 +89,8 @@ export function* take(lab,branch){
  yield* walk('well','secondWell')
  yield* fight('street')
  yield* walk('tenant','meet')
- yield* select('tenant',0,2.7)
- yield* fight('duel')
+ yield* select('tenant',duet?1:0,2.7)
+ if(!duet)yield* fight('duel')
  if(g.dialog?.id==='inherit')yield* select('inherit',0,2.25)
  if(g.dialog?.id==='rescue')yield* select('rescue',0,2.1,'fen')
  yield* pause(.58,'clear')
@@ -104,21 +113,22 @@ export function* take(lab,branch){
  if(g.dialog?.id==='rescue')yield* select('rescue',0,1.6,'lastNeighbor')
  yield* collect('third')
  hud.toggleBag();yield* pause(2.1,'pocket');hud.toggleBag()
- yield* walk('works')
- yield* fight('pump')
+ yield* walk(duet?'summer':'works')
+ if(duet)yield* select('summer',0,2.7,'invitation17')
+ yield* fight(duet?'ida':'pump')
  if(g.stage!=='clear')throw Error('no charter, '+g.lastHit+' '+g.p.hp+' '+g.water)
  yield* walk('charter')
- yield* select('end',0,2.1)
+ yield* select(duet?'duet':'end',0,2.1)
  yield* pause(2.86,'charterSigned')
  hud.activate(0)
  yield* pause(3.5,'thirdSpring')
 }
 
-export function start(trace,branch){
+export function start(trace,branch,duet=false,reply=true){
  const lab=window.lab
  const {g,hud,score,scene}=lab
  scene.manual=true
- const generator=take(lab,branch)
+ const generator=take(lab,branch,duet,reply)
  let frame=0
  const log={parts:{},events:[]}
  const animations=new WeakMap()
@@ -135,7 +145,7 @@ export function start(trace,branch){
  if(!scene.title.open)hud.draw()
  scene.flush();score.update(g,hud.paused||!!g.dialog)
  }
- if(paint)for(const a of document.getAnimations()){
+ if(paint||g.dialog||g.done||hud.paused)for(const a of document.getAnimations()){
  if(!animations.has(a)){
  a.pause();animations.set(a,frame)
  }
@@ -144,13 +154,13 @@ export function start(trace,branch){
  const title=next.value
  const details=log.parts[title]??={start:frame,end:0,peak:0,hits:0,steals:0}
  details.end=frame;details.peak=Math.max(details.peak,g.shots.filter(s=>s.owner!=='nell').length)
- if(g.p.hp!==last[0]||g.stats.stolen!==last[1]||g.events.length!==last[2]&&['return egg','boss','turn','apple','mill'].includes(g.events.at(-1)?.kind)){
+ if(g.stats.replies!==last[3]||g.p.hp!==last[0]||g.stats.stolen!==last[1]||g.events.length!==last[2]&&['return egg','boss','turn','apple','mill'].includes(g.events.at(-1)?.kind)){
  const type=g.events.at(-1)?.kind
- log.events.push({title,frame,hp:g.p.hp,stolen:g.stats.stolen,type})
+ log.events.push({title,frame,hp:g.p.hp,stolen:g.stats.stolen,replies:g.stats.replies,type})
  if(g.stats.stolen!==last[1])details.steals++
- if(g.p.hp!==last[0])details.hits++
+ if(g.stats.replies!==last[3]||g.p.hp!==last[0])details.hits++
  }
- last=[g.p.hp,g.stats.stolen,g.events.length]
+ last=[g.p.hp,g.stats.stolen,g.events.length,g.stats.replies]
  frame++
  }
  lab.log=log
@@ -161,5 +171,5 @@ export function start(trace,branch){
  await new Promise(resolve=>scene.game.events.once('postrender',resolve))
  return frame
  }
- lab.finish=()=>{while(!done&&frame<18000)advance(false);return {frame,year:g.book.year,tank:g.water,log}}
+ lab.finish=()=>{while(!done&&frame<18000)advance(false);return {frame,year:g.book.year,ida:g.book.ida,chronicle:g.book.history.map(h=>({tool:h.tool,s:h.ending,night:h.night})),tank:g.water,log}}
 }

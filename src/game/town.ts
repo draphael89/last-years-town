@@ -204,7 +204,15 @@ export function begin(g:Game){
 export function progress(g:Game){
  const j=g.room.index
  if(j===0||g.stage==='clear'||g.stage==='tenant')return
- if(g.stage==='duel'||g.stage==='boss'){if(!g.enemies.length)resolved(g);return}
+ if(g.stage==='duel'||g.stage==='boss'){
+ if(!g.enemies.length){
+ // The letter may be opened early. It never accepts a blind choice
+ // from the dodge or shot held as the last tenant yielded.
+ resolved(g)
+ if(g.dialog)g.reveal=21
+ }
+ return
+ }
  if(g.wave<count(g)){
  if(!g.next&&shouldRing(g)){
  g.next=g.time+(j===1?49:22);g.staged=true
@@ -230,6 +238,8 @@ export function progress(g:Game){
  return}
  if(g.enemies.length)return
  if(!g.next){
+ const last=g.fxQueue.filter(f=>f.name==='defeat').at(-1)
+ if(last)g.cancelVolley(last,'fold')
  g.next=g.time+(j===1||j===4?37:19);g.shots=[];g.delays=[]
  if(j===1||j===4)g.say(j===1?g.room.wet?'“One pair of boots. Two sets of muddy prints.”':g.pinned||g.year.boarded||g.room.boarded?'“You boarded my porch. My turnips went bad.”':'“I’ve been boiling the same turnip since May.”':'Beat the clock · cross 3 shots for 1s each',177)
  return}

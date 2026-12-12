@@ -47,6 +47,7 @@ export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null,contact?
  if(e.hp<=0){
  e.hp=0;g.fx('defeat',e,a,e.kind,e.r>13?2:1)
  g.freeze=Math.max(g.freeze,e.r>13?3:2)
+ if((g.stage==='boss'||g.stage==='duel')&&!g.enemies.some(q=>q.hp>0))g.cancelVolley(e,'paid')
  g.stats.settled++
  if(g.shell===3&&g.p.dash&&++g.heals%2===0){g.p.hp=Math.min(g.p.max,g.p.hp+1);g.fx('heart',g.p)}
  if(e.kind!=='hare')g.cash+=e.r>13?5:1

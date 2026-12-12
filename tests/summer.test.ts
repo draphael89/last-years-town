@@ -75,9 +75,9 @@ test('damage stops at each third. After three seals the new neighbor and signatu
  assert(!next.partner)
  assert(next.actions.some(a=>a.id==='ida'))
 })
-test('leftover damage survives a closing. The fifth wasted key ends the year without a dry tank',()=>{
+test('leftover damage survives a closing. Three misses settle the impossible case early',()=>{
  const g=pair(),e=g.enemies[0],n=g.night!
- for(let i=0;i<NIGHT_KEYS;i++){
+ for(let i=0;i<3;i++){
  over(g)
  damage(g,e,1,0,null)
  e.cd=2000
@@ -85,7 +85,7 @@ test('leftover damage survives a closing. The fifth wasted key ends the year wit
  assert(e.hp<e.max-i)
  }
  assert.equal(g.lastHit,'summer')
- assert.equal(g.book.history[0].night?.keys,5)
+ assert.equal(g.book.history[0].night?.keys,3)
  assert.equal(g.book.history[0].race,undefined)
  assert.equal(g.stage,'lost')
 })
@@ -99,4 +99,19 @@ test('the new stair requires a key and never replaces the well',()=>{
  assert.equal(g.room.place,'rain')
  g.enter(4,'works')
  assert.equal(g.room.place,'works')
+})
+test('two misses still leave three winnable keys. No extra tank refills in the root chamber.',async()=>{
+ const g=pair(),n=g.night!,e=g.enemies[0]
+ const {earnTime}=await import('../src/game/fortune')
+ earnTime(g);assert.equal(g.refills,0)
+ e.cd=6000
+ for(let i=0;i<NIGHT_KEYS;i++){
+ over(g)
+ if(i>=2)damage(g,e,5000,0,null)
+ for(let j=0;j<EXPOSURE+70&&!g.done&&g.stage==='boss';j++)g.step(idle())
+ assert(!g.done)
+ }
+ assert.equal(n.spent,5)
+ assert.equal(n.bills,3)
+ assert.equal(g.stage,'clear')
 })

@@ -65,11 +65,16 @@ export class Hud{
  this.paused=!this.paused;this.unstick();this.menu()
  }
  key(code:string){
+ if(this.g.reveal){
+ if(['Enter','KeyE','Space','Escape'].includes(code)){this.g.reveal=0;this.menu()}
+ return true
+ }
  if(padActive()&&this.blocked&&code==='KeyF')code='Escape'
  if(this.g.done&&this.g.outro){
  if(['Escape','Space','Enter','KeyE','KeyR','Digit1','Digit2'].includes(code)){
+ // A last reload can arrive just after the tap runs out. Reveal
+ // the receipt on that press. A fresh R opts in to a fast restart.
  this.g.outro=0;this.menu()
- if(code==='KeyR')this.activate(1)
  }
  return true
  }
@@ -125,6 +130,11 @@ export class Hud{
  }
  menu(){
  const g=this.g,box=$('curtain'),p=g.p
+ if(g.reveal&&!this.prefs.motion)g.reveal=0
+ if(g.reveal){
+ this.lastStage='sealing';this.lastDialog=g.dialog;this.unstick()
+ box.hidden=true;$('hud').hidden=true;box.replaceChildren();return
+ }
  if(g.done&&g.outro>0&&!this.prefs.motion)g.outro=0
  if(g.done&&g.outro>0){
  this.lastStage='outro';this.lastDialog=null;this.unstick()
@@ -152,8 +162,10 @@ export class Hud{
  const race=g.year.race
  const dry=g.lastHit==='dry'
  const action=touch()?'Load':padActive()?'LB':'R'
- const advice=!race?.snaps?'Tap '+action+' on gold for a faster reload and a stronger shot.':race.refills<3?'Each of your first three shot crossings buys a second.':'Match a tool to your keepsakes. Check both routes for a better delivery.'
- body=(won?g.ending:g.lastHit==='summer'?'The fifth key snapped. Open the wings with a loaded strip.':dry?'The tank ran dry. The Collector had '+(race?.remaining??0)+'% left. '+advice:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
+ const spare=p.pocket.find(i=>i!==p.item&&pairFor(g,i))
+ const hint=spare!==undefined&&!pairFor(g)?'Your spare had '+pairFor(g,spare)!.name+'. Try '+tools[spare].name+' with it.':''
+ const advice=!race?.snaps?'Tap '+action+' on gold for a faster reload and a stronger shot.':hint|| (race.refills<3?'Each of your first three shot crossings buys a second.':'Match a tool to your keepsakes. Check both routes for a better delivery.')
+ body=(won?g.ending:g.lastHit==='summer'?'Too few keys left. Each opening breaks one seal at most. Reload before you cross.':dry?'The tank ran dry. The Collector had '+(race?.remaining??0)+'% left. '+advice:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
  const receipt=g.night?g.night.bills+'/3 seals  •  '+g.night.spent+'/5 keys used  •  '+p.hp+' hearts':race?(race.reloads?race.snaps+'/'+race.reloads+' gold reloads':'No reloads due')+'  •  '+race.refills+'/3 refills  •  '+p.hp+' hearts':g.stats.settled+' claims  •  '+g.stats.stolen+' steals  •  '+g.stats.snaps+' gold reloads'
  extra='<div class="tiny">'+receipt+'  •  '+Math.floor(g.elapsed/3600)+'m '+Math.floor(g.elapsed%3600/60)+'s</div>'
  opts=[['Back to Plum Street','See who came home.'],['Quick descent',(touch()||padActive()?'':'R  ·  ')+'Straight to last year’s town.']]
@@ -215,7 +227,7 @@ export class Hud{
  }
  draw(){
  const g=this.g,p=g.p
- if(this.lastStage==='outro'&&g.outro)return
+ if(this.lastStage==='outro'&&g.outro||this.lastStage==='sealing'&&g.reveal)return
  if(this.lastDialog!==g.dialog||this.lastStage!==g.stage)this.menu()
  if(this.blocked)return
  const place=g.night?'No. 17':g.room.place==='post'?'Dead Letters':g.room.index?['','Last Year',g.room.place==='mill'?'Millrace':'Cider Walk','Two Years Ago','First Tap'][g.room.index]:'Plum Street'
@@ -232,7 +244,12 @@ export class Hud{
  set('stamp',p.stamp?stampName[p.stamp]+(p.fold?' › '+stampName[p.fold.mat].split(' · ')[0]:''):'')
  const alt=p.pocket.find(id=>id!==p.item)
  html('spare',alt===undefined?'':(touch()?'↔':key('Q'))+' '+tools[alt].short+' <b>'+p.load[alt]+'</b>'+(p.swapQueued?' ›':''))
- $('spare').dataset.next=String(p.swapQueued)
+ const ready=alt===undefined?undefined:pairFor(g,alt)
+ const spare=$('spare')
+ spare.dataset.next=String(p.swapQueued)
+ spare.dataset.pair=String(!!ready)
+ const title=ready?ready.name+' · '+ready.rule:''
+ if(spare.title!==title)spare.title=title
  const pin=pinAction(g)
  html('board',pin==='none'?'':pin==='recover'?key('Space')+' Cross to re-pin':key('F')+' '+({pryDoor:'Pry door',board:'Board door',pull:'Pull pin',brace:'Brace plank'})[pin])
  const reloadKey=touch()?'Load':'R'
@@ -253,13 +270,23 @@ export class Hud{
  const training=g.stage==='home'&&g.practice.left>0
  html('boss',training?'Collector pace · '+Math.floor(100*pressure(g,g.enemies.find(e=>e.meter)!))+'%':boss?(boss.kind==='cicada'?'Ida, Last to Wake':boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='heron'?'Hattie, Keeper of Linen':boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
  set('water',training?Math.ceil(g.practice.left/60)+'s':boss?.kind==='shrike'?Math.ceil(g.water/60)+'s'+(g.topUp?' +1':''):'')
+ $('water').dataset.clock=String(boss?.kind==='shrike'&&!training)
  $('water').dataset.low=String(!training&&g.water<=300)
  $('water').dataset.fill=String(!!g.topUp)
  let a=g.action
  if(touch()){
  this.dimNearThreats()
  const pad=document.querySelector<HTMLElement>('[data-pad=KeyE]')!
- const role=a&&!p.reload?'Use':'Load'
+ // A late gold tap must never become a descent or a purchase. The
+ // in-world prompt is independently tappable throughout practice.
+ const practicing=g.stage==='home'&&(training||g.practice.rest>0||p.cd>0)
+ const role=a&&!p.reload&&!practicing?'Use':'Load'
+ const binding=role==='Load'?'load':a!.id
+ if(pad.dataset.binding!==binding){
+ if(pad.dataset.binding&&role==='Use')pad.dataset.safeAfter=String(performance.now()+175)
+ else delete pad.dataset.safeAfter
+ pad.dataset.binding=binding
+ }
  pad.dataset.state=notch(p)?'now':''
  if(pad.textContent!==role)pad.textContent=role
  pad.dataset.input=role==='Use'?'KeyE':'KeyR'
@@ -271,7 +298,7 @@ export class Hud{
  const move=pin==='recover'?'Steal':'Dodge'
  if(dodge.textContent!==move)dodge.textContent=move
  }
- html('prompt',a&&(!training||a.id==='well')?(touch()?'':key('E')+' ')+a.label:'')
+ html('prompt',a&&(touch()||!training||a.id==='well')?(touch()?'':key('E')+' ')+a.label:'')
  if(a){
  let e=$('prompt')
  const edge=a.id==='mill'||a.id==='orchard'?17:14
@@ -290,6 +317,9 @@ export class Hud{
  g.stage==='clear'&&g.room.index===1?'←  '+routes(g)[0].name+'   '+key('I')+' Compare   '+routes(g)[1].name+'  →':
  g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?g.room.index===3&&g.partner?'← Root stairs · Well for the Collector':'Spend stamps at the shell queue':'')
  $('tip').classList.toggle('lesson',lesson)
+ if(ready&&alt!==undefined&&!pair&&!duet&&((g.stage==='clear'&&g.room.index===3&&!g.partner)||(g.room.index===4&&g.stage==='fight')||training&&g.practice.left<180)){
+ tip=(touch()?'Swap':key('Q'))+' '+tools[alt].short+' · '+ready.name
+ }
  if(lesson&&!g.toastT&&!duet)tip=key(reloadKey)+' on gold · fast load + ×1.5'
  html('tip',saying?'':tip)
  }

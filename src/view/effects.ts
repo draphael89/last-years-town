@@ -1,3 +1,4 @@
+import {Postmark} from './postmark'
 import {Strokes} from './strokes'
 import type {Fx} from '../game/types'
 import {Pixel} from './pixel'
@@ -9,13 +10,14 @@ export class Effects{
  motes:Mote[]=[]
  scars:Mote[]=[]
  rings:{p:Point,n:number,ttl:number,size:number,c:string}[]=[]
+ post=new Postmark()
  strokes=new Strokes()
  rng=prng(71)
  kick=vec()
  trauma=0
  shake=vec()
  age=0
- clear(){this.bills=[];this.receipts=[];this.motes=[];this.scars=[];this.rings=[];this.strokes.reset();this.trauma=0;this.kick=vec();this.shake=vec()}
+ clear(){this.bills=[];this.receipts=[];this.motes=[];this.scars=[];this.rings=[];this.post.waves=[];this.strokes.reset();this.trauma=0;this.kick=vec();this.shake=vec()}
  scatter(p:Point,n:number,palette:string[],speed=1,life=20,kind='spark',a=0,arc=TAU){
  for(let i=0;i<n;i++){
  const v=along(a+(this.rng()-.5)*arc,(.34+this.rng())*speed)
@@ -29,6 +31,7 @@ export class Effects{
  const a=f.angle,o=f.tone
  let shake=0
  switch(f.name){
+ case 'settle':this.post.cancel(f,reduced);break
  case 'fire':{
  const c=f.material||o==='1'?mint:gold
  this.scatter(f,3,c,1.7,10,'spark',a,1.4);this.scatter(f,1,warm,.9,32,'chip',a+1.9,.65)
@@ -79,10 +82,11 @@ export class Effects{
  this.scars=this.scars.slice(-65)
  this.motes=this.motes.filter(m=>m.life>0).slice(-350)
  this.rings=this.rings.filter(m=>--m.n>0)
- this.strokes.step()
+ this.strokes.step();this.post.step()
  }
  ground(v:Pixel){
  this.strokes.ground(v)
+ this.post.draw(v)
  v.alpha(.56,()=>{for(const m of this.scars)v.rect(m.x,m.y+7,m.size+1,1,m.col)})
  }
  draw(v:Pixel,p:Point){

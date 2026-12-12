@@ -13,6 +13,7 @@ export class Score{
  reflections?:GainNode
  pan=0
  action?:GainNode
+ paidAt=-1
  lastCrack=-1
  lastHit=-1
  lastRelease=-1
@@ -125,6 +126,20 @@ export class Score{
  break}
  case 'ouch':play(340,70,.19,.26,'sawtooth');play(770,110,.35,.29,'hiss');break
  case 'defeat':play(160,48,.31,.25);play(990,160,.34,.26,'hiss');if(m==='nell')trill([392,330,294,220],.22);else if(f.amount>1)trill([392,494,587,784],.152);else play(609,1104,.058,.102);break
+ case 'settle':{
+ if(f.amount){
+ const pressure=Math.min(1,.36+f.amount/45)
+ play(440,2800,.13*pressure,.21,'hiss')
+ play(2700,540,.14*pressure,.32,'hiss',.125)
+ }
+ if(m==='paid'){
+ this.paidAt=now
+ play(210,39,.265,.186,'sine',.1)
+ play(1270,240,.21,.13,'hiss',.1)
+ play(422,334,.089,.095,'triangle',.17)
+ play(1175,1173,.125,.435,'sine',.226)
+ }
+ break}
  case 'bank':trill([659,989,1318],.052);break
  case 'beat':
  if(m==='lift'){play(735,742,.087,.077,'triangle');play(2200,2600,.081,.075,'hiss')}
@@ -159,7 +174,7 @@ export class Score{
  play(825,255,.085,.097,'square');play(3100,900,.168,.139,'hiss');break
  case 'stomp':case 'burst':play(134,46,.36,.31);play(920,85,.38,.25,'hiss');break
  case 'choose':trill([659,880]);break
- case 'heart':case 'clear':trill([392,494,587,784]);break
+ case 'heart':case 'clear':if(now-this.paidAt>.22)trill([392,494,587,784]);break
  case 'victory':trill([262,330,392,523,659,784,1046],.16);break
  case 'tap':
  if(m==='honey'){play(520,712,.051,.054,'sawtooth');play(770,583,.057,.123,'sawtooth',.041)}

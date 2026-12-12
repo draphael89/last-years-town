@@ -97,9 +97,9 @@ export class Trim{
  const pct=Math.max(0,boss.hp/boss.max)
  if(boss.kind==='shrike'){
  const h=Math.min(1,g.water/g.waterMax)
- track(v,204,39,104,h,g.water<=300)
+ track(v,189,39,134,h,g.water<=300)
  for(let i=0;i<3;i++){
- const x=191+i*5;v.diamond(x,41,3,ink);v.diamond(x,41,2,g.refills>i?'#495469':'#9cffeb')}
+ const x=168+i*7;v.diamond(x,41,4,ink);v.diamond(x,41,3,g.refills>i?'#495469':'#9cffeb');if(g.refills<=i)v.rect(x-1,40,2,1,cream)}
  }
  if(g.night){
  const n=g.night
@@ -117,6 +117,16 @@ export class Trim{
  track(v,189,29,134,pct,true,quiet?0:this.trail)
  const segments=g.night?3:4
  for(let i=1;i<segments;i++)v.rect(189+134*i/segments,28,g.night?2:1,6,ink)
+ // The tank and the claim use exactly the same scale. A brass slider
+ // bridges the two, so the gap is readable without doing percentages.
+ if(boss.kind==='shrike'){
+ const water=Math.min(1,g.water/g.waterMax)
+ const x=189+134*water
+ v.rect(x-1,33,3,8,ink);v.rect(x,32,1,8,cream)
+ v.diamond(x,36,3,ink)
+ v.diamond(x,36,2,g.topUp?green:gold)
+ v.rect(x-1,36,2,1,cream)
+ }
  for(let x of [188,324]){
  v.diamond(x,31,5,ink);v.diamond(x,31,4,gold);v.diamond(x,31,2,orange);v.rect(x-1,29,2,2,cream)}
  }

@@ -45,6 +45,7 @@ await browser(async(p,snap)=>{
  }
  scene.simulate(act,true);act.dodge=false;act.pin=false;act.reload=false
  }
+ if(g.reveal)lab.step(g.reveal)
  return lab.sync()
  }
  })
