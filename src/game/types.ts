@@ -14,7 +14,7 @@ export type FxName='fire'|'crack'|'hit'|'snap'|'puff'|'tap'|'jump'|'step'|'burst
 export type Fx=Point&{name:FxName,angle:number,tone:string,amount:number,material?:Material|null}
 export type Hero=Point&{
  hp:number,max:number,angle:number,walk:number,moving:boolean,travel:number,dash:number,dashAngle:number,dashCD:number,inv:number,kick:number,hurt:number,coat:number,
- item:number,load:number[],cd:number,reload:number,offered:boolean,stamp:Material|null,perks:number[],pocket:number[],buffer:number,shoot:number,tagged:boolean,bonus:number,nextEcho:boolean,counter:number,momentum:number,focus:number,snap:boolean,spent:boolean,swapCD:number,swapQueued:boolean,feedback:number,result:'early'|'late'|'gold'|''
+ item:number,load:number[],cd:number,reload:number,offered:boolean,priority?:boolean,fold?:{mat:Material,count:number},stamp:Material|null,perks:number[],pocket:number[],buffer:number,shoot:number,tagged:boolean,bonus:number,nextEcho:boolean,counter:number,momentum:number,focus:number,snap:boolean,spent:boolean,swapCD:number,swapQueued:boolean,feedback:number,result:'early'|'late'|'gold'|''
 }
 export type Pad={x:number,y:number,aim:Point|null,shoot:boolean,dodge:boolean,use:boolean,pin:boolean,reload:boolean,swap:boolean}
 export const idle=():Pad=>({x:0,y:0,aim:null,shoot:false,dodge:false,use:false,pin:false,reload:false,swap:false})

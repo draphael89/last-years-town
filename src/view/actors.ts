@@ -1,4 +1,4 @@
-import {hasRace} from '../game/terrain'
+import {hasRace,bankReach} from '../game/terrain'
 import {pressure} from '../game/practice'
 import {SPLASH,rushWidth,drops,pins,wakeGap,wakeSide} from '../game/patterns'
 import {hedge,testimony} from '../game/enemies'
@@ -10,7 +10,7 @@ import {type Point,along,aim,plus,dist,vec,sector,TAU} from '../game/math'
 import {has} from '../game/fortune'
 import {windowFor,SAFE,notch} from '../game/player'
 import {stampName,type Material} from '../game/items'
-import {WELL,LEVER,SHED} from '../world/geometry'
+import {TRENCH,WELL,LEVER,SHED} from '../world/geometry'
 import {neighbor,oldSpot,tenants,chest,rack} from '../game/town'
 const danger='#ff2959',dark='#301434',pale='#fff6ca',mint='#63f9e5',gold='#ffbe38'
 export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:number,p?:Hero,pacifist=false){
@@ -58,6 +58,10 @@ export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:
  if(p?.stamp){
  const x=at.x+(Math.cos(p.angle)>0?-14:14),y=at.y-20
  v.light(at.x,at.y,17,'#27ffd84a')
+ if(p.fold){
+ const dx=x+(x<at.x?-10:10)
+ v.alpha(.84,()=>v.sprite('charge-'+p.fold!.mat,dx-6,y-9))
+ }
  v.sprite('charge-'+p.stamp,x-6,y-6)
  for(let i=0;i<p.counter;i++){
  const xx=x+4*(i-(p.counter-1)/2)
@@ -338,9 +342,19 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  })
  }
  if(hasRace(g)&&(g.stage==='fight'||g.stage==='duel'))for(const y of [122,199]){
- v.alpha(g.millCD?.35:.93,()=>{
- v.diamond(339,y,6,dark);v.diamond(339,y,5,mint)
- for(let k=-1;k<2;k++)v.rect(339+k*2,y-2,1,5,dark)
+ const surge=g.enemies.some(e=>e.attack==='surge'&&e.wind>0)
+ v.alpha(g.millCD&&!surge?.35:.93,()=>{
+ for(let side of [-1,1]){
+ const x=TRENCH+bankReach*side
+ v.line(x,y-5,x,y+5,dark,3)
+ v.line(x,y-4,x,y+4,mint)
+ for(const d of [-1,1]){
+ v.line(x,y+5*d,x-3*side,y+5*d,mint)
+ v.line(x-8*side,y+3*d,x-11*side,y,surge&&t%16<8?pale:mint)
+ }
+ }
+ v.diamond(TRENCH,y,6,dark);v.diamond(TRENCH,y,5,mint)
+ for(let k=-1;k<2;k++)v.rect(TRENCH+k*2,y-2,1,5,dark)
  })
  }
  if(g.stage==='home'){

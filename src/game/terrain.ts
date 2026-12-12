@@ -2,11 +2,14 @@ import type {Game} from './game'
 import {canStand,barrier,inspect,type Barrier,START,TRENCH} from '../world/geometry'
 import {along,dist,prng,plus,vec,type Point} from './math'
 import {blast} from './shots'
+import {deliver} from './charges'
 
 export type Fruit=Point&{age:number,branch:Point}
 export const hasTrees=(g:Game)=>g.room.place==='orchard'||(g.room.place==='rain'&&!g.branch)
 export const hasRace=(g:Game)=>g.room.place==='mill'||(g.room.place==='rain'&&!!g.branch)
-export const crosses=(p:Point)=>Math.abs(p.x-TRENCH)<19&&p.y>96&&p.y<226
+// Fourteen pixels of water plus the six-pixel footprint used by terrain collision.
+export const bankReach=20
+export const crosses=(p:Point)=>Math.abs(p.x-TRENCH)<=bankReach&&p.y>96&&p.y<226
 // Each plan has one protected approach and one open line. The banks overlap
 // the boundary, so there is never a one-pixel alley behind the leaves.
 const orchards=[
@@ -19,8 +22,8 @@ const orchards=[
 const foundries=[
  {axes:[[123,237],[184,80]],drums:[[100,134],[200,183],[393,154],[274,129]]},
  {axes:[[116,80],[182,238]],drums:[[99,184],[222,142],[414,202],[264,159]]},
- {axes:[[112,238],[95,81]],drums:[[113,157],[197,111],[423,134],[303,202]]},
- {axes:[[214,246],[132,81]],drums:[[163,155],[298,189],[92,183],[407,143]]}
+ {axes:[[112,238],[95,81]],drums:[[113,157],[197,111],[423,134],[297,158]]},
+ {axes:[[214,246],[132,81]],drums:[[163,155],[298,177],[92,183],[407,143]]}
 ]
 export function routeTerrain(seed:number,mill:boolean){
  const r=prng(seed^0x051ad162)
@@ -86,7 +89,7 @@ function interrupt(g:Game,at?:Point){
  e.attack=null;e.wind=0;e.stun=70;e.cd=24;e.cycle++
  g.fx('snap',e);g.record('interrupt',e.id,e.kind)
  g.say(at?'Caught the dormouse · two bursting shots':'Broke the wave · two bouncing shots',55)
- if(!at){g.p.stamp='band';g.p.counter=Math.max(g.p.counter,2)}
+ if(!at)deliver(g.p,'band',2,true)
  }
 }
 export function plant(g:Game,at:Point){
@@ -105,7 +108,7 @@ export function terrain(g:Game){
  f.age=999
  interrupt(g,f)
  g.fx('steal',p,0,'dough')
- p.stamp='dough';p.counter=Math.max(p.counter,2)
+ deliver(p,'dough',2,true)
  blast(g,f,46,56)
  g.record('apple')
  }
@@ -114,11 +117,18 @@ export function terrain(g:Game){
  if(hasRace(g)&&(g.stage==='fight'||g.stage==='duel')){
  if(g.millCD)g.millCD--
  const wave=g.enemies.some(e=>e.attack==='surge'&&e.wind>0)
- if(!g.millCD&&crosses(p)&&p.dash>0&&(wave||p.load[p.item]<g.capacity)){
- if(wave)interrupt(g)
+ if(p.dash)g.shore=5
+ else if(g.shore)g.shore--
+ if(g.shore&&crosses(p)){
+ // A spent refill can never suppress an interrupt on the next surge.
+ if(wave){
+ interrupt(g);g.fx('steal',p,0,'band')
+ }
+ if(!g.millCD&&p.load[p.item]<g.capacity){
  g.millCD=94;p.reload=0;p.load[p.item]=g.capacity
- g.fx('water',p);g.fx('ready',p);g.fx('steal',p,0,'band')
+ g.fx('water',p);g.fx('ready',p)
  g.record('mill')
+ }
  }
  }
 }

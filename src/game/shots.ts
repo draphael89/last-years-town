@@ -1,5 +1,6 @@
 import {activate,pairFor,light} from './tandem'
 import {magazine} from './player'
+import {deliver} from './charges'
 import {testHit} from './practice'
 import {SPLASH} from './patterns'
 import {dust,plant} from './terrain'
@@ -155,7 +156,7 @@ export function shots(g:Game){
  earnTime(g)
  if(!g.pinned)g.pinUsed=false
  if(g.shell===1&&g.screen){g.screen.pips=6;g.screen.ticks=225}
- p.stamp=s.mat;p.counter=has(g,'silk')?3:1;g.fx('steal',p,a,s.mat);g.stats.stolen++
+ deliver(p,s.mat,has(g,'silk')?3:1);g.fx('steal',p,a,s.mat);g.stats.stolen++
  }
  s.life=0
  }else if(!p.inv){hurt(g,a,cause[s.owner as keyof typeof cause]);s.life=0}

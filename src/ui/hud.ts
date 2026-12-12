@@ -223,7 +223,7 @@ export class Hud{
  html('gun',tools[p.item].short+(pair?' <span>'+pair.name+'</span>':''))
  $('gun').dataset.lit=String(!!g.flare[p.item])
  $('slot').setAttribute('aria-label',tools[p.item].short+' '+p.load[p.item]+' of '+magazine(p))
- set('stamp',p.stamp?stampName[p.stamp]:'')
+ set('stamp',p.stamp?stampName[p.stamp]+(p.fold?' › '+stampName[p.fold.mat].split(' · ')[0]:''):'')
  const alt=p.pocket.find(id=>id!==p.item)
  html('spare',alt===undefined?'':(touch()?'↔':key('Q'))+' '+tools[alt].short+' <b>'+p.load[alt]+'</b>'+(p.swapQueued?' ›':''))
  $('spare').dataset.next=String(p.swapQueued)

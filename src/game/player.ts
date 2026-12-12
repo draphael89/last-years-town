@@ -1,4 +1,5 @@
 import type {Game} from './game'
+import {deliver,discharge} from './charges'
 import {missedStrip} from './practice'
 import {light,activate,pairFor} from './tandem'
 import {clearLine} from './sight'
@@ -75,7 +76,7 @@ function fire(g:Game){
  if(t===1&&echo)g.delays.push({...pos(origin),left:32,total:32,kind:'echo',angle:a,owner:'nell',power,origin:pos(origin)})
  }
  p.nextEcho=false;p.snap=false
- if(m&&--p.counter<=0)p.stamp=null
+ if(m)discharge(p)
  if(!p.load[t]){missedStrip(g);reload(g)}
 }
 // Resolve the aim once so a same-sample turn and plank use the same direction.
@@ -103,10 +104,11 @@ export function player(g:Game,input:Pad,angle=facing(g,input)){
  if(has(g,'clasp')&&!p.swapCD){
  const found=nearest(p,g.shots.filter(s=>s.owner!=='nell'&&s.mat&&s.life>0),58)
  if(found){
- found.life=0;p.stamp=found.mat;p.counter=has(g,'silk')?3:2;p.swapCD=60
- g.stats.stolen++;g.fx('steal',p,0,p.stamp||'')
+ found.life=0;const count=has(g,'silk')?3:2
+ deliver(p,found.mat!,count);p.swapCD=60
+ g.stats.stolen++;g.fx('steal',p,0,found.mat||'')
  light(g,'clasp')
- g.say('Magpie clasp · '+p.counter+' charged shots',56)
+ g.say('Magpie clasp · '+count+' charged shots',56)
  }
  }
  }
