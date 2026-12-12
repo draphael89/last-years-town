@@ -181,7 +181,6 @@ export class Game{
  if(this.deferred.use||this.deferred.reload||this.deferred.pin){
  input={...input,use:input.use||this.deferred.use,pin:input.pin||this.deferred.pin,reload:input.reload||this.deferred.reload}
  this.deferred={reload:false,pin:false,use:false}
- this.spark.fill(0);this.flare.fill(0);this.rafters=0
  }
  this.time++
  if(this.screen&&--this.screen.ticks<=0){this.fx('pry',this.screen);this.screen=null}

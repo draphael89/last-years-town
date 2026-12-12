@@ -100,3 +100,11 @@ test('three crossings each earn a whole second. A dry receipt carries race numbe
  assert.equal(g.lastHit,'dry')
  assert.deepEqual(readBook(data).history[0].race,{remaining:13,snaps:0,reloads:0,refills:3})
 })
+test('buffering an input through hit-stop does not refresh keepsake cooldowns or hide their cues',()=>{
+ const g=new Game()
+ g.enter(2,'mill');g.transition=0
+ g.charms=[12];g.spark[12]=20;g.flare[3]=30;g.rafters=12;g.freeze=1
+ g.step({...idle(),use:true})
+ g.step(idle())
+ assert.deepEqual([g.spark[12],g.flare[3],g.rafters],[19,29,11])
+})
