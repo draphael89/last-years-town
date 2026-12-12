@@ -5,7 +5,7 @@ import {padActive} from './input'
 import {pinAction} from '../game/carpentry'
 import {notch,windowFor} from '../game/player'
 import {showPocket} from './pocket'
-import {drawLetter} from './letter'
+import {drawLetter,unpack} from './letter'
 import {keepsakes,seasonNames,season,routes} from '../game/fortune'
 import {Trim} from './trim'
 import {shells} from '../game/market'
@@ -100,7 +100,11 @@ export class Hud{
  const n=document.querySelectorAll('#curtain .pick,#curtain .toggles button').length
  if(n){this.selected=(this.selected+n+d)%n;this.highlight()}
  }
- highlight(){document.querySelectorAll('#curtain .pick,#curtain .toggles button').forEach((el,i)=>el.classList.toggle('active',this.selected===i))}
+ highlight(){
+ document.querySelectorAll('#curtain .pick,#curtain .toggles button').forEach((el,i)=>el.classList.toggle('active',this.selected===i))
+ const panel=document.querySelector<HTMLElement>('#curtain [data-type=cache]')
+ if(panel)unpack(panel,this.pix,this.g,this.selected)
+ }
  activate(i:number){
  const total=document.querySelectorAll('#curtain .pick').length
  if(i<0)return
