@@ -1,3 +1,4 @@
+import {docket} from './docket'
 import {type Lesson,lessonTick,endLesson} from './lesson'
 import {beginSummer,summerStep,type Night} from './summer'
 import {practice,installMeter} from './practice'
@@ -28,6 +29,7 @@ export class Game{
  practice=practice()
  stage:Stage='home'
  stats=stats()
+ docket=docket()
  blocks:Barrier[]=[]
  shots:Shot[]=[]
  enemies:Enemy[]=[]
@@ -136,6 +138,7 @@ export class Game{
  }
  clearRoom(){
  this.deferred={reload:false,pin:false,use:false,aim:null}
+ this.docket=docket()
  this.spark.fill(0);this.flare.fill(0);this.rafters=0
  this.reveal=0;this.dialog=null;this.night=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]

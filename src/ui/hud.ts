@@ -1,3 +1,4 @@
+import {advice} from '../game/docket'
 import {startLesson,endLesson,lessonReady,practiceCue} from '../game/lesson'
 import {directions,onGrip} from '../game/summer'
 import {forecast,pairFor} from '../game/tandem'
@@ -171,10 +172,7 @@ export class Hud{
  const race=g.year.race
  const dry=g.lastHit==='dry'
  const action=touch()?'Load':padActive()?'LB':'R'
- const spare=p.pocket.find(i=>i!==p.item&&pairFor(g,i))
- const hint=spare!==undefined&&!pairFor(g)?'Your spare had '+pairFor(g,spare)!.name+'. Try '+tools[spare].name+' with it.':''
- const advice=!race?.snaps?'Tap '+action+' on gold for a faster reload and a stronger shot.':hint|| (race.refills<3?'Each of your first three shot crossings buys a second.':'Match a tool to your keepsakes. Check both routes for a better delivery.')
- body=(won?g.ending:g.lastHit==='summer'?'Too few keys left. Each opening breaks one seal at most. Reload before you cross.':dry?'The tank ran dry. The Collector had '+(race?.remaining??0)+'% left. '+advice:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
+ body=(won?g.ending:g.lastHit==='summer'?'Too few keys left. Each opening breaks one seal at most. Reload before you cross.':dry?'The tank ran dry. The Collector had '+(race?.remaining??0)+'% left. '+advice(g,action):g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
  const receipt=g.night?g.night.bills+'/3 seals  •  '+g.night.spent+'/5 keys used  •  '+p.hp+' hearts':race?(race.reloads?race.snaps+'/'+race.reloads+' gold reloads':'No reloads due')+'  •  '+race.refills+'/3 refills  •  '+p.hp+' hearts':g.stats.settled+' claims  •  '+g.stats.stolen+' steals  •  '+g.stats.snaps+' gold reloads'
  extra='<div class="tiny">'+receipt+'  •  '+Math.floor(g.elapsed/3600)+'m '+Math.floor(g.elapsed%3600/60)+'s</div>'
  opts=[['Back to Plum Street','See who came home.'],['Quick descent',(touch()||padActive()?'':'R  ·  ')+'Straight to last year’s town.']]

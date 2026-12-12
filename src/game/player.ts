@@ -1,3 +1,4 @@
+import {sent} from './docket'
 import type {Game} from './game'
 import {deliver,discharge} from './charges'
 import {missedStrip} from './practice'
@@ -64,6 +65,7 @@ function fire(g:Game){
  const b=a+(i-(n-1)*.5)*(t===3?.132:t===6?.7:.136)
  let shot=bolt(g,origin,b,w.speed*(m==='band'?1.25:1),'nell',m,power)
  shot.tool=t;shot.bounce=m==='band'?2:first&&p.perks.includes(5)?1:0
+ sent(g,shot)
  if(long){shot.pierce=true;shot.bounce=Math.max(1,shot.bounce)}
  if(t===2&&last&&i===Math.floor(n/2)&&pairFor(g,t))shot.plant=true
  if(t===3)shot.life=30

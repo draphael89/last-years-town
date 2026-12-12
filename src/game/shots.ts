@@ -1,3 +1,4 @@
+import {landed} from './docket'
 import {activate,pairFor,light} from './tandem'
 import {magazine} from './player'
 import {openDamage} from './summer'
@@ -227,6 +228,7 @@ export function shots(g:Game){
  }
  e.strikes++
  const close=dist(p,e)
+ if(e.kind==='shrike'&&!e.meter)landed(g,s,close)
  if(close<=74)light(g,'briar')
  if(s.travel>=95)light(g,'kite')
  if(e.pin>0)light(g,'shellac')
