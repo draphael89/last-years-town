@@ -227,7 +227,22 @@ function enemy(v:Pixel,e:Enemy,t:number,g:Game,motion:boolean){
  for(let j=0;j<3;j++)v.diamond(e.x+Math.sin(t/22+j*2.1)*20,e.y-14+Math.cos(t/22+j*2.1)*14,1,gold)
  }
  if(k==='barnaby'&&e.wind&&(e.attack==='stamp'||e.attack==='fan'))k+=e.attack
- if(k==='hare')hare(v,e,t,e.wind?e.heading:e.dir===1?0:Math.PI,e.coat,e.load)
+ const unwrapping=e.forwarded&&e.cycle===1&&e.stun>3
+ if(e.forwarded&&(!e.cycle||unwrapping)){
+ // One turn of the old scarf tied round the courier’s cap. Drop
+ // the bundle and go back to throwing rubber bands after the volley.
+ const winding=e.wind>0,taut=e.wind>0&&e.wind<=9
+ const z=[0,1,-1,2,-2][f],back=-e.dir
+ const posture=unwrapping?-2:taut?-2:winding?1:0
+ const pull=unwrapping?recoil(e.load,e.stun-3):taut?2:winding?1:0
+ const ribbon=['#ffa639','#38e0c3','#75befe','#f487ab'][e.coat]
+ v.sprite('carrier'+f,e.x-32,e.y-50,e.dir<0,blink)
+ v.line(e.x+back*6,e.y-11+z,e.x+back*16,e.y-14+z,dark,4)
+ v.line(e.x+back*6,e.y-11+z,e.x+back*16,e.y-14+z,ribbon,2)
+ v.diamond(e.x+back*7,e.y-10+z,2,dark)
+ v.diamond(e.x+back*7,e.y-10+z,1,pale)
+ v.sprite((unwrapping?'kick':winding&&!taut?'load':'tool')+e.load+'-2',e.x-24+back*pull,e.y-28+z+posture,e.dir<0,blink)
+ }else if(k==='hare')hare(v,e,t,e.wind?e.heading:e.dir===1?0:Math.PI,e.coat,e.load)
  else if(e.kind==='cicada'){
  const awake=g.night?.open
  const frame=e.wind?e.wind<14?5:3:e.stun>5?4:[0,1,0,2][Math.floor(t/(awake?4:8))%4]

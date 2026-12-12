@@ -9,7 +9,7 @@ await browser(async p=>{
  const {g,scene,score,view,step}=lab
  scene.manual=true
  score.prefs.sfx=score.prefs.music=false
- const tests=[...['chorus','shiver','parade'].map(a=>['cicada',a]),...['linen','rinse','tracks'].map(a=>['heron',a]),['dormouse','scrump',0,'orchard'],['dormouse','band'],['beaver','surge',0,'mill'],['beaver','band'],['squirrel','band'],['baker','lob'],['crow','call'],['crow','call',0,'mill'],['crow','band'],['fisher','dive'],['fisher','fan'],
+ const tests=[...['chorus','shiver','parade'].map(a=>['cicada',a]),...['linen','rinse','tracks'].map(a=>['heron',a]),['dormouse','scrump',0,'orchard'],['dormouse','band'],['beaver','surge',0,'mill'],['beaver','band'],['squirrel','band'],...[0,1,2,3,4,5,6].map(tool=>['squirrel','copy',tool]),['baker','lob'],['crow','call'],['crow','call',0,'mill'],['crow','band'],['fisher','dive'],['fisher','fan'],
  ['cuckoo','brood'],['cuckoo','fan'],...[0,1,2,3,4,5,6].map(tool=>['cuckoo','copy',tool]),
  ...['cart','stamp','fan'].map(attack=>['barnaby',attack]),
  ...[0,1,2,3,4,5,6].map(tool=>['hare','copy',tool]),['hare','band'],['hare','stamp'],
@@ -31,6 +31,7 @@ await browser(async p=>{
  Object.assign(g.p,{x:240,y:184})
  const x=142,y=158
  const e=spawn(g,kind,{x,y},0,220,tool)
+ if(kind==='squirrel'&&attack==='copy'){e.forwarded=true;e.coat=tool%4}
  if(attack==='tracks')g.tracks=Array.from({length:85},(_,k)=>({x:120+k*1.5,y:122+k*.73}))
  if(attack==='scrump')g.apples=[{x:211,y:155,branch:{x:190,y:132},age:63}]
  const line=52+i*78

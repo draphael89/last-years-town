@@ -183,7 +183,9 @@ function send(g:Game,index:number){
  const group=formation(g,index)
  if(index&&g.room.index===1)group.pop()
  for(const [i,{kind,point}] of group.entries()){
- spawn(g,kind,point,(index?20:23)+i*11,24+i*14)
+ const parcel=g.room.place==='autumn'&&!index&&!i?g.room.old:null
+ const e=spawn(g,kind,point,(index?20:23)+i*11,24+i*14,parcel?.tool,parcel?.coat)
+ if(parcel)e.forwarded=true
  }
  g.wave=index+1;g.waveAt=g.time;g.next=0
  g.record('wave',index+1,group.map(x=>x.kind).join('/'))
@@ -195,7 +197,7 @@ export function begin(g:Game){
  if(g.room.index===4)g.say(g.room.wet?'Run to the water to wash away ink':'The pump is dry. You sent the water upstairs.',220)
  if(g.room.index===1){
  g.pinned=g.year.boarded?240:0;g.pinUsed=g.year.boarded
- if(g.room.old)g.say(g.room.boarded?'Your old boards · someone’s inside':'Last spring’s Nell has your '+tools[g.room.old.tool].name,132)
+ if(g.room.old)g.say('Special delivery · last spring’s '+tools[g.room.old.tool].name,124)
  }
  send(g,0)
 }

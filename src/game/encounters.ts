@@ -78,6 +78,14 @@ export function formation(g:Game,wave:number){
  const group=page[Math.floor(rnd()*page.length)]
  const flip=rnd()<.5
  const lineup=group.map(([kind,x,y])=>({kind,point:vec(flip?512-x:x,y)}))
+ // A missed delivery. One parcel for the previous Nell always finds
+ // its way to her successor. The other visitor remembers the premises.
+ const old=g.room.old
+ if(!wave&&g.room.place==='autumn'&&old){
+ lineup[0].kind='squirrel'
+ lineup[1].kind=old.boarded&&old.wet?(rnd()<.5?'crow':'fisher'):
+ old.boarded?'crow':old.wet?'fisher':rnd()<.5?'baker':'squirrel'
+ }
  // The resident opens the contest over a piece of terrain. A different
  // neighbor covers them each spring. One pursues the party into the rain.
  const site=g.room.place

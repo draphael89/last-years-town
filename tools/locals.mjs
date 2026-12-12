@@ -76,7 +76,7 @@ const band=`...kg
 ..komk
 ..kggk
 ...kk`
-function squirrel(a,f,sweeper=false){
+function squirrel(a,f,sweeper=false,carrier=false){
  let w=f===3,q=f===4,z=f===1?1:f===2?-1:w?2:q?-2:0
  a.stamp(w?8:10,37+[0,1,-2,4,-2][f],tail)
  a.stamp(25,52,'.KKKK..KKKK .KLLK..KLLK KLLLK..KLLLK KLLLK..KLLLK KLLLK..KLLLK')
@@ -86,6 +86,11 @@ function squirrel(a,f,sweeper=false){
  a.stamp(25+(w?-2:q?2:0),38+z,pipFace)
  if(!sweeper)a.stamp(23+(w?-2:q?2:0),34+z,hat)
  a.stamp(21,48+z,satchel)
+ if(carrier){
+ a.stamp(31,49+z,'..DDDD .DhhhD DmmmnD .DDDD')
+ a.stamp(23,38+z,'.kWWWk kWWccwk kccwwk .kkkk')
+ return
+ }
  if(!w&&!q&&!sweeper){a.stamp(34,47+z,letter);a.stamp(30,50+z,'..DDDD .DhhhD DmmmnD .DDDD')}
  if(sweeper){
  a.stamp(25,36+z,'.WWwwwwwwww. cwwcccccccww wwcccwwwwwwc')
@@ -304,6 +309,7 @@ function barnaby(a,f,attack='cart'){
 }
 export function animal(kind,f=0,move){
  const a=new Ink(64,64,p)
+ if(kind==='carrier')squirrel(a,f,false,true)
  if(kind==='squirrel'||kind==='vale'||kind==='pip')squirrel(a,f,kind==='vale')
  if(kind==='baker'||kind==='roan')hedgehog(a,f,kind==='roan')
  if(kind==='fen')fen(a,f)
@@ -312,7 +318,7 @@ export function animal(kind,f=0,move){
  if(kind==='fisher'||kind==='crow')bird(a,f,kind)
  return a
 }
-export const cast=['squirrel','baker','fisher','crow','barnaby','shrike','vale','fen','pip','roan']
+export const cast=['carrier','squirrel','baker','fisher','crow','barnaby','shrike','vale','fen','pip','roan']
 const mantle=`....................K
 KK................KKcK
 KcKK............KKcwcK

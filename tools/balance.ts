@@ -124,15 +124,17 @@ for(const mode of modes){
 }
 console.table(rows)
 const forced=[]
+const perRoute=Math.min(n,Number(process.env.BB_FORCE||6))
 for(let j=0;j<tools.length;j++){
  const list=[]
  for(let dir=0;dir<2;dir++){
- const wins=seeds.slice(0,Math.min(n,6)).map(s=>run(s,'reactive-rich',dir,j)).filter(r=>r.win).length
- list.push(wins)
+ const trial=seeds.slice(0,perRoute).map(s=>run(s,'reactive-rich',dir,j))
+ assert(!trial.some(r=>r.stuck))
+ list.push(trial.filter(r=>r.win).length)
  }
  forced.push({tool:tools[j].short,orchard:list[0],mill:list[1]})
 }
 console.table(forced)
-writeFileSync(out+'/balance-'+base+(timed?'-gold':'')+'.json',JSON.stringify({n,base,timed,rows,forced,all},null,1))
+writeFileSync(out+'/balance-'+base+(timed?'-gold':'')+'.json',JSON.stringify({n,base,timed,perRoute,rows,forced,all},null,1))
 assert(!all.some(r=>r.stuck))
 

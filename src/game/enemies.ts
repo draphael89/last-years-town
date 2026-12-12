@@ -200,7 +200,8 @@ export function think(g:Game){
  if(e.kind==='fisher'&&e.detour?.length&&e.cycle%2===0)e.cd=Math.max(e.cd,9)
  if(--e.cd<=0){
  const pattern=species[e.kind].pattern
- if(e.kind==='shrike'&&e.hp<=e.max*.57){
+ if(e.forwarded&&!e.cycle)warn(g,e,'copy')
+ else if(e.kind==='shrike'&&e.hp<=e.max*.57){
  if(!e.alt){
  e.alt=true;e.cycle=0
  g.record('turn',e.id,'hedge')
