@@ -1,3 +1,4 @@
+import {strike,rings} from './contact'
 import {Ensemble} from './ensemble'
 import {arrangement} from './tune'
 import type {Prefs} from '../game/history'
@@ -11,7 +12,11 @@ export class Score{
  band?:Ensemble
  reflections?:GainNode
  pan=0
+ action?:GainNode
+ lastCrack=-1
  lastHit=-1
+ lastRelease=-1
+ hold=0
  level=-1
  start=0
  beat=0
@@ -29,6 +34,9 @@ export class Score{
  const bus=this.master=c.createGain(),m=this.music=c.createGain(),limiter=c.createDynamicsCompressor()
  limiter.threshold.value=-15;limiter.ratio.value=6;limiter.attack.value=.003;limiter.release.value=.09
  bus.gain.value=1;m.gain.value=.68;m.connect(bus);bus.connect(limiter);limiter.connect(c.destination)
+ this.action=c.createGain()
+ this.action.connect(bus)
+ this.lastCrack=this.lastHit=this.lastRelease=-1;this.hold=0
  const buf=this.noiseBuffer=c.createBuffer(1,c.sampleRate,c.sampleRate),v=buf.getChannelData(0)
  for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1
  this.band=new Ensemble(c,m)
@@ -41,14 +49,17 @@ export class Score{
  damp.connect(tap).connect(echo).connect(pan).connect(bus)
  }
  }
- voice(start:number,end:number,vol:number,span:number,kind:OscillatorType|'hiss',delay=0,music=false){
+ voice(start:number,end:number,vol:number,span:number,kind:OscillatorType|'hiss',delay=0,music=false,background=false){
  const c=this.ctx;if(!c||!music&&!this.prefs.sfx)return
  const t=c.currentTime+delay,env=c.createGain()
  env.gain.setValueAtTime(.0001,t)
  env.gain.linearRampToValueAtTime(vol,t+(music?.012:.002))
+ // Give action sounds a short body before release. A straight exponential
+ // to silence loses the useful transients within the first few milliseconds.
+ if(!music)env.gain.exponentialRampToValueAtTime(vol*(kind==='square'?.29:.49),t+span*.22)
  env.gain.exponentialRampToValueAtTime(.0001,t+span)
  if(music)env.connect(this.music!)
- else{const pan=c.createStereoPanner();pan.pan.value=this.pan;env.connect(pan).connect(this.master!);pan.connect(this.reflections!)}
+ else{const pan=c.createStereoPanner();pan.pan.value=this.pan;env.connect(pan).connect(background?this.action!:this.master!);pan.connect(this.reflections!)}
  if(kind==='hiss'){
  const node=c.createBufferSource(),filter=c.createBiquadFilter()
  node.buffer=this.noiseBuffer!;filter.type='bandpass';filter.frequency.setValueAtTime(start,t);filter.frequency.exponentialRampToValueAtTime(end,t+span)
@@ -59,31 +70,47 @@ export class Score{
  }
  event(f:Fx){
  if(!this.ctx||!this.prefs.sfx)return
- const play=(a:number,b:number,v=.12,d=.1,k:OscillatorType|'hiss'='triangle',t=0)=>this.voice(a,b,v,d,k,t)
+ const now=this.ctx.currentTime
+ const close=f.name==='fire'||f.name==='hit'||f.name==='step'||f.name==='crack'||f.name==='tap'||f.name==='splash'||f.name==='burst'||f.name==='water'
+ const cue=f.name==='warning'||f.name==='beat'||f.name==='steal'||f.name==='snap'||f.name==='ouch'
+ if(cue&&this.action){
+ // Leave space for the next actionable sound. Don't restart the envelope on
+ // each overlapping voice. The tails still sound through the room sends.
+ const hold=now+(f.name==='warning'?.145:f.name==='ouch'?.174:.071)
+ if(hold>=this.hold||f.name==='ouch'){
+ const level=this.action.gain
+ level.cancelScheduledValues(now)
+ level.setTargetAtTime(f.name==='ouch'?.35:f.name==='warning'?.52:.62,now,.006)
+ this.hold=Math.max(hold,this.hold)
+ level.setTargetAtTime(1,this.hold,.066)
+ }
+ }
+ const play=(a:number,b:number,v=.12,d=.1,k:OscillatorType|'hiss'='triangle',t=0)=>this.voice(a,b,v,d,k,t,false,close)
  const trill=(pitches:number[],v=.1)=>pitches.forEach((a,i)=>play(a,a*.998,v,.33,'triangle',.064*i))
  this.pan=Math.max(-.62,Math.min(.62,(f.x-256)/335))
  const m=f.tone
- const signature={band:1175,ink:784,dough:659,feather:1568} as const
+ const signature=rings
  switch(f.name){
- case 'fire':{
- const pitch=Number([218,376,138,106,172,514,282][+m]||410)*(1+Math.random()*.05)
- play(4900,610,.226,.077,'hiss');play(pitch,56,.29,.128);play(1810,830,.04,.032,'square',.009);play(163,64,.185,.15,'sine',.013)
- if(m==='0'){play(2220,1130,.129,.065,'hiss',.021);play(460,197,.085,.092,'triangle',.03)}
- if(m==='4'){play(880,410,.245,.13,'hiss');play(176,81,.21,.23,'sine',.018)}
- if(m==='5'){play(1220,620,.089,.21,'sine',.025);play(1620,740,.055,.24,'sine',.06)}
- if(m==='6'){play(480,212,.068,.18,'sawtooth');play(610,238,.062,.16,'sawtooth',.018)}
- if(m==='3'){play(1320,415,.36,.23,'hiss');play(127,43,.32,.24,'sine');play(2130,420,.17,.14,'hiss',.061)}
- if(m==='2'){play(780,246,.23,.175,'hiss');play(181,392,.14,.084,'sine',.042)}
- if(m==='1')play(930,480,.1,.13,'sine')
- if(f.material){
- const voice=signature[f.material]
- play(voice,voice*.88,.108,.105,'sine',.015)
- play(voice*1.49,voice*1.4,.061,.132,'triangle',.043)
- }
+ case 'fire':strike(f,play);break
+ case 'hit':{
+ if(now-this.lastHit<.029)break
+ this.lastHit=now
+ const thick=f.amount>1
+ const tune=.94+Math.random()*.12
+ play((thick?603:721)*tune,178,.126,.064)
+ play(3300*tune,750,thick?.229:.149,.082,'hiss')
+ play(153,thick?42:77,thick?.183:.103,thick?.181:.106,'sine')
+ if(thick)play(912,525,.112,.064,'triangle',.022)
+ if(m)play(1320,1010,.071,.095,'sine',.01)
  break}
- case 'hit':if(this.ctx.currentTime-this.lastHit<.022)break;this.lastHit=this.ctx.currentTime;play(610,134,.144,.075);play(2700,890,.158,.081,'hiss');play(143,53,.125,.123,'sine');break
- case 'crack':play(1440,990,.027,.065);break
- case 'step':play(460,230,.053,.058,'hiss');break
+ case 'crack':
+ if(now-this.lastCrack<.044)break
+ this.lastCrack=now
+ if(m==='wood'){play(366,140,.083,.066);play(760,340,.127,.106,'hiss')}
+ else if(m==='bounce')play(1440,1830,.055,.096)
+ else play(1740,960,.028,.064)
+ break
+ case 'step':if(m==='land'){play(162,71,.137,.107,'sine');play(686,241,.14,.131,'hiss')}else play(460,230,.052,.058,'hiss');break
  case 'cut':play(3700,610,.178,.095,'hiss');play(738,1110,.077,.085,'triangle',.018);play(123,46,.12,.115,'sine');break
  case 'jump':play(800,4300,.23,.16,'hiss');play(220,520,.09,.088);break
  case 'steal':{
@@ -93,6 +120,10 @@ export class Score{
  case 'ouch':play(340,70,.19,.26,'sawtooth');play(770,110,.35,.29,'hiss');break
  case 'defeat':play(160,48,.31,.25);play(990,160,.34,.26,'hiss');if(m==='nell')trill([392,330,294,220],.22);else if(f.amount>1)trill([392,494,587,784],.152);else play(609,1104,.058,.102);break
  case 'bank':trill([659,989,1318],.052);break
+ case 'beat':
+ if(m==='lift'){play(735,742,.087,.077,'triangle');play(2200,2600,.081,.075,'hiss')}
+ else {play(1108,1105,.107,.151,'triangle');play(2216,2210,.052,.077,'sine')}
+ break
  case 'snap':trill([880,1760],.14);play(1610,680,.106,.092,'square');break
  case 'ready':play(1300,910,.075,.066,'square');play(3200,1800,.11,.055,'hiss',.026);break
  case 'reload':play(620,350,.065,.05,'square');play(2700,900,.15,.12,'hiss',.04);break
@@ -116,7 +147,10 @@ export class Score{
  else if(m==='lob')play(480,210,.124,.22)
  else play(420,870,.117,.24)
  break
- case 'release':play(620,175,.14,.11,'square');play(3100,900,.14,.14,'hiss');break
+ case 'release':
+ if(now-this.lastRelease<.037)break
+ this.lastRelease=now
+ play(825,255,.085,.097,'square');play(3100,900,.168,.139,'hiss');break
  case 'stomp':case 'burst':play(134,46,.36,.31);play(920,85,.38,.25,'hiss');break
  case 'choose':trill([659,880]);break
  case 'heart':case 'clear':trill([392,494,587,784]);break

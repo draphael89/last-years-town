@@ -153,7 +153,18 @@ export function player(g:Game,input:Pad,angle=facing(g,input)){
  }
  p.spent=true
  }
- if(p.reload>0&&--p.reload===0){p.load[p.item]=magazine(p);g.fx('ready',p)}
+ if(p.reload>0){
+ p.reload--
+ if(!p.reload){
+ p.load[p.item]=magazine(p)
+ if(!p.snap)g.fx('ready',p)
+ }else if(!p.spent){
+ // A pickup five ticks before gold, then the downbeat on the first visible frame.
+ // Tied to the reel instead of a timer so a swap, refill or hit-stop stays in sync.
+ const lead=p.reload-windowFor(p).first
+ if(lead===5||lead===0)g.fx('beat',p,0,lead?'lift':'open')
+ }
+ }
  if(input.reload||!p.load[p.item])reload(g)
  const len=Math.hypot(input.x,input.y)
  p.moving=len>.09
