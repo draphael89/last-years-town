@@ -55,16 +55,212 @@ KoooooK
 ..KKK`
 ]
 export const types=['Nailer','Carbon Copy','Cider Press','Tin Roof','Seal Press','Widow’s Shuttle','Wasps’ Nest']
-export function press(type,view){
- let a=new Ink(48,48,P),v=view>4?8-view:view
- const tone=[P,{...P,g:P.u,o:P.U,G:P.T,h:P.u,b:P.l,m:P.z,A:P.T},{...P,g:P.j,G:P.y,o:P.J,b:P.z,A:P.y,h:P.g},{...P,g:P.c,G:P.W,o:P.s,h:P.t,b:P.d,A:P.W},{...P,g:P.i,G:P.w,o:P.V,b:P.P,h:P.a},{...P,g:P.p,G:P.W,o:P.r,b:P.B,h:P.c,m:P.r},{...P,g:P.g,G:P.G,o:P.m,b:P.k,h:P.h,m:P.n}][type]
+const palette={...P,Z:'16172d',q:'eb6235',Q:'c34334',R:'822e44',f:'5e4f77',F:'a7aece',h:'ffcc70',H:'f9f7d1',V:'6d3883',e:'dd91cd',i:'9557b9',M:'243351',X:'185960',Y:'48c5aa',t:'b8ead5'}
+// The moving pieces are re-inked on each mechanism. A posed tool never
+// rotates an upscaled bitmap. The handle joins the white mitt in five views.
+const profiles=[
+`....KKKKKK
+...KghhgggK...KKKK
+..KgHooggggKKKohhK
+.KGhoGGGhoobbgogGK
+KgggboggobDKKbooK
+KboobKKKKDK..KKK
+KWwKKK.bDK
+KcwK..KKK
+.KK`,
+`....KKKKKKKK
+...KWWWHHHhwK
+...KwcchHHHcK
+...KHhHHHHHcK
+.KKKMMMMMMMMKKKKK
+KTulKttttttKuuTTuK
+KUMKKKKKKKKKYuuuXK
+KTTtttttttYYXKKKK
+KWulccMccMccXuK
+KwwKMfMfMfMMXK
+.KK.KKKKKKKKK`,
+`...KKKKKKKKKK
+..KghhhbbbhhhKK
+.KgbooogogggBgKKKK
+KohbghobgghgBogoobK
+KgbbDbbobbbbDKogbgK
+KboobKKKKKbbK.KKKK
+KWWKKDbbbDomK
+KcwK.KbgggoK
+.KK...KKKKK`,
+`..KKK...KKKKKKKKKK
+.KFWFKKKcWHWcWWWFZK
+KFdFFWWWWccccccsMFK
+KMMffXXXXffMMMMMMFK
+KXcFFFFfccFFFFFffMK
+KhnolffffffMMMMMccK
+KWWKKKKMcFFcsKKKKK
+KcwK..KMMMMMK
+.KK....KKKKK`,
+`.....KKKKK.....KKK
+....KWeeeiK...KQQoK
+..KKeeVVVVK..KRQQqK
+.KVehKKVVVKKKKRqqqK
+KVVviKeiiihggoRQoqK
+KKKKiiKVVbboobRQQqK
+KWWKKViVVVKKKKRQRQK
+KcwK.KVVVK...KRQRRK
+.KK...KKK.....KKKK`,
+`..........KKKK
+......KKKKghhhKK
+...KKKhGgbKKKboKKK
+.KKpppoobqqQQQgghoK
+KgGhoorbQQQqqQbbboK
+KboboQpQQqqqqggoKK
+KWwKKKobbKKKKKKK
+KcwK..KKK
+.KK`,
+`......KKKKKKK
+....KKGhhggggK
+...KgggbdoooobK
+..KbbbbbbKKbbbbKKK
+.KgGhhogKggKgggGbK
+KggooogobggboggoK
+KbbbbbbobKKbbgbK
+KGGhhggooooogboK
+KWwKobbbbbbbbKK
+KcwKKgggoooKK
+.KK..KKKKKK`]
+const trimmings=[
+ `.KKKK
+ KghGhK
+ KgHccK
+ KbgogK
+ .KKKK`,
+ `.KKKKKK
+ KHHHHHWK
+ KHccchWK
+ KHWHWHWK
+ KHHHHHcK
+ .KKKKKK`,
+ `.....KK
+ ....KjyK
+ ..KKKjkK
+ .KgGqQqKK
+ KqGqqqqoK
+ KqqoqqQQK
+ KQQQQQQRK
+ .KQQRRRK
+ ..KKKKK`,
+ `..KKKKKKK
+ .KWFHWFFMK
+ KMFfFMfMMK
+ KWFfFFfFMK
+ KMMMMMMMK
+ .KKKKKKK`,
+ `...KKK
+ .KKWHeKK
+ KWeeieiVK
+ KevVVeiVK
+ KViKoKeVK
+ KVVKoKVVK
+ .KKiVVKK
+ ...KKK`,
+ `.KKKKKK
+ KhHhhhoK
+ KbgoggdK
+ .KqqqqK
+ .KHppqK
+ .KqqQQK
+ KgoooobK
+ KoggggoK
+ .KKKKKK`,
+ `KKK...KKK
+ KtTK.KWtK
+ KtYuKYtuK
+ .KYuuuXK
+ ..KuuXK
+ ...KKK`]
+const faceplates=[
+ `..KKK
+ .KgggK
+ KgoooK
+ KggggK
+ .KKKK`,
+ `KKKKKKKKK
+ KHuTuTuTK
+ KMlMlMlMK
+ KlllMlllK
+ KTYTTuTTK
+ .KKKKKKK`,
+ `.KKKKKKK.
+ KogGggggK
+ KbbDbDbbK
+ KbgogogbK
+ KbDbDbDbK
+ .KgggggK
+ ..KKKKK`,
+ `KKKKKKKKKK
+ KFWcfFWcfK
+ KfMKfMfMMK
+ KcfFcFcFfK
+ KMMfMMMfMK
+ KccccccccK
+ KKKKKKKKKK`,
+ `..KKKKK
+ .KqqqoqK
+ KqoooqQQK
+ KqoRRQoQK
+ KqqRRQoRK
+ KQQoqoQRK
+ .KRRRRRK
+ ..KKKKK`,
+ `.KKKKK
+ KgGGghK
+ KgQqqqK
+ KhpqpqK
+ KQqqQQK
+ KggogoK
+ .KKKKK`,
+ `..KKKKK
+ .KGGgggK
+ KbbbobbbK
+ KghgKgggK
+ KqgbKKgbK
+ KbbobbbbK
+ .KgggggK
+ ..KKKKK`]
+const tint=[P,{...P,g:P.u,o:P.U,G:P.T,h:P.u,b:P.l,m:P.z,A:P.T},{...P,g:P.h,G:P.W,o:P.m,b:P.B,A:P.y,h:P.g},{...P,g:P.c,G:P.W,o:P.s,h:P.t,b:P.d,A:P.W},{...P,g:P.i,G:P.w,o:P.V,b:P.P,h:P.a},{...P,g:P.p,G:P.W,o:P.r,b:P.B,h:P.c,m:P.r},{...P,g:P.g,G:P.G,o:P.m,b:P.k,h:P.h,m:P.n}]
+export function press(type,view,pose=0){
+ let a=new Ink(48,48,palette),v=view>4?8-view:view
  const x=[21,26,28,25,26][v],y=[30,28,26,18,12][v]
- a.stamp(x,y,metal[[4,3,0,1,2][v]],tone)
- if(type===1)a.stamp(x+[5,5,5,7,5][v],y+[4,5,-2,3,4][v],'.TT TYU .Ul'.replace('Y','u'),tone)
- if(type===2)a.stamp(x+[0,4,4,5,0][v],y+[0,1,-2,1,4][v],'....jj ..kJ. .kgggk kgGggok kgggook .kooobk ..kkk',tone)
- if(type===3)a.stamp(x+[4,5,8,5,4][v],y+[2,3,0,4,2][v],'.KKKKK KWcWccK KsdsdsK KdddddK .KKKKK',tone)
- if(type===4)a.stamp(x+[1,5,4,4,0][v],y+[3,4,-2,4,5][v],'.ggg. gGogg .obo. .okk.',P)
- if(type===5)a.stamp(x+[2,3,6,4,2][v],y+[5,4,-1,4,1][v],'.KKGGK KGgggK .KrrK .KpprK KrrrpK KggggK .KKKK',tone)
- if(type===6)a.stamp(x+[1,3,7,3,1][v],y+[3,4,-1,3,0][v],'..KKKK. .KgGggK KgKKKKgK KgKggKgK KggKKggK .KoggoK ..KKKK',tone)
+ const jump=pose===1?-1:pose===2?1:0
+ if(v===2){
+ a.stamp(x,y-(type===1||type===6?3:0),profiles[type])
+ if(type===0)a.stamp(x+3,y-3+jump,trimmings[0])
+ if(type===1){
+ a.rect(x+3,y-1,9,2,P.L);a.rect(x+4,y,7,1,P.u)
+ a.stamp(x+3+jump*2,y-5+jump,trimmings[1])
+ }
+ if(type===2)a.stamp(x+4,y-6+jump,trimmings[2])
+ if(type===3){
+ const n=x+10+(pose===1?-2:0)
+ a.rect(n,y-1+jump,7,1,P.K);a.rect(n,y+jump,6,1,P.W)
+ a.rect(n+6,y+1+jump,1,1,P.d)
+ }
+ if(type===4)a.stamp(x+3,y-5+jump,trimmings[4])
+ if(type===5)a.stamp(x+6,y-2+jump,trimmings[5])
+ if(type===6)a.stamp(x+3,y-6+jump,trimmings[6])
+ if(pose===2){
+ a.rect(x+1,y+6,6,2,P.K);a.rect(x+2,y+6,4,1,P.g)
+ a.rect(x+2,y+7,3,2,P.o);a.rect(x+2,y+9,3,1,P.K)
+ }
+ }else{
+ a.stamp(x,y,metal[[4,3,0,1,2][v]],tint[type])
+ const face=faceplates[type],crown=trimmings[type]
+ const w=s=>Math.max(...s.trim().split(/\s+/).map(a=>a.length))
+ const center=[24,33,37,33,29][v]
+ const cx=[24,35,40,37,29][v],cy=[36,34,29,18,12][v]
+ const ny=[29,28,21,17,14][v]
+ const top=()=>a.stamp(center-Math.floor(w(crown)/2),ny+jump-(type===2||type===4?3:1),crown)
+ const front=()=>a.stamp(cx-Math.floor(w(face)/2),cy+(v<2?jump:-jump),face)
+ if(v<2){top();front()}else{front();top()}
+ if(pose===2)a.rect(center-1,ny+6,3,2,P.g)
+ }
  return view>4?a.flip():a
 }

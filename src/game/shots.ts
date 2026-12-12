@@ -29,7 +29,7 @@ export function swarm(g:Game,origin:Point,n=3,power=9,crown=false){
  }
  g.fx('tap',origin,0,'honey')
 }
-export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
+export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null,contact?:Point){
  if(e.hp<=0||e.wait>0||g.done)return
  if(e.meter){if(m==='ink')e.pin=16;testHit(g,e,n,a);return}
  if(e.kind==='cicada'){
@@ -40,7 +40,7 @@ export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
  if(e.hp<.00001)e.hp=0
  if(e.r<14)e.knock=along(a,m==='ink'?4:1.3)
  if(m==='ink')e.pin=e.r>14?16:52
- g.fx('hit',e,a,m||'')
+ g.fx('hit',contact||e,a,m||'',n>=24?2:1)
  if(e.hp<=0){
  e.hp=0;g.fx('defeat',e,a,e.kind,e.r>13?2:1)
  g.freeze=Math.max(g.freeze,e.r>13?3:2)
@@ -204,7 +204,7 @@ export function shots(g:Game){
  activate(g,4,e)
  }
  }
- damage(g,e,applied,a,s.tool===4||has(g,'shellac')&&e.strikes%5===0?'ink':s.mat)
+ damage(g,e,applied,a,s.tool===4||has(g,'shellac')&&e.strikes%5===0?'ink':s.mat,s)
  if(e.hp>0&&has(g,'comb')&&e.strikes%6===0&&s.tool!==7){
  light(g,'comb');swarm(g,p)
  }

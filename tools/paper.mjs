@@ -114,7 +114,7 @@ function philately(who,frame=0){
  f.put(hermit(frame).crop(8,6,27,24),4,16,3)
  }else if(id==='cache'||id==='rack'){
  f.put(animal('pip',0).crop(21,46,25,15),12,53,3)
- if(id==='rack')f.put(press(0,2).crop(27,24,20,12),19,26,3)
+ if(id==='rack')f.put(press(0,2).crop(27,22,20,14),19,26,3)
  else {
  const pkg=new Ink(64,64)
  box(pkg,32,35);f.put(pkg.crop(18,17,27,24),10,3,3)

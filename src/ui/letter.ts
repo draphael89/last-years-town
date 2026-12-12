@@ -7,7 +7,7 @@ export function illustration(key:string,css:string,pix:Pixel){
  const node=document.createElement('canvas')
  const tool=/^tool\d+$/.test(key)
  let [x,y,w,h]=index[tool?key+'-2':key]
- if(tool){x+=21;y+=16;w=27;h=18}
+ if(tool){x+=25;y+=18;w=23;h=18}
  node.width=w;node.height=h;node.className=css
  node.setAttribute('aria-hidden','true')
  node.getContext('2d')!.drawImage(pix.atlas,x,y,w,h,0,0,w,h)

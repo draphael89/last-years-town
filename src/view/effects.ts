@@ -1,4 +1,4 @@
-import type {Game} from '../game/game'
+import {Strokes} from './strokes'
 import type {Fx} from '../game/types'
 import {Pixel} from './pixel'
 import {along,TAU,type Point,vec,prng} from '../game/math'
@@ -9,13 +9,13 @@ export class Effects{
  motes:Mote[]=[]
  scars:Mote[]=[]
  rings:{p:Point,n:number,ttl:number,size:number,c:string}[]=[]
- flashes:{p:Point,n:number,a:number,c:string}[]=[]
+ strokes=new Strokes()
  rng=prng(71)
  kick=vec()
  trauma=0
  shake=vec()
  age=0
- clear(){this.bills=[];this.receipts=[];this.motes=[];this.scars=[];this.rings=[];this.flashes=[];this.trauma=0;this.kick=vec();this.shake=vec()}
+ clear(){this.bills=[];this.receipts=[];this.motes=[];this.scars=[];this.rings=[];this.strokes.reset();this.trauma=0;this.kick=vec();this.shake=vec()}
  scatter(p:Point,n:number,palette:string[],speed=1,life=20,kind='spark',a=0,arc=TAU){
  for(let i=0;i<n;i++){
  const v=along(a+(this.rng()-.5)*arc,(.34+this.rng())*speed)
@@ -25,16 +25,16 @@ export class Effects{
  pulse(p:Point,size:number,c:string,ttl=13){this.rings.push({p,n:ttl,ttl,size,c})}
  trigger(f:Fx,reduced:boolean){
  const gold=['#fff6a2','#ffa637','#ffe476','#fffce4'],mint=['#5dfae2','#d4fff1','#7adac2'],warm=['#ffab46','#e4763c','#fff086','#763c32'],red=['#ff275b','#ff9493','#ffdc86']
+ this.strokes.strike(f,reduced)
  const a=f.angle,o=f.tone
  let shake=0
  switch(f.name){
  case 'fire':{
  const c=f.material||o==='1'?mint:gold
- this.flashes.push({p:f,a,c:c[0],n:4})
- this.scatter(f,6,c,1.7,10,'spark',a,1.4);this.scatter(f,1,warm,.9,32,'chip',a+1.9,.65)
- if(!reduced)this.kick=along(a+Math.PI,f.amount>1?2:o==='3'?1.8:.96)
+ this.scatter(f,3,c,1.7,10,'spark',a,1.4);this.scatter(f,1,warm,.9,32,'chip',a+1.9,.65)
+ if(!reduced&&f.amount>0)this.kick=along(a+Math.PI,(f.amount>1?1.38:1)*[1.15,.74,1.5,1.96,1.61,.66,.81][+o])
  break}
- case 'hit':this.scatter(f,6,o?mint:gold,1.8,10,'spark',a,3.6);break
+ case 'hit':this.scatter(f,f.amount>1?7:3,o?mint:gold,1.95,11,'spark',a,2.4);break
  case 'defeat':
  if(!reduced&&o!=='nell'){
  this.receipts.push({x:f.x,y:f.y,n:42})
@@ -74,9 +74,10 @@ export class Effects{
  this.scars=this.scars.slice(-65)
  this.motes=this.motes.filter(m=>m.life>0).slice(-350)
  this.rings=this.rings.filter(m=>--m.n>0)
- this.flashes=this.flashes.filter(m=>--m.n>0)
+ this.strokes.step()
  }
  ground(v:Pixel){
+ this.strokes.ground(v)
  v.alpha(.56,()=>{for(const m of this.scars)v.rect(m.x,m.y+7,m.size+1,1,m.col)})
  }
  draw(v:Pixel){
@@ -96,11 +97,6 @@ export class Effects{
  const x=receipt.x+(58-receipt.x)*dx,y=receipt.y+(41-receipt.y)*dy-18*Math.sin(u*Math.PI)
  v.alpha(.86,()=>v.sprite('stamp',x-7,y-5))
  }
- for(const f of this.flashes){
- let p=f.p,t=along(f.a,8),x=p.x+t.x,y=p.y+t.y
- v.light(x,y,22,'#f9903f6a')
- for(let k=0;k<5;k++){const e=along(f.a+k*TAU/5,f.n*(k===0?3.2:1.7));v.line(x,y,x+e.x,y+e.y,f.c,2)}
- v.diamond(x,y,f.n,'#fffcc1')
- }
+ this.strokes.draw(v)
  }
 }

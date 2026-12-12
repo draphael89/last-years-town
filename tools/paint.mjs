@@ -1,3 +1,4 @@
+import {sparks} from './sparks.mjs'
 import {under} from './summer.mjs'
 import {stamps17} from './ida.mjs'
 import {linens} from './linen.mjs'
@@ -43,7 +44,8 @@ for(let coat=0;coat<4;coat++){
  }else add('nell'+coat+'-'+v+'-'+tag+i,a)
  }}
 }
-for(let i=0;i<types.length;i++)for(let j=0;j<5;j++)add('tool'+i+'-'+j,press(i,j))
+for(let i=0;i<types.length;i++)for(let j=0;j<5;j++)for(let t=0;t<3;t++)add(['tool','kick','load'][t]+i+'-'+j,press(i,j,t))
+sparks(add)
 for(let f=0;f<3;f++){add('crab'+f,hermit(f));add('tiny'+f,hermit(f,1))}
 for(let k of cast)for(let f=0;f<=4;f++){
  add(k+f,animal(k,f))

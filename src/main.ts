@@ -62,6 +62,7 @@ async function boot(){
  if(world.entered!==g.entered){world.fx.clear();world.entered=g.entered}
  this.worldTime++;world.fx.step()
  g.step(input)
+ if(user.prefs.motion&&g.p.dash&&!g.freeze)world.fx.strokes.trace(g.p)
  this.flush();this.steps++
  }
  flush(){

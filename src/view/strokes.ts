@@ -1,0 +1,81 @@
+import {cel,clocks,type Pixel} from './pixel'
+import {along,sector,dist,type Point} from '../game/math'
+import type {Hero,Fx} from '../game/types'
+
+type Stroke=Point&{key:string,t:number,flip:boolean,ink:boolean,heavy:boolean}
+type Trail=Point&{key:string,t:number,flip:boolean,tint:string}
+type Fragment=Point&{t:number,tone:string,kind:'claim'|'dust'}
+const heads=[[0,10],[12,9],[19,-1],[13,-10],[5,-15]]
+const weight=[4,3,5,6,5,3,2]
+export const recoil=(item:number,t:number)=>[0,-.18,-.12,.25,.63,.94,1][Math.min(6,t)]*(weight[item]??4)
+function view(angle:number){
+ const s=sector(angle)
+ return {k:s>4?8-s:s,flip:s>4}
+}
+// Keep motion samples on the simulation clock. At 120 Hz two paints may draw
+// one frame. At 30 Hz the turn still leaves the correct path on the street.
+export class Strokes{
+ laps:Trail[]=[]
+ marks:Stroke[]=[]
+ feet:Fragment[]=[]
+ clears:Fragment[]=[]
+ reset(){this.laps=[];this.marks=[];this.feet=[];this.clears=[]}
+ step(){
+ this.laps=this.laps.filter(f=>++f.t<8)
+ this.marks=this.marks.filter(f=>++f.t<(f.key.startsWith('flash')?5:7))
+ this.feet=this.feet.filter(f=>++f.t<12)
+ this.clears=this.clears.filter(f=>++f.t<21)
+ }
+ trace(p:Hero){
+ if(p.dash<7||p.dash%2!==0)return
+ const {k,flip}=view(p.dashAngle)
+ const i=cel(clocks.roll,(24-p.dash)*1000/60)
+ this.laps.push({x:p.x,y:p.y,t:0,flip,key:'nell'+p.coat+'-'+k+'-roll'+i,tint:p.tagged?'#79ffeb':'#ffdf72'})
+ }
+ strike(f:Fx,reduced:boolean){
+ const {k,flip}=view(f.angle)
+ if(f.name==='fire'){
+ const tool=+f.tone
+ const main=f.amount>0
+ const offset=along(f.angle,-(main?7+recoil(tool,6):0))
+ const [cx,cy]=heads[k]
+ const x=f.x+offset.x+(flip?-cx-1:cx),y=f.y+offset.y+cy
+ this.marks.push({x,y,t:0,flip,ink:!!f.material,key:'flash'+tool+'-'+k+'-',heavy:f.amount>1})
+ }else if(f.name==='hit'){
+ // A fan landing on one cheek makes one strong contact print.
+ const close=this.marks.find(m=>m.t<2&&m.key.startsWith('strike')&&dist(m,f)<13)
+ if(close){close.heavy=true;return}
+ this.marks.push({x:f.x,y:f.y,t:0,flip,ink:!!f.tone,key:'strike'+(+!!f.tone)+'-'+k+'-',heavy:f.amount>1})
+ }else if(!reduced&&(f.name==='cut'||f.name==='step'&&f.tone==='land'||f.name==='jump')){
+ this.feet.push({x:f.x,y:f.y+7,t:0,kind:'dust',tone:f.name})
+ }else if(f.name==='defeat'&&f.tone!=='nell'){
+ this.clears.push({x:f.x,y:f.y,t:0,kind:'claim',tone:f.tone})
+ }
+ }
+ ground(v:Pixel){
+ for(const f of this.feet){
+ const frame=Math.floor(f.t/3)
+ v.alpha((1-f.t/15)*(f.tone==='cut'?.58:.78),()=>v.sprite('dust'+frame,f.x-22,f.y-12))
+ }
+ for(let i=0;i<this.laps.length;i++){
+ const m=this.laps[i],u=1-m.t/8
+ if(m.t===0)continue
+ v.alpha(.245*u,()=>v.sprite(m.key,m.x-24,m.y-30,m.flip,true))
+ const b=this.laps[i+1]
+ if(b&&dist(m,b)<19)v.alpha(.66*u,()=>v.line(m.x,m.y+1,b.x,b.y+1,m.tint,2))
+ }
+ for(const m of this.clears){
+ const frame=Math.min(3,m.t>>2)
+ v.alpha(Math.min(1,(21-m.t)/10),()=>v.sprite('claim'+frame,m.x-19,m.y-19))
+ }
+ }
+ draw(v:Pixel){
+ for(const m of this.marks){
+ const flash=m.key.startsWith('flash'),size=flash?23:20
+ const t=m.t
+ const i=flash?(t===0?0:t<3?1:2):(t<1?0:t<3?1:t<5?2:3)
+ if(t<2&&(flash||m.heavy))v.light(m.x,m.y,m.heavy?28:18,m.ink?'#6cfdd447':'#ffad4770')
+ v.sprite(m.key+i,m.x-size+(flash&&!m.flip?1:0),m.y-size+(flash?1:0),m.flip)
+ }
+ }
+}

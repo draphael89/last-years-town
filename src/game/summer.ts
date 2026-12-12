@@ -67,7 +67,7 @@ function help(g:Game,n:Night,e:Enemy){
  const a=aim(n.hand,e)
  const fan=tool===3?5:tool===6?3:1
  const tone=tools[tool]
- g.fx('fire',n.hand,a,String(tool),1)
+ g.fx('fire',n.hand,a,String(tool),0)
  for(let k=0;k<fan;k++){
  const s=bolt(g,n.hand,a+(k-(fan-1)/2)*.089,Math.max(5,tone.speed),'nell',null,24/fan)
  s.tool=tool;s.chain=true;s.partner=true

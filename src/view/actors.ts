@@ -1,3 +1,4 @@
+import {recoil} from './strokes'
 import {onGrip,husk,grip,nightDoor,doorAt,EXPOSURE} from '../game/summer'
 import {hasRace,bankReach} from '../game/terrain'
 import {pressure} from '../game/practice'
@@ -19,14 +20,18 @@ export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:
  const clip=dash?'roll':p&&p.hurt>5?'hurt':p?.moving?'run':'idle'
  const i=cel(clocks[clip],clip==='roll'?(24-dash)*1000/60:clip==='hurt'?(16-p!.hurt)*1000/60:clip==='run'?p!.walk*11.59:time*1000/60)
  const x=Math.round(at.x)-24,y=Math.round(at.y)-30,flash=!!p&&p.hurt>13
- const a=along(angle,-Math.max(0,(p?.kick||0)-2))
+ const a=along(angle,-recoil(item,p?.kick||0))
  const moves=clip==='run',pace=moves?sector(p!.travel):dir
  const lean=(s:number)=>s===0||s===4?0:s>4?-1:1
  const bx=x+Math.round(a.x*.3)+(moves?lean(pace)-lean(dir):0)
  const by=y+Math.round(a.y*.3)
  const rise=moves?[0,1,0,-2,0,1,0,-2][i]:0
  const tool=()=>{
- if(!dash&&!pacifist)v.sprite('tool'+item+'-'+k,bx+a.x,by+a.y+(p?.reload?2:rise),flip,flash)}
+ if(!dash&&!pacifist){
+ const pose=p?.kick&&p.kick>=4?'kick':p?.reload&&p.reload>4?'load':'tool'
+ v.sprite(pose+item+'-'+k,bx+a.x,by+a.y+(p?.reload?2:rise),flip,flash)
+ }
+ }
  if(k>=3)tool()
  if(moves){
  const foot=pace>4?8-pace:pace
