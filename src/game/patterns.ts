@@ -9,7 +9,7 @@ export const CONTACT=4
 export const SPLASH=13
 export const rushWidth=(e:Enemy)=>e.r+CONTACT
 export const quickness=(g:Game)=>(g.room.index>2?1.08:1)*(g.isHard?1.08:1)
-export type Ray={angle:number,speed:number,curve:number,material:Material,origin?:Point}
+export type Ray={registered?:boolean,angle:number,speed:number,curve:number,material:Material,origin?:Point}
 export const wakeGap=(e:Enemy)=>e.target.y>159?122:199
 export const wakeSide=(e:Enemy)=>e.target.x<TRENCH?-1:1
 // At the tell, commit to a path. A disappearing box cannot extend a committed
@@ -37,6 +37,14 @@ export function volley(g:Game,e:Enemy){
  for(let j=0;j<n;j++)rays.push({angle:e.heading+(j-(n-1)/2)*step,speed:speed*quickness(g),material,curve})
  }
  switch(e.attack){
+ case 'parcel':{
+ // A letter down the middle. Two spreading wings leave space either
+ // side to walk, opening where the player's eyes follow the seal.
+ rays.push({angle:e.heading,speed:1.78*quickness(g),curve:0,material:'band',registered:true})
+ for(const side of [-1,1])for(let i=0;i<3;i++){
+ rays.push({angle:e.heading+side*(.23+i*.26),speed:(1.41+i*.11)*quickness(g),curve:side*(.008+i*.001),material:'feather'})
+ }
+ break}
  case 'chorus':{
  // Seventeen plates, one purposeful double-width rest.
  for(let i=0;i<17;i++)rays.push({angle:e.heading+(i-8)*TAU/18,speed:1.54*quickness(g),curve:e.cycle%2?.008:-.008,material:'feather'})

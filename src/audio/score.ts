@@ -16,6 +16,7 @@ export class Score{
  paidAt=-1
  lastCrack=-1
  lastHit=-1
+ lastHeavy=-1
  lastRelease=-1
  hold=0
  level=-1
@@ -37,7 +38,7 @@ export class Score{
  bus.gain.value=1;m.gain.value=.68;m.connect(bus);bus.connect(limiter);limiter.connect(c.destination)
  this.action=c.createGain()
  this.action.connect(bus)
- this.lastCrack=this.lastHit=this.lastRelease=-1;this.hold=0
+ this.lastCrack=this.lastHit=this.lastHeavy=this.lastRelease=-1;this.hold=0
  const buf=this.noiseBuffer=c.createBuffer(1,c.sampleRate,c.sampleRate),v=buf.getChannelData(0)
  for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1
  this.band=new Ensemble(c,m)
@@ -94,14 +95,21 @@ export class Score{
  switch(f.name){
  case 'fire':strike(f,play);break
  case 'hit':{
- if(now-this.lastHit<.029)break
- this.lastHit=now
  const thick=f.amount>1
+ if(now-(thick?this.lastHeavy:this.lastHit)<.029)break
+ if(thick)this.lastHeavy=now
+ this.lastHit=now
  const tune=.94+Math.random()*.12
  play((thick?603:721)*tune,178,.126,.064)
  play(3300*tune,750,thick?.229:.149,.082,'hiss')
  play(153,thick?42:77,thick?.183:.103,thick?.181:.106,'sine')
  if(thick)play(912,525,.112,.064,'triangle',.022)
+ if((f.contact?.hits||0)>=4){
+ // A full hand of roof tiles buckles. A high edge follows the low snap.
+ play(278,69,.142,.112,'triangle',.009)
+ play(1530,2620,.115,.064,'hiss',.033)
+ play(1240,1180,.057,.147,'sine',.044)
+ }
  if(m)play(1320,1010,.071,.095,'sine',.01)
  break}
  case 'crack':
@@ -140,7 +148,12 @@ export class Score{
  play(1175,1173,.125,.435,'sine',.226)
  }
  break}
- case 'bank':trill([659,989,1318],.052);break
+ case 'bank':
+ if(m==='signed'){
+ play(121,57,.175,.154,'sine',.125);play(730,190,.13,.08,'hiss',.118)
+ for(const [i,hz] of [660,880,1109,1320].entries())play(hz,hz,.084,.245,'triangle',.14+i*.075)
+ }else trill([659,989,1318],.052)
+ break
  case 'beat':
  if(m==='lift'){play(735,742,.087,.077,'triangle');play(2200,2600,.081,.075,'hiss')}
  else {play(1108,1105,.107,.151,'triangle');play(2216,2210,.052,.077,'sine')}
@@ -150,6 +163,10 @@ export class Score{
  case 'reload':play(620,350,.065,.05,'square');play(2700,900,.15,.12,'hiss',.04);break
  case 'warning':
  if(m==='time'){play(535,370,.187,.27,'triangle');play(218,139,.192,.35);play(815,801,.107,.115,'sine',.115)}
+ else if(m==='parcel'){
+ for(let j=0;j<4;j++){play(1890,580,.075,.072,'hiss',j*.084);play(164+j*41,109+j*39,.067,.086,'triangle',j*.084)}
+ play(370,550,.109,.216,'sine',.19);play(659,616,.095,.165,'triangle',.42)
+ }
  else if(m==='chorus'||m==='parade'||m==='shiver'){
  const tone=m==='chorus'?465:m==='shiver'?740:554
  for(let j=0;j<3;j++){
@@ -169,6 +186,7 @@ export class Score{
  else play(420,870,.117,.24)
  break
  case 'release':
+ if(m==='parcel'){play(1670,340,.143,.205,'hiss');play(314,121,.125,.128);play(880,836,.061,.23,'sine',.08);break}
  if(now-this.lastRelease<.037)break
  this.lastRelease=now
  play(825,255,.085,.097,'square');play(3100,900,.168,.139,'hiss');break

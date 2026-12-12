@@ -38,7 +38,14 @@ export class Effects{
  this.scatter(f,3,c,1.7,10,'spark',a,1.4);this.scatter(f,1,warm,.9,32,'chip',a+1.9,.65)
  if(!reduced&&f.amount>0)this.kick=along(a+Math.PI,(f.amount>1?1.38:1)*[1.15,.74,1.5,1.96,1.61,.66,.81][+o])
  break}
- case 'hit':this.scatter(f,f.amount>1?7:3,o?mint:gold,1.95,11,'spark',a,2.4);break
+ case 'hit':{
+ const stack=(f.contact?.hits||0)>=4
+ this.scatter(f,f.amount>1?7:3,o?mint:gold,stack?2.65:1.95,11,'spark',a,2.4)
+ if(stack&&!reduced){
+ this.pulse(f,14,'#fff3a69e',7)
+ this.scatter(f,4,warm,1.65,16,'chip',a,1.4)
+ }
+ break}
  case 'defeat':
  if(!reduced&&o!=='nell'){
  this.receipts.push({x:f.x,y:f.y,n:42})

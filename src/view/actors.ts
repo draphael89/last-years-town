@@ -195,6 +195,18 @@ function telegraph(v:Pixel,e:Enemy,t:number){
  const last=trace[Math.min(trace.length-1,end-1)]
  v.diamond(last.x,last.y,1,c)
  }
+ if(k==='parcel'){
+ const trace=e.traces[0]
+ const last=trace[trace.length-1]
+ // Index the contested lane with the same seal the carrier holds.
+ v.line(last.x,last.y,e.target.x,e.target.y,'#5b162daa',2,2,6)
+ v.line(last.x,last.y,e.target.x,e.target.y,c,1,2,6)
+ v.oval(last.x,last.y,6,4,dark)
+ v.rect(last.x-4,last.y-3,9,7,c)
+ v.line(last.x-4,last.y-3,last.x,last.y,dark)
+ v.line(last.x+4,last.y-3,last.x,last.y,dark)
+ v.rect(last.x-1,last.y,3,2,'#ff254b')
+ }
  if(k==='pin')for(const x of pins(e)){
  v.rect(x-7,64,15,194,'#ff275d38')
  v.line(x,67,x,257,dark,2,5,4);v.line(x,67,x,257,c,1,5,4)
@@ -220,7 +232,7 @@ function enemy(v:Pixel,e:Enemy,t:number,g:Game,motion:boolean){
  const offset=along(hit?.angle||0,flinch)
  v.c.save()
  v.c.translate(Math.round(offset.x),Math.round(offset.y-Math.max(0,flinch)*.6))
- const f=e.wind?(e.kind==='beaver'||e.kind==='dormouse'||e.kind==='heron')&&e.wind<=18?5:3:e.charge||e.stun>5?4:[0,1,0,2][Math.floor(e.walk/4)%4]
+ const f=e.wind?(e.kind==='beaver'||e.kind==='dormouse'||e.kind==='heron'||e.kind==='pangolin')&&e.wind<=18?5:3:e.charge||e.stun>5?4:[0,1,0,2][Math.floor(e.walk/4)%4]
  let k=e.kind as string
  if(k==='shrike'&&e.wind)k+=e.attack
  if(e.kind==='shrike'&&e.alt){
@@ -262,7 +274,7 @@ function enemy(v:Pixel,e:Enemy,t:number,g:Game,motion:boolean){
  v.line(e.x-6,e.y+9,e.x+6,e.y+9,'#ff467e',1)
  }
  if(e.wind){
- const x=e.x+(e.kind==='baker'?17:e.kind==='heron'?(e.dir<0?26:-26):e.kind==='barnaby'?24:e.kind==='shrike'?30:e.kind==='beaver'||e.kind==='dormouse'?14:0),y=e.y-(e.r>=14?36:e.kind==='baker'?23:28)
+ const x=e.x+(e.kind==='baker'?17:e.kind==='heron'?(e.dir<0?26:-26):e.kind==='barnaby'?24:e.kind==='shrike'?30:e.kind==='pangolin'?-e.dir*15:e.kind==='beaver'||e.kind==='dormouse'?14:0),y=e.y-(e.r>=14?36:e.kind==='baker'?23:28)
  const u=1-e.wind/e.duration
  v.diamond(x,y,6,dark);v.diamond(x,y,5,u>.72?pale:danger)
  v.rect(x-1,y-3,2,4,dark);v.rect(x-1,y+2,2,1,dark)
@@ -339,7 +351,12 @@ function bullets(g:Game,v:Pixel){
  v.line(d.x,d.y,d.x+t.x,d.y+t.y,c,2)
  }
  }
- for(let s of g.shots)if(s.owner!=='nell')projectile(v,s.x,s.y,s.mat||'ink')
+ for(let s of g.shots)if(s.owner!=='nell'){
+ if(s.registered){
+ v.oval(s.x+1,s.y+6,6,2,'#40132966')
+ v.sprite('registered'+Math.floor(s.age/3)%4,s.x-8,s.y-6)
+ }else projectile(v,s.x,s.y,s.mat||'ink')
+ }
 }
 export function board(v:Pixel,x:number,y:number){
  for(let s of [-1,1]){

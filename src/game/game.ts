@@ -64,6 +64,7 @@ export class Game{
  waterMax=0
  refills=0
  topUp=0
+ express=false
  redrawn=false
  shell=-1
  tea=false
@@ -140,10 +141,10 @@ export class Game{
  this.deferred={reload:false,pin:false,use:false,aim:null}
  this.docket=docket()
  this.spark.fill(0);this.flare.fill(0);this.rafters=0
- this.reveal=0;this.dialog=null;this.night=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
+ this.reveal=0;this.dialog=null;this.night=null;this.screen=null;this.tea=false;this.express=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
- Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,bend:undefined,rollAim:undefined,cut:false,address:undefined,bufferAngle:undefined,fireAngle:undefined,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
+ Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,bend:undefined,rollAim:undefined,cut:false,registered:false,tagged:false,address:undefined,bufferAngle:undefined,fireAngle:undefined,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
  this.p.load=this.p.load.map((_,i)=>magazine(this.p,i))
  this.onChange()
  }

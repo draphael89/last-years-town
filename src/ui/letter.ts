@@ -1,6 +1,6 @@
 import {forecast,pairs} from '../game/tandem'
 import {tools} from '../game/items'
-import {keepsakes} from '../game/fortune'
+import {keepsakes,parcel} from '../game/fortune'
 import type {Game} from '../game/game'
 import type {Prefs} from '../game/history'
 import type {Pixel} from '../view/pixel'
@@ -61,6 +61,8 @@ export function unpack(panel:HTMLElement,pix:Pixel,g:Game,index:number){
  panel.dataset.opened=String(index)
  const icon=choice.icon||'stamp',tool=/^tool[1-6]$/.test(icon)
  const link=forecast(g,icon)
+ const both=tool&&g.express&&g.room.index===3
+ const plus=both?parcel(g).charm:-1
  const p=g.p
  const art=document.createElement('div')
  art.className='unwrapped'
@@ -69,11 +71,13 @@ export function unpack(panel:HTMLElement,pix:Pixel,g:Game,index:number){
  const tag=document.createElement('div');tag.className='tag'
  const text=document.createElement('span'),line=document.createElement('div')
  const bonus=icon==='lunch'?'Lunch':icon==='redirect'?'New mail':icon.startsWith('perk')?'Upgrade':'Keepsake'
- text.textContent=link?.name||(tool?'Replaces':bonus)
+ text.textContent=link?.name||(both?'Both gifts':tool?'Replaces':bonus)
  if(link){
  const slot=pairs.findIndex(l=>l.name===link.name)
  const relic=keepsakes.findIndex(k=>pairs[slot].id===k.id)
  line.append(illustration('tool'+slot,'',pix),'+',illustration('relic'+relic,'',pix))
+ }else if(both){
+ line.append(illustration(icon,'',pix),'+',illustration('relic'+plus,'',pix))
  }else if(tool){
  line.append(illustration('tool'+p.item,'',pix),tools[p.item].short)
  }else if(icon==='lunch'){
@@ -88,7 +92,7 @@ export function unpack(panel:HTMLElement,pix:Pixel,g:Game,index:number){
  panel.append(art)
  const note=panel.querySelector('p')
  if(note){
- note.textContent=tool?'Replaces '+tools[p.item].name+' in hand.':icon==='lunch'?p.max-p.hp===1?'One heart missing. The other will go to waste.':'Eat now to recover two hearts.':icon==='redirect'?'One more parcel. This one goes back.':link?'You already have its matching tool.':icon.startsWith('perk')?'Lasts until next spring.':'Keep your tools. Add this keepsake.'
+ note.textContent=both?'Get '+keepsakes[plus].name+' too. Replaces '+tools[p.item].short+'.':tool?'Replaces '+tools[p.item].name+' in hand.':icon==='lunch'?p.max-p.hp===1?'One heart missing. The other will go to waste.':'Eat now to recover two hearts.':icon==='redirect'?'One more parcel. This one goes back.':link?'You already have its matching tool.':icon.startsWith('perk')?'Lasts until next spring.':'Keep your tools. Add this keepsake.'
  }
  if(change)g.fx('paper',p)
 }

@@ -177,7 +177,7 @@ export function player(g:Game,input:Pad,angle=facing(g,input)){
  p.momentum=p.moving?Math.min(40,p.momentum+1):Math.max(0,p.momentum-6)
  if(p.moving)p.travel=Math.atan2(input.y,input.x)
  if(p.buffer&&!p.dashCD){
- p.buffer=0;p.dash=24;p.dashCD=p.perks.includes(0)?31:39;p.dashAngle=p.bufferAngle??(p.moving?p.travel:p.angle);p.bufferAngle=undefined;p.bend=undefined;p.cut=false;p.address=undefined;p.tagged=false;p.bonus=84;p.nextEcho=true;g.fx('jump',p,p.dashAngle);g.stats.dodges++
+ p.buffer=0;p.dash=24;p.dashCD=p.perks.includes(0)?31:39;p.dashAngle=p.bufferAngle??(p.moving?p.travel:p.angle);p.bufferAngle=undefined;p.bend=undefined;p.cut=false;p.registered=false;p.address=undefined;p.tagged=false;p.bonus=84;p.nextEcho=true;g.fx('jump',p,p.dashAngle);g.stats.dodges++
  }
  const before=pos(p)
  if(p.dash>0){

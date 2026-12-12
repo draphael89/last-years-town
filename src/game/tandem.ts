@@ -1,7 +1,7 @@
 import type {Game} from './game'
 import type {Point} from './math'
 import {tools} from './items'
-import {keepsakes,has,type Relic} from './fortune'
+import {keepsakes,has,parcel,type Relic} from './fortune'
 
 // Indexed by the actual tool in use. One special interaction per tool.
 // Every keepsake also keeps its ordinary effect on both tools.
@@ -22,7 +22,9 @@ export function pairFor(g:Game,i=g.p.item){
 export function forecast(g:Game,icon?:string){
  if(!icon)return
  if(/^tool[0-6]$/.test(icon)){
- const info=pairFor(g,Number(icon.slice(4)))
+ const slot=Number(icon.slice(4))
+ const newPair=g.express&&g.dialog?.id==='cache'&&pairs[slot]?.id===keepsakes[parcel(g).charm]?.id
+ const info=newPair?pairs[slot]:pairFor(g,slot)
  if(info)return {name:info.name,rule:info.rule,offer:info.offer}
  }
  if(/^relic\d+$/.test(icon)){
