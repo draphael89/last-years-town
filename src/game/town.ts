@@ -132,13 +132,17 @@ function reward(g:Game){
  if(g.p.pocket.includes(t))t=[1,2,3,4].filter(n=>!g.p.pocket.includes(n))[(g.room.seed>>>1)%(Math.max(1,5-g.p.pocket.length))]??0
  let list=benefits.map((_,i)=>i).filter(i=>!g.p.perks.includes(i))
  const i=list[(g.room.seed+g.year.number)%list.length]
- const choices:Option[]=t?[option(tools[t].name,tools[t].effect,()=>{equip(g,t);g.cache=true},'tool'+t)]:[option('Spare stamps','Take 6 stamps.',()=>{g.cash+=6;g.cache=true})]
+ const both=j===3&&g.express&&charm!==undefined
+ const choices:Option[]=t?[option((both?'Both · ':'')+tools[t].name,tools[t].effect,()=>{
+ equip(g,t)
+ if(both){award(g,charm);g.record('both',t,keepsakes[charm].id)}
+ g.cache=true},'tool'+t)]:[option('Spare stamps','Take 6 stamps.',()=>{g.cash+=6;g.cache=true})]
  if(registered&&charm!==undefined)choices.push(option(keepsakes[charm].name,keepsakes[charm].effect,()=>{award(g,charm);g.cache=true},'relic'+charm))
  if(i!==undefined&&!registered)choices.push(option(benefits[i].name,benefits[i].text,()=>{givePerk(g.p,i);g.cache=true;g.fx('choose',g.p)},'perk'+i))
  if(g.p.hp<g.p.max)choices.push(option('Packed lunch','Mend two hearts.',()=>{heal(g,2);g.cache=true},'lunch'))
  const cost=postage(g)
  if(!g.redrawn&&g.cash>=cost)choices.push(option('Redelivery · '+cost+' stamps','Reopen with a different tool and a guaranteed keepsake.',()=>{g.cash-=cost;g.redrawn=true;reward(g)},'redirect'))
- g.show({id:'cache',title:g.redrawn?'Second delivery':registered?'Registered mail':'Unclaimed parcel',by:'Take one  /  '+g.cash+' stamps',body:'A new tool replaces the one in hand. Keepsakes stack.',choices,cancel:true})
+ g.show({id:'cache',title:both?'Signed for':g.redrawn?'Second delivery':registered?'Registered mail':'Unclaimed parcel',by:(both?'Pella’s post  /  ':'Take one  /  ')+g.cash+' stamps',body:'A new tool replaces the one in hand. Keepsakes stack.',choices,cancel:true})
 }
 function rescue(g:Game,id:Resident){
  const t=tenants[id]
@@ -155,7 +159,7 @@ function land(g:Game){
  if(g.room.index===2&&g.stock.length>1)g.stock.push(...g.stock.splice(0,2))
  if(g.room.index===3&&g.stock.length>1)g.stock.push(...g.stock.splice(0,2))
  if(g.room.index!==4&&!g.book.saved.includes(id))rescue(g,id)
- else if(g.room.index!==4)g.say('Street clear · a parcel by the shed')
+ else if(g.room.index!==4)g.say(g.express?'Pella left both gifts by the shed':'Street clear · a parcel by the shed')
  if(g.room.index===3&&g.partner)g.say('She kept your key · root stairs on the left',184)
  if(g.room.index===4)g.say(g.night?'Ida left the bills on the desk':'Take the charter from the desk')
 }
@@ -187,15 +191,17 @@ function send(g:Game,index:number){
  if(index&&g.room.index===1)group.pop()
  for(const [i,{kind,point}] of group.entries()){
  const parcel=g.room.place==='autumn'&&!index&&!i?g.room.old:null
- const e=spawn(g,kind,point,(index?20:23)+i*11,24+i*14,parcel?.tool,parcel?.coat)
+ const rain=!index&&g.room.place==='rain'
+ const e=spawn(g,kind,point,(index?20:23)+i*11+(rain&&i?34:0),kind==='pangolin'?1:24+i*14,parcel?.tool,parcel?.coat)
  if(parcel)e.forwarded=true
  }
+ if(g.room.index===3&&index===1&&!g.express)g.say(g.branch?'The mill flooded our street · jump the stream to reload':'Your apple seeds took root · dodge for a burst',156)
  g.wave=index+1;g.waveAt=g.time;g.next=0
  g.record('wave',index+1,group.map(x=>x.kind).join('/'))
  if(index&&g.room.index===1){g.fx('burst',SHED,0,'box',15);g.pinned=0;g.pinUsed=false}
 }
 export function begin(g:Game){
- if(g.room.index===3)g.say(g.branch?'The mill flooded our street · jump the stream to reload':'Your apple seeds took root · dodge for a burst',184)
+ if(g.room.index===3)g.say('Dodge through Pella’s letter and turn to take both gifts',174)
  if(g.room.index===2)g.say(g.branch?'Jump the stream to reload and stop a wave':'Dodge for the apple before the dormouse takes it',172)
  if(g.room.index===4)g.say(g.room.wet?'Run to the water to wash away ink':'The pump is dry. You sent the water upstairs.',220)
  if(g.room.index===1){

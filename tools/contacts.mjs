@@ -9,8 +9,8 @@ await browser(async p=>{
  const {spawn,warn}=await import('/src/game/enemies.ts')
  const {vec}=await import('/src/game/math.ts')
  const {makeCanvas}=await import('/src/view/pixel.ts')
- const sheet=makeCanvas(1440,1248)
- const kinds=['squirrel','baker','crow','fisher','beaver','dormouse','barnaby','shrike','cuckoo','heron','hare','cicada']
+ const sheet=makeCanvas(1440,1352)
+ const kinds=['squirrel','baker','crow','fisher','beaver','dormouse','barnaby','shrike','cuckoo','heron','hare','cicada','pangolin']
  for(let [j,kind]of kinds.entries()){
  g.enter(2,'mill');g.time=2;g.transition=0;g.blocks=[];g.enemies=[]
  const e=spawn(g,kind,vec(256,137),0,200)
@@ -20,7 +20,7 @@ await browser(async p=>{
  const sample=i=>{scene.draw();sheet.drawImage(view.v.c.canvas,209,86,100,69,i*160,j*104,150,103)}
  tick()
  sample(0)
- const talk=kind==='shrike'?'fan':kind==='cicada'?'chorus':kind==='heron'?'linen':'band'
+ const talk=kind==='pangolin'?'parcel':kind==='shrike'?'fan':kind==='cicada'?'chorus':kind==='heron'?'linen':'band'
  warn(g,e,talk)
  damage(g,e,14,0,null,vec(e.x-10,e.y))
  scene.flush()
@@ -41,6 +41,6 @@ await browser(async p=>{
  }
  return {count:kinds.length,data:sheet.canvas.toDataURL()}
  })
- assert.equal(count,12)
+ assert.equal(count,13)
  fs.writeFileSync(dir+'/clears.png',Buffer.from(data.split(',')[1],'base64'))
 })

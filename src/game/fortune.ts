@@ -55,7 +55,7 @@ export function parcel(g:Game,index=g.room.index,branch=g.branch,redrawn=g.redra
  const taste=branch?['kite','amber','shellac','silk','clock','poise','wax']:['pea','briar','comb','reed','bobbin','wattle','clasp']
  order=order.sort((a,b)=>Number(taste.includes(keepsakes[b].id))-Number(taste.includes(keepsakes[a].id)))
  }
- const registered=index===2||season(g)===3&&index===1||redrawn||((seed^(seed>>>16))>>>0)%5<2
+ const registered=index===3&&g.express||index===2||season(g)===3&&index===1||redrawn||((seed^(seed>>>16))>>>0)%5<2
  return {registered,charm:order[redrawn?1:0],tool:armory[redrawn?1:0]}
 }
 // A posted manifest is a truthful forecast. Opening a letter or inheriting

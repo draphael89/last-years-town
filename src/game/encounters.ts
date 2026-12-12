@@ -1,3 +1,4 @@
+import {letterbox} from './express'
 import type {Game} from './game'
 import type {Kind,Place} from './types'
 import {prng,vec} from './math'
@@ -89,6 +90,10 @@ export function formation(g:Game,wave:number){
  // The resident opens the contest over a piece of terrain. A different
  // neighbor covers them each spring. One pursues the party into the rain.
  const site=g.room.place
+ if(site==='rain'&&wave===0){
+ const others=lineup.slice(1).map(x=>x.point)
+ lineup[0]={kind:'pangolin',point:letterbox(g,flip?1:-1,others)}
+ }
  if((site==='orchard'||site==='mill')&&(wave===0||wave===2&&rnd()<.66)||site==='rain'&&wave===1){
  const right=site==='mill'||site==='rain'&&g.branch===1
  const place=right?vec(421,flip?191:126):vec(flip?171:350,108)

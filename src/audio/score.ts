@@ -140,7 +140,12 @@ export class Score{
  play(1175,1173,.125,.435,'sine',.226)
  }
  break}
- case 'bank':trill([659,989,1318],.052);break
+ case 'bank':
+ if(m==='signed'){
+ play(121,57,.175,.154,'sine',.125);play(730,190,.13,.08,'hiss',.118)
+ for(const [i,hz] of [660,880,1109,1320].entries())play(hz,hz,.084,.245,'triangle',.14+i*.075)
+ }else trill([659,989,1318],.052)
+ break
  case 'beat':
  if(m==='lift'){play(735,742,.087,.077,'triangle');play(2200,2600,.081,.075,'hiss')}
  else {play(1108,1105,.107,.151,'triangle');play(2216,2210,.052,.077,'sine')}
@@ -150,6 +155,10 @@ export class Score{
  case 'reload':play(620,350,.065,.05,'square');play(2700,900,.15,.12,'hiss',.04);break
  case 'warning':
  if(m==='time'){play(535,370,.187,.27,'triangle');play(218,139,.192,.35);play(815,801,.107,.115,'sine',.115)}
+ else if(m==='parcel'){
+ for(let j=0;j<4;j++){play(1890,580,.075,.072,'hiss',j*.084);play(164+j*41,109+j*39,.067,.086,'triangle',j*.084)}
+ play(370,550,.109,.216,'sine',.19);play(659,616,.095,.165,'triangle',.42)
+ }
  else if(m==='chorus'||m==='parade'||m==='shiver'){
  const tone=m==='chorus'?465:m==='shiver'?740:554
  for(let j=0;j<3;j++){
@@ -169,6 +178,7 @@ export class Score{
  else play(420,870,.117,.24)
  break
  case 'release':
+ if(m==='parcel'){play(1670,340,.143,.205,'hiss');play(314,121,.125,.128);play(880,836,.061,.23,'sine',.08);break}
  if(now-this.lastRelease<.037)break
  this.lastRelease=now
  play(825,255,.085,.097,'square');play(3100,900,.168,.139,'hiss');break

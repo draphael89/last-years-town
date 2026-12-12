@@ -2,18 +2,18 @@ import {vec,type Point} from './math'
 import type {Material} from './items'
 import type {Ray} from './patterns'
 import type {Year} from './history'
-export type Kind='cicada'|'heron'|'dormouse'|'beaver'|'squirrel'|'baker'|'fisher'|'barnaby'|'shrike'|'hare'|'crow'|'cuckoo'
-export type Attack='chorus'|'shiver'|'parade'|'rinse'|'linen'|'tracks'|'scrump'|'surge'|'band'|'lob'|'dive'|'cart'|'fan'|'stamp'|'copy'|'pin'|'sweep'|'wheel'|'call'|'hedge'|'brood'
+export type Kind='pangolin'|'cicada'|'heron'|'dormouse'|'beaver'|'squirrel'|'baker'|'fisher'|'barnaby'|'shrike'|'hare'|'crow'|'cuckoo'
+export type Attack='parcel'|'chorus'|'shiver'|'parade'|'rinse'|'linen'|'tracks'|'scrump'|'surge'|'band'|'lob'|'dive'|'cart'|'fan'|'stamp'|'copy'|'pin'|'sweep'|'wheel'|'call'|'hedge'|'brood'
 export type Enemy=Point&{
  forwarded?:boolean,impact?:{angle:number,force:number},pools?:Point[],blind?:number,detour?:Point[],meter?:boolean,id:number,kind:Kind,hp:number,max:number,r:number,age:number,wait:number,cd:number,cycle:number,attack:Attack|null,
  wind:number,duration:number,heading:number,target:Point,charge:number,flash:number,pin:number,stun:number,dir:number,walk:number,path:Point[],rays:Ray[],traces:Point[][],load:number,coat:number,alt:boolean,knock:Point,strikes:number
 }
-export type Shot=Point&{countable?:boolean,letter?:'sealed'|'opened',partner?:boolean,pierce?:boolean,plant?:boolean,chain?:boolean,orbit?:number,id:number,v:Point,r:number,age:number,life:number,mat:Material|null,bounce:number,damage:number,owner:'nell'|Kind,echo:boolean,tool:number,hits:number[],curve:number,start:Point,travel:number,returning:boolean,homing:number,bee:boolean}
+export type Shot=Point&{registered?:boolean,countable?:boolean,letter?:'sealed'|'opened',partner?:boolean,pierce?:boolean,plant?:boolean,chain?:boolean,orbit?:number,id:number,v:Point,r:number,age:number,life:number,mat:Material|null,bounce:number,damage:number,owner:'nell'|Kind,echo:boolean,tool:number,hits:number[],curve:number,start:Point,travel:number,returning:boolean,homing:number,bee:boolean}
 export type Delay=Point&{kind:'echo'|'cider'|'lob'|'enemyEcho'|'barbs'|'seal'|'wind'|'sickle',left:number,total:number,angle:number,origin:Point,owner:Shot['owner'],power:number}
 export type FxName='settle'|'reply'|'cut'|'fire'|'crack'|'hit'|'snap'|'puff'|'tap'|'jump'|'step'|'burst'|'defeat'|'ouch'|'heart'|'steal'|'beat'|'reload'|'ready'|'warning'|'release'|'nail'|'pry'|'choose'|'drop'|'clear'|'spring'|'paper'|'water'|'bank'|'stomp'|'splash'|'start'|'victory'|'speak'
 export type Fx=Point&{letters?:Point[],name:FxName,angle:number,tone:string,amount:number,material?:Material|null}
 export type Hero=Point&{
- hp:number,max:number,angle:number,walk:number,moving:boolean,travel:number,dash:number,dashAngle:number,dashCD:number,bend?:number,rollAim?:Point,cut?:boolean,address?:Point,bufferAngle?:number,fireAngle?:number,inv:number,kick:number,hurt:number,coat:number,
+ hp:number,max:number,angle:number,walk:number,moving:boolean,travel:number,dash:number,dashAngle:number,dashCD:number,bend?:number,rollAim?:Point,cut?:boolean,registered?:boolean,address?:Point,bufferAngle?:number,fireAngle?:number,inv:number,kick:number,hurt:number,coat:number,
  item:number,load:number[],cd:number,reload:number,offered:boolean,priority?:boolean,fold?:{mat:Material,count:number},stamp:Material|null,perks:number[],pocket:number[],buffer:number,shoot:number,tagged:boolean,bonus:number,nextEcho:boolean,counter:number,momentum:number,focus:number,snap:boolean,spent:boolean,swapCD:number,swapQueued:boolean,feedback:number,result:'early'|'late'|'gold'|''
 }
 export type Pad={x:number,y:number,aim:Point|null,shoot:boolean,dodge:boolean,use:boolean,pin:boolean,reload:boolean,swap:boolean}

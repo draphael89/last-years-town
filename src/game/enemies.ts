@@ -11,6 +11,7 @@ import {reserve} from './fortune'
 import {hurt} from './player'
 import {bolt} from './shots'
 const species={
+ pangolin:{health:62,r:11,speed:.82,reach:115,pattern:['parcel'],cd:61},
  cicada:{health:840,r:18,speed:.78,reach:110,pattern:['chorus','shiver','parade','shiver','chorus','parade'],cd:34},
  heron:{health:430,r:16,speed:.78,reach:97,pattern:['linen','tracks','rinse','tracks'],cd:54},
  dormouse:{health:54,r:9,speed:.87,reach:100,pattern:['scrump','band'],cd:64},
@@ -24,11 +25,12 @@ const species={
  crow:{health:32,r:8,speed:.84,reach:86,pattern:['call','band'],cd:72},
  shrike:{health:1810,r:17,speed:.86,reach:118,pattern:['pin','sweep','wheel','dive','fan','stamp'],cd:42}
 } as const
-export const durations:Record<Attack,number>={chorus:49,shiver:41,parade:54,linen:53,tracks:51,rinse:40,scrump:60,surge:58,band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30,hedge:50,brood:46}
+export const durations:Record<Attack,number>={parcel:54,chorus:49,shiver:41,parade:54,linen:53,tracks:51,rinse:40,scrump:60,surge:58,band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30,hedge:50,brood:46}
 export function spawn(g:Game,kind:Kind,point:Point,wait=38,delay=20,load=0,coat=0){
  const spec=species[kind]
  let center=pos(point)
- for(let j=0;j<40&&(!canStand(center,g.blocks,spec.r)||dist(center,g.p)<48);j++){
+ const carrier=g.enemies.find(e=>e.kind==='pangolin'&&e.wait>0)
+ for(let j=0;j<40&&(!canStand(center,g.blocks,spec.r)||dist(center,g.p)<48||carrier&&dist(center,carrier)<30);j++){
  const angle=j*2.4
  center=plus(point,along(angle,14+3*j))
  center.x=clamp(center.x,40,472);center.y=clamp(center.y,80,244)
@@ -87,6 +89,7 @@ function release(g:Game,e:Enemy){
  for(const ray of e.rays){
  const shot=bolt(g,ray.origin||e,ray.angle,ray.speed,e.kind,ray.material)
  shot.curve=ray.curve
+ if(ray.registered)shot.registered=true
  }
  for(const point of drops(e)){
  const left=at==='lob'?48:44
@@ -194,7 +197,7 @@ export function think(g:Game){
  e.x=256+Math.round(Math.sin(e.walk/84)*89)
  e.y=102+Math.round(Math.cos(e.walk/58)*10)
  }
- }else if(!e.pin)travel(g,e)
+ }else if(!e.pin&&!(e.kind==='pangolin'&&!e.cycle))travel(g,e)
  // A direct charge into the same tree would keep knocking the fisher
  // off its route. Finish rounding the bank before committing to a run.
  if(e.kind==='fisher'&&e.detour?.length&&e.cycle%2===0)e.cd=Math.max(e.cd,9)

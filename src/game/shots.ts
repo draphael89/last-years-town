@@ -1,3 +1,4 @@
+import {sign} from './express'
 import {landed} from './docket'
 import {activate,pairFor,light} from './tandem'
 import {magazine} from './player'
@@ -93,7 +94,7 @@ function end(g:Game,s:Shot,hits?:number){
  }
  }
 }
-const cause={cicada:'Ida’s chorus',heron:'Hattie’s laundry',beaver:'The miller’s tail wave',dormouse:'A stolen apple pip',cuckoo:'A wrongly addressed egg',squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
+const cause={pangolin:'Pella’s registered letter',cicada:'Ida’s chorus',heron:'Hattie’s laundry',beaver:'The miller’s tail wave',dormouse:'A stolen apple pip',cuckoo:'A wrongly addressed egg',squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
 // Only the first real projectile crossed in this jink carries an address.
 // The reply follows the original posting point. A moving sender can escape,
 // and cover still matters. The stamp remains in the player's hand.
@@ -181,6 +182,7 @@ export function shots(g:Game){
  }
  if(!player&&dist(s,p)<s.r+4.2){
  if(p.dash>=SAFE){
+ if(s.registered)p.registered=true
  if(!p.tagged&&s.mat){
  p.tagged=true
  p.address=dist(s.start,p)>9?pos(s.start):plus(p,along(a+Math.PI,96))
@@ -252,6 +254,7 @@ export function shots(g:Game){
  }
  }
  reply(g)
+ sign(g)
  g.shots=g.shots.filter(s=>s.life>0)
  g.enemies=g.enemies.filter(e=>e.hp>0)
  g.blocks=g.blocks.filter(b=>b.hp>0)
