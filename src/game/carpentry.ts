@@ -39,7 +39,7 @@ export function shove(g:Game,b:Barrier){
  const v=along(Math.round(t*2/Math.PI)*Math.PI/2,24)
  const next=vec(Math.round(b.x+v.x),Math.round(b.y+v.y))
  const blocks=g.blocks.filter(other=>other!==b)
- const keep=[SHED,LEVER,NOTICE,START,WELL,vec(256,110),vec(403,91),vec(148,148),vec(100,78),vec(91,213),vec(420,202),vec(369,162)]
+ const keep=[SHED,LEVER,NOTICE,START,WELL,vec(256,110),vec(403,91),vec(148,148),vec(100,78),vec(91,213),vec(420,202),vec(369,162),...(g.book.ida?[vec(399,137)]:[])]
  const ok=g.enemies.every(e=>!e.meter||dist(e,next)>32)&&canStand(next,blocks,23)&&next.x>=66&&next.x<=446&&next.y>=103&&next.y<=224&&
  keep.every(p=>dist(p,next)>31)&&inspect([...blocks,{...b,...next}])
  if(!ok){g.say('That would block a path',57);return}

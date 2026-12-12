@@ -3,8 +3,8 @@ import {choosePlan,type Plan,canStand,barrier,inspect,walls} from '../world/geom
 import type {Point} from './math'
 import {tools} from './items'
 export type Resident='fen'|'pip'|'roan'
-export type Year={number:number,plan:Plan,boarded:boolean,wet:boolean,coat:number,tool:number,ending:'lost'|'won'|'first',spot:Point,marks:Point[],tenants:Resident[],floor:number,charms?:number[],dry?:boolean,stolen?:number,settled?:number,race?:{remaining:number,snaps:number,reloads:number,refills:number}}
-export type Book={guest?:number,version:1,seed:number,year:number,history:Year[],saved:Resident[],wins:number,best:number,ward:'share'|'upstairs'|null,unlocks:number[],deaths:number}
+export type Year={number:number,plan:Plan,boarded:boolean,wet:boolean,coat:number,tool:number,ending:'lost'|'won'|'first',spot:Point,marks:Point[],tenants:Resident[],floor:number,night?:{keys:number,bills:number,friend:number},charms?:number[],dry?:boolean,stolen?:number,settled?:number,race?:{remaining:number,snaps:number,reloads:number,refills:number}}
+export type Book={ida?:number,guest?:number,version:1,seed:number,year:number,history:Year[],saved:Resident[],wins:number,best:number,ward:'share'|'upstairs'|null,unlocks:number[],deaths:number}
 export type Prefs={sfx:boolean,music:boolean,motion:boolean,assist:boolean}
 export const BOOK_KEY='last-years-town.ledger.v1'
 export const PREF_KEY='last-years-town.settings.v1'
@@ -13,7 +13,7 @@ export function fresh(seed=82441):Book{return {version:1,seed,year:1,history:[],
 export function draft(book:Book):Year{
  const i=book.year,plan=choosePlan((book.seed^Math.imul(i+21,0x9e3779b1))>>>0,i<=1)
  const stalls={fen:{x:369,y:154},roan:{x:420,y:194},pip:{x:91,y:205}}
- const streets=[{x:148,y:146},{x:403,y:89},...book.saved.map(id=>stalls[id])]
+ const streets=[{x:148,y:146},...(book.ida?[{x:399,y:137}]:[]),{x:403,y:89},...book.saved.map(id=>stalls[id])]
  for(const b of plan.boxes){
  if(streets.every(t=>Math.hypot(t.x-b.x,t.y-b.y)>34))continue
  const blocks=walls(plan).filter(other=>other.x!==b.x||other.y!==b.y)
@@ -38,6 +38,7 @@ function validYear(y:Year,n:number){
  y.plan.boxes.every(point)&&inspect(walls(y.plan))&&
  (y.charms===undefined||Array.isArray(y.charms)&&y.charms.length<=7&&y.charms.every(x=>num(x,keepsakes.length-1)))&&
  (y.race===undefined||y.race&&num(y.race.remaining,100)&&num(y.race.snaps)&&num(y.race.reloads)&&num(y.race.refills,3))&&
+ (y.night===undefined||y.night&&num(y.night.keys,5)&&num(y.night.bills,3)&&num(y.night.friend)&&y.night.friend<y.number)&&
  (y.stolen===undefined||num(y.stolen))&&(y.settled===undefined||num(y.settled))
 }
 export function readBook(raw:string|null):Book{
@@ -45,6 +46,7 @@ export function readBook(raw:string|null):Book{
  const b:Book=JSON.parse(raw)
  if(b.version===1&&num(b.year)&&b.year>0&&num(b.seed,0xffffffff)&&residents(b.saved)&&
  Array.isArray(b.unlocks)&&b.unlocks.length<=5&&b.unlocks.includes(0)&&b.unlocks.every(t=>num(t,tools.length-1))&&
+ (b.ida===undefined||num(b.ida))&&
  (b.guest===undefined||num(b.guest))&&num(b.best,4)&&num(b.wins)&&num(b.deaths)&&
  (b.ward===null||b.ward==='upstairs'||b.ward==='share')&&
  Array.isArray(b.history)&&b.history.length<=2&&b.history.every((y,i)=>validYear(y,b.year-i-1)))return b

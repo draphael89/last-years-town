@@ -37,6 +37,24 @@ export function volley(g:Game,e:Enemy){
  for(let j=0;j<n;j++)rays.push({angle:e.heading+(j-(n-1)/2)*step,speed:speed*quickness(g),material,curve})
  }
  switch(e.attack){
+ case 'chorus':{
+ // Seventeen plates, one purposeful double-width rest.
+ for(let i=0;i<17;i++)rays.push({angle:e.heading+(i-8)*TAU/18,speed:1.54*quickness(g),curve:e.cycle%2?.008:-.008,material:'feather'})
+ break}
+ case 'shiver':{
+ for(let j=0;j<2;j++)for(let i=-3;i<=3;i++){
+ const side=j?1:-1
+ rays.push({origin:vec(e.x+side*22,e.y+5),angle:e.heading+i*.29+side*.175,speed:(j?1.97:1.57)*quickness(g),curve:-side*.012,material:'band'})
+ }
+ break}
+ case 'parade':{
+ const left=e.target.x<256
+ for(let i=0;i<13;i++){
+ const y=75+14*i
+ if(Math.abs(e.target.y-y)>12&&Math.abs(e.target.y-y)<39)continue
+ rays.push({origin:vec(left?476:36,y),angle:left?Math.PI:0,speed:(i%2?1.79:1.57)*quickness(g),curve:0,material:'ink'})
+ }
+ break}
  case 'linen':{
  // The clothesline follows the width of Plum Street, pinned to the far edge.
  // Omit two groups of pegs. A walking escape exists even in the corners.

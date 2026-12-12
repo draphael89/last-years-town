@@ -1,3 +1,4 @@
+import {nightDoor,invite,verdict17,husk} from './summer'
 import {doorstep,postComplete} from './post'
 import {hasTrees,windfall} from './terrain'
 import {formation,count,shouldRing} from './encounters'
@@ -31,7 +32,7 @@ function register(g:Game){
  const names=['Plum Street','the first street','the mill and orchard','the rain courts','the First Tap']
  g.show({id:'letter',by:'Department of Water  /  Spring '+g.year.number,title:'Town register',body:statement,cancel:true,
  choices:[...g.book.history.map(y=>option('Read the receipt · Spring '+y.number,tools[y.tool].name+'  /  '+(y.ending==='won'?'Charter signed':y.dry?'Tap closed':'Keys returned'),()=>{
- const detail=y.dry?'Dry with '+(y.race?y.race.remaining+'% left. '+y.race.snaps+' gold reloads, '+y.race.refills+' refills.':'an unpaid bill.'):y.ending==='won'?'Charter signed in duplicate.':'Front key recovered at '+names[y.floor]+'.'
+ const detail=y.night?'Ida’s bill. '+y.night.bills+' seals broken with Nell from Spring '+y.night.friend+'.':y.dry?'Dry with '+(y.race?y.race.remaining+'% left. '+y.race.snaps+' gold reloads, '+y.race.refills+' refills.':'an unpaid bill.'):y.ending==='won'?'Charter signed in duplicate.':'Front key recovered at '+names[y.floor]+'.'
  const line=y.boarded?'Boards fixed to No. 9 from inside.':'Tenant requests that the house be left open.'
  const count=y.settled===undefined?'':y.settled+' claims settled. '+(y.stolen||0)+' shots stolen.'
  letter(g,'9 Plum Street  /  Spring '+y.number,'Rent paid by Nell',detail+' '+line+' '+count+' Still downstairs with one '+tools[y.tool].name+'.')
@@ -67,6 +68,8 @@ export function interactions(g:Game):Action[]{
  if(meter)add('meter',meter,'Read the water meter',()=>letter(g,'Water Department  /  Free test','Seven seconds','Shoot the brass duck for seven seconds. See how today’s kit fares against the Collector’s clock. The duck stands still. He won’t. Step close for a whole fan. Tap reload on gold for extra power.'),31)
  add('tools',rack,'Borrow a tool',()=>kit(g),38)
  add('notice',NOTICE,'Town register',()=>register(g),29)
+ if(g.book.ida)add('ida',husk,'Ask Ida for a favor',()=>g.show({id:'duet',by:'The third cup  /  Spring '+g.book.ida,title:'Ida, wide awake',body:'“Turns out I have a lovely singing voice. Mrs. Vale says I had a lovely sleeping one, too.”',cancel:true,
+ choices:[...g.gift?[]:[option('Borrow a wing case','Your first shot on every strip skips off walls. Uses your yearly favor.',()=>{g.gift=true;givePerk(g.p,5);g.fx('choose',g.p);g.say('Ida lent you a wing case')},'perk5')],more()]}),28)
  if(g.book.guest)add('clerk',house,'Talk to the cuckoo',()=>g.show({id:'post',by:'9½ Plum Street  /  First let in Spring '+g.book.guest,title:'No forwarding address',body:'“Got my first bill on Tuesday. Sat up half the night reading the envelope.” At her feet, two identical envelopes. One addressed to 9½. One from 9½.',choices:[more()],cancel:true}),30)
  else add('home',house,'9 Plum Street',()=>letter(g,'9 Plum Street • Nell','A second receipt','A rent receipt under my door. Paid yesterday. My handwriting. I make the loop of the nine that way.'),28)
  add('neighbor',neighbor,'Talk to Mrs. Vale',()=>letter(g,'Mrs. Vale  •  sweeping since April','Mind the step',g.book.year===1?'Last spring I left my broom on the landing. It’s gone now. But every morning at six, I hear someone sweeping underneath.':'Have you seen the other you? She’s down there using your '+tools[g.book.history[0]?.tool??0].name+'. I’d ask for it back.'),27)
@@ -89,8 +92,11 @@ export function interactions(g:Game):Action[]{
  add('orchard',LEFT,'Cider Walk · '+cider.name,()=>route(g,0),41)
  add('mill',RIGHT,'Millrace · '+mill.name,()=>route(g,1),41)
  }else if(g.room.index===2)add('down',SOUTH,'Two springs down',()=>g.enter(3,'rain'),41)
- else if(g.room.index===3)add('works',WELL,'Enter the waterworks',()=>g.enter(4,'works'),48)
- else if(g.room.index===4)add('charter',chest,'Sign the water charter',()=>verdict(g),38)
+ else if(g.room.index===3){
+ add('works',WELL,'Enter the waterworks',()=>g.enter(4,'works'),48)
+ if(g.partner)add('summer',nightDoor,'Root stairs · No. 17',()=>invite(g),41)
+ }
+ else if(g.room.index===4)add('charter',chest,g.night?'Read Ida’s bill':'Sign the water charter',()=>g.night?verdict17(g):verdict(g),38)
  }
  return a
 }
@@ -109,7 +115,7 @@ export function meet(g:Game){
  g.toastT=g.bannerT=0
  g.show({id:'tenant',title:'Nell, tenant',by:'9 Plum Street  /  Spring '+old.number,body:old.boarded?'“Those boards were yours. I kept the nails. A crow saw you do it.” She is holding your '+tools[old.tool].name+'.':'“I paid on Tuesday. I’ve got the receipt. You can have the '+tools[old.tool].name+' when I’ve finished with it.”',
  choices:[option('Contest the claim',(old.boarded?'A crow backs her claim. Win 8 extra stamps. ':'')+((old.charms?.length??0)>0?'Her keepsakes fire back. Win one item.':'Duel for her '+tools[old.tool].name+'.'),()=>{g.stage='duel';if(old.boarded){g.fx('pry',house);spawn(g,'crow',vec(430,167),70,40);g.witness=true};spawn(g,'hare',old.boarded?house:oldSpot,36,26,old.tool,old.coat);g.announce('The other Nell',72)},'tool'+old.tool),
- option('Leave her the key','Skip the duel. Mend one heart.',()=>{heal(g,1);land(g)})],cancel:true})
+ option('Leave her the key',g.room.index===1?'Mend a heart. She’ll open another way out on the rain street.':'Skip the duel. Mend one heart.',()=>{if(g.room.index===1)g.partner=old;heal(g,1);land(g)})],cancel:true})
 }
 function heal(g:Game,n:number){g.p.hp=Math.min(g.p.max,g.p.hp+n);g.fx('heart',g.p)}
 function verdict(g:Game){
@@ -147,7 +153,8 @@ function land(g:Game){
  if(g.room.index===3&&g.stock.length>1)g.stock.push(...g.stock.splice(0,2))
  if(g.room.index!==4&&!g.book.saved.includes(id))rescue(g,id)
  else if(g.room.index!==4)g.say('Street clear · a parcel by the shed')
- if(g.room.index===4)g.say('Take the charter from the desk')
+ if(g.room.index===3&&g.partner)g.say('She kept your key · root stairs on the left',184)
+ if(g.room.index===4)g.say(g.night?'Ida left the bills on the desk':'Take the charter from the desk')
 }
 function resolved(g:Game){
  if(g.room.place==='post'){postComplete(g);return}

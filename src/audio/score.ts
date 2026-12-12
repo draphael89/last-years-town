@@ -97,6 +97,12 @@ export class Score{
  case 'reload':play(620,350,.065,.05,'square');play(2700,900,.15,.12,'hiss',.04);break
  case 'warning':
  if(m==='time'){play(535,370,.187,.27,'triangle');play(218,139,.192,.35);play(815,801,.107,.115,'sine',.115)}
+ else if(m==='chorus'||m==='parade'||m==='shiver'){
+ const tone=m==='chorus'?465:m==='shiver'?740:554
+ for(let j=0;j<3;j++){
+ play(tone*.93,tone*(1+j*.24),.08,.125,'triangle',j*.143)
+ play(4200,1800,.118,.125,'hiss',j*.143)
+ }}
  else if(m==='linen'){play(360,720,.13,.28,'triangle');play(540,1080,.112,.28,'triangle',.22);play(420,2900,.12,.37,'hiss',.34)}
  else if(m==='tracks'){for(let j=0;j<3;j++){play(110+j*58,377+j*93,.115,.13,'sine',j*.14);play(580,290,.13,.089,'hiss',j*.14)}}
  else if(m==='rinse'){play(1250,320,.17,.54,'hiss');play(560,280,.08,.36)}

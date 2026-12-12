@@ -27,6 +27,19 @@ export function arrangement(g:Game,score:Score,band:Ensemble,time:number,pulse:n
  const note=(voice:Parameters<Ensemble['note']>[0],key:number,len:number,amp:number,pan=0,lag=0)=>
  band.note(voice,key,time+lag*pulse+swing,len*pulse,amp,pan)
  const hit=(a:number,b:number,v:number,len:number,w:OscillatorType|'hiss',d=0)=>score.voice(a,b,v,len,w,Math.max(0,time-now+d),true)
+ if(g.night){
+ // Seventeen short pulses. The two players' phrases drift across the
+ // four-beat ostinato and meet again in the open-wing passage.
+ const wing=beat%17
+ const voice=[62,69,71,73,74,78,76,73]
+ if(wing%2===0&&wing<16)note('mallet',voice[wing>>1]-(g.night.open?0:12),3.4,.13,wing%4?-.45:.45)
+ if(wing===0||wing===8)note('reed',wing?45:50,9,.089,.22)
+ if(wing===4||wing===12)note('lute',wing===4?69:66,4,.122,-.32)
+ if(step%4===0){note('bass',step===8?45:38,5,.22);hit(153,56,.21,.19,'sine')}
+ if(g.night.open&&step%4===2)hit(5400,1310,.074,.127,'hiss')
+ if(wing===16){hit(2750,1350,.085,.25,'hiss');note('lute',78,5,.134)}
+ return
+ }
  if(step===0||step===8){
  note('bass',root-12+(step===8?7:0),8,hot?.29:.225,-.05)
  if(home||calm||rain)note('reed',root,9,.052,.37)
@@ -46,6 +59,7 @@ export function arrangement(g:Game,score:Score,band:Ensemble,time:number,pulse:n
  }
  }
  if(g.book.saved.includes('roan')&&step%4===2)note('lute',root+12,3,.107,.42,.37)
+ if(g.book.ida&&home&&step===5)note('mallet',tunes[bar][1]+7,5,.094,.4)
  if(g.book.guest&&bar%4===3&&[11,14].includes(step))note('whistle',root+(step===11?24:21),2.7,.124,.46)
  }
  if(!home&&!orchard&&!calm&&bar%4!==3&&idx>=0){

@@ -91,12 +91,23 @@ export class Trim{
  for(let i=0;i<3;i++){
  const x=191+i*5;v.diamond(x,33,3,ink);v.diamond(x,33,2,g.refills>i?'#495469':'#9cffeb')}
  }
+ if(g.night){
+ const n=g.night
+ for(let i=0;i<5;i++){
+ const x=238+i*9,y=33
+ const lit=i>=n.spent
+ v.oval(x,y,4,4,ink);v.oval(x,y,3,3,lit?gold:'#535772')
+ v.rect(x-1,y-2,2,2,ink)
+ v.rect(x,y,1,2,ink)
+ }
+ }
  if(this.boss!==boss.id)this.trail=pct
  this.boss=boss.id
  this.trail=Math.max(pct,this.trail-.004*dt)
  track(v,189,20,134,pct,true,quiet?0:this.trail)
  v.sprite('wing',168,13,true);v.sprite('wing',322,13)
- for(let i=1;i<4;i++)v.rect(189+134*i/4,20,1,4,'#742332bb')
+ const segments=g.night?3:4
+ for(let i=1;i<segments;i++)v.rect(189+134*i/segments,19,g.night?2:1,6,ink)
  for(let x of [188,324]){
  v.diamond(x,22,5,ink);v.diamond(x,22,4,gold);v.diamond(x,22,2,orange);v.rect(x-1,20,2,2,cream)}
  }

@@ -1,5 +1,6 @@
 import {activate,pairFor,light} from './tandem'
 import {magazine} from './player'
+import {openDamage} from './summer'
 import {deliver} from './charges'
 import {testHit} from './practice'
 import {SPLASH} from './patterns'
@@ -31,7 +32,12 @@ export function swarm(g:Game,origin:Point,n=3,power=9,crown=false){
 export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null){
  if(e.hp<=0||e.wait>0||g.done)return
  if(e.meter){if(m==='ink')e.pin=16;testHit(g,e,n,a);return}
+ if(e.kind==='cicada'){
+ n=openDamage(g,e,n)
+ if(n<=0)return
+ }
  e.flash=4;e.hp-=n
+ if(e.hp<.00001)e.hp=0
  if(e.r<14)e.knock=along(a,m==='ink'?4:1.3)
  if(m==='ink')e.pin=e.r>14?16:52
  g.fx('hit',e,a,m||'')
@@ -73,6 +79,7 @@ function delayed(g:Game,d:Delay){
 function end(g:Game,s:Shot,hits?:number){
  s.life=0
  if(s.owner==='nell'){
+ if(s.partner)return
  if(s.plant&&plant(g,s))activate(g,2,s)
  if(s.mat==='dough')blast(g,s,15,34,hits)
  if(s.tool===2){
@@ -81,7 +88,7 @@ function end(g:Game,s:Shot,hits?:number){
  }
  }
 }
-const cause={heron:'Hattie’s laundry',beaver:'The miller’s tail wave',dormouse:'A stolen apple pip',cuckoo:'A wrongly addressed egg',squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
+const cause={cicada:'Ida’s chorus',heron:'Hattie’s laundry',beaver:'The miller’s tail wave',dormouse:'A stolen apple pip',cuckoo:'A wrongly addressed egg',squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
 export function shots(g:Game){
  const p=g.p
  for(const d of g.delays)if(--d.left===0)delayed(g,d)
@@ -104,7 +111,7 @@ export function shots(g:Game){
  const foe=nearest(s,g.enemies.filter(e=>!e.wait))
  s.v=along(foe?aim(s,foe):p.angle,4.24);s.orbit=undefined
  }
- if(player&&s.tool===5&&s.age>=27&&!s.returning){s.returning=true;s.hits=[]}
+ if(player&&!s.partner&&s.tool===5&&s.age>=27&&!s.returning){s.returning=true;s.hits=[]}
  if(player&&s.returning){
  if(dist(s,p)<8){
  s.life=0;g.fx('tap',p,0,'return')
@@ -128,7 +135,7 @@ export function shots(g:Game){
  s.x+=s.v.x/count;s.y+=s.v.y/count
  const a=Math.atan2(s.v.y,s.v.x)
  if(s.x<28||s.x>484||s.y<65||s.y>258){
- if(s.tool===5&&!s.returning){
+ if(s.tool===5&&!s.partner&&!s.returning){
  s.returning=true;s.hits=[];s.x=clamp(s.x,30,482);s.y=clamp(s.y,67,256);break}
  if(s.bounce>0){s.bounce--
  if(s.x<28||s.x>484)s.v.x=-s.v.x
@@ -177,13 +184,18 @@ export function shots(g:Game){
  if(!player)continue
  for(const e of g.enemies){
  if(e.wait||e.hp<=0||s.hits.includes(e.id)||dist(e,s)>e.r+s.r)continue
+ if(e.kind==='cicada'&&!g.night?.open){
+ damage(g,e,0,a,null)
+ s.life=0
+ break
+ }
  e.strikes++
  const close=dist(p,e)
  if(close<=74)light(g,'briar')
  if(s.travel>=95)light(g,'kite')
  if(e.pin>0)light(g,'shellac')
  if(s.homing&&s.tool!==7&&!s.bee)light(g,'star')
- const applied=boost(g,s,s.travel,close,e.pin>0)
+ const applied=s.partner?s.damage:boost(g,s,s.travel,close,e.pin>0)
  if(s.tool===4&&!s.chain&&e.pin&&pairFor(g,4)){
  const next=nearest(e,g.enemies.filter(q=>q!==e&&q.hp>0&&!q.wait&&!s.hits.includes(q.id)))
  if(next){
@@ -197,7 +209,7 @@ export function shots(g:Game){
  light(g,'comb');swarm(g,p)
  }
  s.hits.push(e.id)
- if(!s.pierce&&s.tool!==4&&s.tool!==5){end(g,s,e.id);break}
+ if(s.partner||!s.pierce&&s.tool!==4&&s.tool!==5){end(g,s,e.id);break}
  }
  }
  }

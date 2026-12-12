@@ -1,3 +1,5 @@
+import {under} from './summer.mjs'
+import {stamps17} from './ida.mjs'
 import {linens} from './linen.mjs'
 import {keepers} from './keepers.mjs'
 import {motifsArt} from './motifs.mjs'
@@ -54,7 +56,7 @@ for(let [name,fn] of Object.entries({box,well,sluice,dry:(a,x,y)=>sluice(a,x,y,f
 import {cover} from './frontispiece.mjs'
 import {title,lookout} from './letterhead.mjs'
 for(let i=0;i<12;i++)add('wheel'+i,wheel(i))
-trimming(add);stationery(add);trinkets(add);trades(add);birdArt(add);extras(add);passArt(add);waterfront(add);motifsArt(add);keepers(add);linens(add)
+trimming(add);stationery(add);trinkets(add);trades(add);birdArt(add);extras(add);passArt(add);waterfront(add);motifsArt(add);keepers(add);linens(add);stamps17(add)
 add('cover',cover());add('title',title());for(let n=0;n<3;n++)add('lookout'+n,lookout(n))
 atlas.crop(0,0,atlas.w,y+row).save('src/assets/atlas.png')
 fs.writeFileSync('src/assets/index.json',JSON.stringify({index,clocks}))
@@ -69,5 +71,6 @@ for(let j=0;j<2;j++){
  pages.put(makeWorks(false,!!j),j*512,1152)
 }
 pages.put(postRoom(),0,1440)
+pages.put(under(),512,1440)
 pages.save('src/assets/places.png')
 if(process.env.BB_SCRATCH)pages.save(scratch+'/places.png')

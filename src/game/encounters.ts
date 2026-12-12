@@ -69,7 +69,7 @@ const works:Page=[
  [['squirrel',66,173],['fisher',437,117],['baker',105,117]],
  [['baker',213,89],['crow',89,99],['fisher',393,217]]
 ]
-const pages:Record<Place,Page[]>={spring:[],post:[],autumn:[opening,street],mill,orchard,rain,works:[works]}
+const pages:Record<Place,Page[]>={summer:[],spring:[],post:[],autumn:[opening,street],mill,orchard,rain,works:[works]}
 export function count(g:Game){return pages[g.room.place].length}
 export function formation(g:Game,wave:number){
  const page=pages[g.room.place][wave]

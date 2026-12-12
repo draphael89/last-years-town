@@ -23,6 +23,8 @@ export function showPocket(g:Game,pix:Pixel,prefs:Prefs,close:()=>void){
  label('h1','Nell’s satchel')
  const reload=touch?'Load':padActive()?'LB':'R'
  const about=label('p',weather[season(g)]+' '+reserve(g)/60+'s to beat the Collector. The first 3 crossings add 1s each. Tap '+reload+' on gold to load fast and hit ×1.5.')
+ if(g.night)about.textContent='Dodge from one key to the other. Nell holds the first. Fire while Ida’s wings are open. Five keys, three seals. Partial damage carries over.'
+ else if(g.partner&&g.room.index===3)about.textContent='Nell kept the key. Take the root stairs on the left to settle Ida’s bill together, or descend the well to face the Collector in '+reserve(g)/60+' seconds.'
  const firstText=about.textContent
  const list=label('div','',panel,'inventory')
  const pair=(name:string,detail:string,icon:string)=>{

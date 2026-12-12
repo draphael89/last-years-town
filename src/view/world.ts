@@ -18,8 +18,8 @@ export class World{
  scene(g:Game,t:number){
  const {v}=this,c=v.c,j=g.room.index
  const home=j===0,night=j>=3||g.room.place==='mill'||g.room.place==='post'
- const col=j===2?Number(g.room.place==='orchard'):Number(g.room.wet)
- const row=g.room.place==='post'?5:[0,1,3,2,4][j]
+ const col=g.night?1:j===2?Number(g.room.place==='orchard'):Number(g.room.wet)
+ const row=g.night||g.room.place==='post'?5:[0,1,3,2,4][j]
  c.drawImage(v.places,col*512,row*288,512,288,0,0,512,288)
  const quiet=this.prefs.motion===false
  if(g.room.place==='mill'){
@@ -30,6 +30,17 @@ export class World{
  if(g.room.place==='works'&&g.room.wet){
  for(let i=0;i<6;i++)v.rect(248+i*2,60+(quiet?3:Math.floor((t*.4+i*5)%7)),1,2,'#a8ffdb')
  v.light(255,64,26,'#45d4c644')
+ }
+ if(g.night){
+ v.light(168,21,38,'#ffee9450')
+ for(const [i,x]of [27,487,72,438].entries()){
+ for(const y of (i<2?[88,149,219]:[45]))v.light(x,y,21+Math.sin(t/10+i*2)*3,y===149?'#6affcd48':'#ffa32e50')
+ }
+ if(!quiet)for(let j=0;j<18;j++){
+ const x=(73*j+t*.15)%512,y=44+j%3*102+6*Math.sin(t/31+j*6)
+ if(y>74&&y<245&&x>80&&x<431)continue
+ v.rect(x,y,1+(j%3===2?1:0),1,'#ffcc62a1')
+ }
  }
  if(g.room.wet)for(let wave of waves){
  let y=67+((wave.y+t*wave.v*(quiet?.12:.44))%208)
@@ -83,7 +94,7 @@ export class World{
  let dy=a.id==='well'?36:a.id==='shed'||a.id==='notice'?29:a.id==='tenant'?38:a.id==='neighbor'?33:25
  let x=a.x,y=a.y-dy+(quiet?0:Math.round(1.3*Math.sin(t/14+a.x)))
  if(a.id==='orchard'||a.id==='mill')y=a.y
- let route=['well','down','orchard','mill','works','charter','tenant','reward','post'].includes(a.id)
+ let route=['well','down','orchard','mill','works','summer','charter','tenant','reward','post'].includes(a.id)
  if(route)v.light(x,y,16,'#ffcb5866')
  v.diamond(x,y,route?6:4,'#382433')
  v.diamond(x,y,route?5:3,route?'#ffbc35':'#fff4b6')

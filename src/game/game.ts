@@ -1,3 +1,4 @@
+import {beginSummer,summerStep,type Night} from './summer'
 import {practice,installMeter} from './practice'
 import {brood,type Outside,type Nest} from './post'
 import {terrain,routeTerrain,spill,type Fruit} from './terrain'
@@ -15,6 +16,8 @@ import {interactions,progress,pin,begin} from './town'
 import {tools,type Material} from './items'
 const stats=()=>({dodges:0,hits:0,stolen:0,settled:0,counters:0,rooms:0,snaps:0,reloads:0,bossSnaps:0,bossReloads:0})
 export class Game{
+ partner:ReturnType<typeof draft>|null=null
+ night:Night|null=null
  book:Book
  year:ReturnType<typeof draft>
  save:(b:Book)=>void
@@ -103,7 +106,7 @@ export class Game{
  cancel(){if(this.dialog?.cancel){this.dialog=null;this.onChange()}}
  home(){
  this.outro=0;this.p=hero();this.year=draft(this.book);this.p.coat=this.year.coat
- this.stats=stats();this.cash=0;this.visited=false;this.outside=null;this.elapsed=0;this.lastHit='';this.ending='';this.branch=0;this.gift=false;this.shell=-1;this.heals=0;this.witness=false
+ this.stats=stats();this.cash=0;this.visited=false;this.partner=null;this.outside=null;this.elapsed=0;this.lastHit='';this.ending='';this.branch=0;this.gift=false;this.shell=-1;this.heals=0;this.witness=false
  const deck=deal(this.year.plan.seed)
  this.stock=deck.shell;this.charms=[deck.charms[0]]
  this.water=this.waterMax=this.refills=0
@@ -119,7 +122,7 @@ export class Game{
  clearRoom(){
  this.deferred={reload:false,pin:false,use:false}
  this.spark.fill(0);this.flare.fill(0);this.rafters=0
- this.dialog=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
+ this.dialog=null;this.night=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
  Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
@@ -127,19 +130,21 @@ export class Game{
  this.onChange()
  }
  enter(index:Exclude<Floor,0>,place:Exclude<Place,'post'|'spring'>){
+ if(place==='summer'&&(!this.partner||index!==4))return
  if(index===2)this.branch=place==='mill'?1:0
  if(this.room.index===0)this.year.marks=this.marks.slice(-8)
  const old=index===1?this.book.history[0]||null:index===3?this.book.history[1]||null:null
  const plan=old?.plan||(index===1?this.year.plan:choosePlan((this.year.plan.seed^Math.imul(18677,index+this.branch*6))>>>0))
  this.room={index,place,old,seed:plan.seed,wet:place==='mill'||place==='works'&&!this.year.wet||index===1&&this.year.wet||index===3&&(!!old?.wet||!!this.branch),boarded:!!old?.boarded,
- name:{post:'Dead Letter Office',spring:'Plum Street',autumn:'Last Year’s Town',orchard:'The Cider Walk',mill:'The Millrace',rain:'Two Springs Down',works:'The First Tap'}[place]}
+ name:{summer:'Seventeenth Summer',post:'Dead Letter Office',spring:'Plum Street',autumn:'Last Year’s Town',orchard:'The Cider Walk',mill:'The Millrace',rain:'Two Springs Down',works:'The First Tap'}[place]}
  this.stage='fight';this.year.floor=index
  this.clearRoom()
  this.blocks=index===2?routeTerrain(this.room.seed,place==='mill'):walls(plan,index!==4)
  if(index===3)spill(this)
  this.fx('drop',this.p)
  this.announce(this.room.name)
- begin(this)
+ if(place==='summer')beginSummer(this)
+ else begin(this)
  this.record('enter',index,place)
  }
  rescue(id:Resident){
@@ -156,7 +161,8 @@ export class Game{
  this.year.spot=pos(this.p);this.year.marks=this.year.marks.concat(this.marks).slice(-16);this.year.floor=this.room.index
  this.year.coat=this.p.coat;this.year.charms=[...this.charms]
  this.year.dry=this.lastHit==='dry';this.year.stolen=this.stats.stolen;this.year.settled=this.stats.settled
- if(this.room.index===4&&(this.stage==='boss'||won)){
+ if(this.night)this.year.night={keys:this.night.spent,bills:this.night.bills,friend:this.night.other.number}
+ else if(this.room.index===4&&(this.stage==='boss'||won)){
  const collector=this.enemies.find(e=>e.kind==='shrike')
  this.year.race={remaining:collector?Math.ceil(collector.hp/collector.max*100):0,snaps:this.stats.bossSnaps,reloads:this.stats.bossReloads,refills:this.refills}
  }
@@ -197,9 +203,12 @@ export class Game{
  const act=this.action
  if(act){act.act();return}
  }
+ const before=this.night?pos(this.p):null
  this.p.angle=facing(this,input)
  if(input.pin)pin(this)
  player(this,input,this.p.angle)
+ if(before)summerStep(this,before)
+ if(this.done)return
  if(this.room.index===1&&this.room.wet){
  this.tracks.push(pos(this.p));if(this.tracks.length>87)this.tracks.shift()
  }

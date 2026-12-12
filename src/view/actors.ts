@@ -1,3 +1,4 @@
+import {onGrip,husk,grip,nightDoor,doorAt,EXPOSURE} from '../game/summer'
 import {hasRace,bankReach} from '../game/terrain'
 import {pressure} from '../game/practice'
 import {SPLASH,rushWidth,drops,pins,wakeGap,wakeSide} from '../game/patterns'
@@ -164,7 +165,12 @@ function telegraph(v:Pixel,e:Enemy,t:number){
  }
  }
  for(const spot of drops(e))target(v,spot,SPLASH,u)
- const ring=k==='stamp'||k==='wheel'||k==='copy'&&e.load===4
+ if(k==='parade')for(const q of e.rays){
+ const a=q.origin!,d=Math.cos(q.angle)
+ v.diamond(a.x,a.y,4,dark);v.diamond(a.x,a.y,3,c)
+ v.line(a.x,a.y,a.x+d*62,a.y,'#fc2c6177',1,3,3)
+ }
+ const ring=k==='chorus'||k==='stamp'||k==='wheel'||k==='copy'&&e.load===4
  if(ring)v.ring(e.x,e.y,23+Math.round(12*u),'#ff335b88')
  for(const trace of e.traces){
  const start=Math.floor(trace.length*(ring?.65:e.r>13?.52:.38)),end=Math.ceil(trace.length*(1-.16*u))
@@ -186,7 +192,7 @@ function target(v:Pixel,p:Point,r:number,part:number){
  v.ring(p.x,p.y,r-2,pale,1,1-part)
  v.rect(p.x-3,p.y,7,1,danger);v.rect(p.x,p.y-3,1,7,danger)
 }
-function enemy(v:Pixel,e:Enemy,t:number){
+function enemy(v:Pixel,e:Enemy,t:number,g:Game){
  if(e.wait>0){
  const r=Math.max(7,Math.min(20,6+e.wait/3))
  v.oval(e.x,e.y,r,4,'#3f193b55');v.ring(e.x,e.y,r,'#70254288',1)
@@ -201,6 +207,16 @@ function enemy(v:Pixel,e:Enemy,t:number){
  }
  if(k==='barnaby'&&e.wind&&(e.attack==='stamp'||e.attack==='fan'))k+=e.attack
  if(k==='hare')hare(v,e,t,e.wind?e.heading:e.dir===1?0:Math.PI,e.coat,e.load)
+ else if(e.kind==='cicada'){
+ const awake=g.night?.open
+ const frame=e.wind?e.wind<14?5:3:e.stun>5?4:[0,1,0,2][Math.floor(t/(awake?4:8))%4]
+ v.light(e.x,e.y-8,awake?38:23,awake?'#ffbe5058':'#6beab128')
+ v.sprite((awake?'sings':'cicada')+frame,e.x-55,e.y-48,false,e.flash>=3&&!e.wind)
+ if(awake){
+ v.ring(e.x,e.y-4,21,dark,2)
+ v.ring(e.x,e.y-4,21,mint,1,awake/EXPOSURE)
+ }
+ }
  else if(e.kind==='heron')v.sprite('heron'+(e.wind?e.attack:'')+f,e.x-43,e.y-57,e.dir<0,e.flash>=3&&!e.wind)
  else v.sprite(k+f,e.x-32,e.y-(e.r>=14?44:e.kind==='fisher'||e.kind==='crow'?45:50),e.dir<0,e.flash>=3&&!e.wind)
  if(e.kind==='hare'){
@@ -357,7 +373,57 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  for(let k=-1;k<2;k++)v.rect(TRENCH+k*2,y-2,1,5,dark)
  })
  }
+ if(g.room.index===3&&g.stage==='clear'&&g.partner){
+ const x=nightDoor.x,y=nightDoor.y
+ v.oval(x,y,20,10,'#19162b')
+ for(let j=-3;j<3;j++){
+ v.rect(x-12+j,y+2*j,25,2,j<1?'#744035':'#b57643')
+ v.rect(x-10+j,y+2*j,20,1,j<1?'#a86a48':'#efb655')
+ }
+ v.sprite('skeleton',x-4,y-15)
+ const q=vec(x+18,y+2),old=g.partner
+ add(q,11,()=>hare(v,q,t,aim(q,p),old.coat,old.tool))
+ }
+ if(g.night){
+ const n=g.night
+ const old=n.other
+ if(g.stage==='clear'){
+ const q=vec(280,119)
+ add(q,10,()=>hare(v,q,t,Math.PI,old.coat,old.tool))
+ add(chest,10,()=>v.sprite('singer',219,100))
+ }else if(n.hand&&n.open){
+ const h=n.hand
+ const target=g.enemies[0]
+ v.ring(h.x,h.y,16,mint,1,n.open/EXPOSURE)
+ add(h,9,()=>v.alpha(dist(h,p)<31?.24:.85,()=>hare(v,h,t,target?aim(h,target):0,old.coat,old.tool)))
+ }else if(!n.sleep&&!n.settled){
+ const [a,b]=doorAt(n)
+ const hit=onGrip(n,p)
+ const active=n.hand||n.pause===0
+ const tint=active?mint:'#ad9cb3'
+ v.line(a.x,a.y,b.x,b.y,dark,3)
+ v.line(a.x,a.y,b.x,b.y,tint,1,3,3)
+ if(active){
+ const d=(t%39)/39
+ const from=n.hand||(hit===1?b:a),to=n.to||(hit===1?a:b)
+ v.diamond(from.x+(to.x-from.x)*d,from.y+(to.y-from.y)*d,2,pale)
+ }
+ for(const [i,mark]of [a,b].entries()){
+ const x=mark.x,y=mark.y
+ v.oval(x,y,grip,grip,'#15172b8c')
+ v.ring(x,y,grip,dark,2)
+ v.ring(x,y,grip,tint,1,n.pause?Math.max(0,1-n.pause/138):1)
+ v.alpha(dist(mark,p)<21?.32:active?.98:.44,()=>v.sprite('skeleton',x-8,y-11,i===1))
+ if(i===hit||n.hand&&dist(n.hand,mark)<1){
+ v.light(x,y,25,'#6bffb450')
+ const q=vec(x,y-3)
+ add(q,10,()=>v.alpha(n.hand?.76:.28,()=>hare(v,q,t,aim(mark,p),old.coat,old.tool)))
+ }
+ }
+ }
+ }
  if(g.stage==='home'){
+ if(g.book.ida)add(husk,9,()=>v.sprite('singer',husk.x-11,husk.y-18+Math.floor(Math.sin(t/10)*1.4)))
  add(LEVER,8,()=>v.sprite(g.room.wet?'wet':'dry',LEVER.x-32,LEVER.y-37))
  add(neighbor,9,()=>local(v,neighbor,'vale',t))
  if(g.book.guest){
@@ -467,7 +533,7 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  })
  continue
  }
- telegraph(v,e,t);add(e,e.wait?0:e.r,()=>enemy(v,e,t))
+ telegraph(v,e,t);add(e,e.wait?0:e.r,()=>enemy(v,e,t,g))
  if(e.kind==='hare'&&e.wind&&e.attack==='copy'){
  for(const glyph of testimony(g,e)){
  v.oval(glyph.x,glyph.y,9,9,'#31182ea6')

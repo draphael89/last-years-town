@@ -1,3 +1,4 @@
+import {directions,onGrip} from '../game/summer'
 import {forecast,pairFor} from '../game/tandem'
 import {pressure} from '../game/practice'
 import {padActive} from './input'
@@ -148,8 +149,8 @@ export class Hud{
  const dry=g.lastHit==='dry'
  const action=touch()?'Load':padActive()?'LB':'R'
  const advice=!race?.snaps?'Tap '+action+' on gold for a faster reload and a stronger shot.':race.refills<3?'Each of your first three shot crossings buys a second.':'Match a tool to your keepsakes. Check both routes for a better delivery.'
- body=(won?g.ending:dry?'The tank ran dry. The Collector had '+(race?.remaining??0)+'% left. '+advice:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
- const receipt=race?(race.reloads?race.snaps+'/'+race.reloads+' gold reloads':'No reloads due')+'  •  '+race.refills+'/3 refills  •  '+p.hp+' hearts':g.stats.settled+' claims  •  '+g.stats.stolen+' steals  •  '+g.stats.snaps+' gold reloads'
+ body=(won?g.ending:g.lastHit==='summer'?'The fifth key snapped. Open the wings with a loaded strip.':dry?'The tank ran dry. The Collector had '+(race?.remaining??0)+'% left. '+advice:g.lastHit?g.lastHit+' took your last heart.':'You handed in your keys.')+' The next Nell will find your '+tools[g.year.tool].name+' downstairs.'
+ const receipt=g.night?g.night.bills+'/3 seals  •  '+g.night.spent+'/5 keys used  •  '+p.hp+' hearts':race?(race.reloads?race.snaps+'/'+race.reloads+' gold reloads':'No reloads due')+'  •  '+race.refills+'/3 refills  •  '+p.hp+' hearts':g.stats.settled+' claims  •  '+g.stats.stolen+' steals  •  '+g.stats.snaps+' gold reloads'
  extra='<div class="tiny">'+receipt+'  •  '+Math.floor(g.elapsed/3600)+'m '+Math.floor(g.elapsed%3600/60)+'s</div>'
  opts=[['Back to Plum Street','See who came home.'],['Quick descent',(touch()||padActive()?'':'R  ·  ')+'Straight to last year’s town.']]
  }else if(g.dialog){
@@ -213,7 +214,7 @@ export class Hud{
  if(this.lastStage==='outro'&&g.outro)return
  if(this.lastDialog!==g.dialog||this.lastStage!==g.stage)this.menu()
  if(this.blocked)return
- const place=g.room.place==='post'?'Dead Letters':g.room.index?['','Last Year',g.room.place==='mill'?'Millrace':'Cider Walk','Two Years Ago','First Tap'][g.room.index]:'Plum Street'
+ const place=g.night?'No. 17':g.room.place==='post'?'Dead Letters':g.room.index?['','Last Year',g.room.place==='mill'?'Millrace':'Cider Walk','Two Years Ago','First Tap'][g.room.index]:'Plum Street'
  html('place','<small>'+(g.room.index?g.room.old?'Spring '+g.room.old.number:'0'+g.room.index:'Spring '+g.book.year+' · '+seasonNames[season(g)])+'</small>'+place)
  this.trim.draw(g)
  $('vitals').setAttribute('aria-label',p.hp+' of '+p.max+' hearts')
@@ -245,7 +246,7 @@ export class Hud{
  }
  const boss=g.enemies.find(e=>!e.meter&&(e.kind==='hare'||e.r>13))
  const training=g.stage==='home'&&g.practice.left>0
- html('boss',training?'Current kit · '+Math.floor(100*pressure(g,g.enemies.find(e=>e.meter)!))+'%':boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='heron'?'Hattie, Keeper of Linen':boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
+ html('boss',training?'Current kit · '+Math.floor(100*pressure(g,g.enemies.find(e=>e.meter)!))+'%':boss?(boss.kind==='cicada'?'Ida, Last to Wake':boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='heron'?'Hattie, Keeper of Linen':boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
  set('water',training?Math.ceil(g.practice.left/60)+'s':boss?.kind==='shrike'?Math.ceil(g.water/60)+'s'+(g.topUp?' +1':''):'')
  $('water').dataset.low=String(!training&&g.water<=300)
  $('water').dataset.fill=String(!!g.topUp)
@@ -275,13 +276,16 @@ export class Hud{
  const quiet=g.stage==='home'
  set('banner',g.bannerT&&!boss&&!training?g.banner:'')
  const text=touch()?g.toast.replace('F to board','Pin to board').replace('F to pry','Tap Pry'):padActive()?g.toast.replace('F to ','B to '):g.toast
- set('toast',g.toastT?text:'')
- let tip=training?'Hit gold on reload · fill the green bar':quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?key('J')+' Fire at the brass duck to test your tools':''):
+ const turning=g.night&&g.stage==='boss'&&onGrip(g.night,p)>=0
+ const saying=g.toastT&&!turning
+ set('toast',saying?text:'')
+ const duet=g.night&&g.stage==='boss'?onGrip(g.night,p)>=0?key('Space')+' Dodge toward the other key':directions(g.night):''
+ let tip=duet|| (training?'Hit gold on reload · fill the green bar':quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?key('J')+' Fire at the brass duck to test your tools':''):
  g.room.index===1&&g.time<258&&g.book.year<=2?key('Space')+' Cross a shot to steal it':
  g.stage==='clear'&&g.room.index===1?'←  '+routes(g)[0].name+'   '+key('I')+' Compare   '+routes(g)[1].name+'  →':
- g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?'Spend stamps at the shell queue':''
+ g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?g.room.index===3&&g.partner?'← Root stairs · Well for the Collector':'Spend stamps at the shell queue':'')
  $('tip').classList.toggle('lesson',lesson)
- if(lesson&&!g.toastT)tip=key(reloadKey)+' on gold · fast load + ×1.5'
- html('tip',g.toastT?'':tip)
+ if(lesson&&!g.toastT&&!duet)tip=key(reloadKey)+' on gold · fast load + ×1.5'
+ html('tip',saying?'':tip)
  }
 }
