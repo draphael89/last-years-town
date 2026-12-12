@@ -4,7 +4,7 @@ import type {Hero,Fx} from '../game/types'
 
 type Stroke=Point&{key:string,t:number,flip:boolean,ink:boolean,heavy:boolean}
 type Trail=Point&{key:string,t:number,flip:boolean,tint:string}
-type Fragment=Point&{t:number,tone:string,kind:'claim'|'dust'}
+type Fragment=Point&{t:number,tone:string,kind:'claim'|'dust',angle:number}
 const heads=[[0,10],[12,9],[19,-1],[13,-10],[5,-15]]
 const weight=[4,3,5,6,5,3,2]
 export const recoil=(item:number,t:number)=>[0,-.18,-.12,.25,.63,.94,1][Math.min(6,t)]*(weight[item]??4)
@@ -53,9 +53,9 @@ export class Strokes{
  if(close){close.heavy=true;return}
  this.marks.push({x:f.x,y:f.y,t:0,flip,ink:!!f.tone,key:'strike'+(+!!f.tone)+'-'+k+'-',heavy:f.amount>1})
  }else if(!reduced&&(f.name==='cut'||f.name==='step'&&f.tone==='land'||f.name==='jump')){
- this.feet.push({x:f.x,y:f.y+7,t:0,kind:'dust',tone:f.name})
+ this.feet.push({x:f.x,y:f.y+7,t:0,angle:f.angle,kind:'dust',tone:f.name})
  }else if(f.name==='defeat'&&f.tone!=='nell'){
- this.clears.push({x:f.x,y:f.y,t:0,kind:'claim',tone:f.tone})
+ this.clears.push({x:f.x,y:f.y,t:0,angle:f.angle,kind:'claim',tone:f.tone})
  }
  }
  ground(v:Pixel){
@@ -79,6 +79,7 @@ export class Strokes{
  for(const m of this.clears){
  const frame=Math.min(3,m.t>>2)
  v.alpha(Math.min(1,(21-m.t)/10),()=>v.sprite('claim'+frame,m.x-19,m.y-19))
+ releasePrint(v,m)
  }
  }
  draw(v:Pixel,p:Point){
@@ -114,5 +115,36 @@ export class Strokes{
  if(t<2&&(flash||m.heavy))v.light(m.x,m.y,m.heavy?28:18,m.ink?'#6cfdd447':'#ffad4770')
  v.sprite(m.key+i,m.x-size+(flash&&!m.flip?1:0),m.y-size+(flash?1:0),m.flip)
  }
+ }
+}
+
+// A torn print keeps the hit silhouette for two frames, then lifts off as two
+// scraps. It runs below the character layer, including Nell and incoming shots.
+function releasePrint(v:Pixel,m:Fragment){
+ if(m.t>12)return
+ const n=m.t,o=m.tone
+ const large=o==='barnaby'||o==='shrike'||o==='cuckoo'
+ const xOffset=o==='heron'?43:o==='cicada'?55:o==='hare'?24:32
+ const yOffset=o==='heron'?57:o==='cicada'?48:o==='hare'?30:large?44:o==='fisher'||o==='crow'?45:50
+ const frame=o==='hare'?'nell0-2-idle0':o+'4'
+ const slide=along(m.angle,Math.min(n,5)*1.36)
+ const x=Math.round(m.x+slide.x),y=Math.round(m.y+slide.y-1.2*n)
+ const gap=Math.max(0,n-2)
+ const c=v.c
+ if(n<=2){
+ v.alpha(1-n*.135,()=>v.sprite(frame,x-xOffset,y-yOffset,Math.cos(m.angle)>0,true))
+ return
+ }
+ for(const d of [-1,1]){
+ c.save()
+ c.beginPath()
+ c.moveTo(x-9+gap*d,y+20)
+ c.lineTo(x-2+gap*d,y+1);c.lineTo(x-5+gap*d,y-3);c.lineTo(x+3+gap*d,y-8)
+ c.lineTo(x+15+gap*d,y-46)
+ c.lineTo(x+52*d,y-47);c.lineTo(x+52*d,y+21)
+ c.closePath();c.clip()
+ const j=x-xOffset+d*(gap+Math.floor(gap*.45))
+ v.alpha(.72*(1-gap/11),()=>v.sprite(frame,j,y-yOffset+d*Math.round(gap*.4),Math.cos(m.angle)>0,n<=4))
+ c.restore()
  }
 }

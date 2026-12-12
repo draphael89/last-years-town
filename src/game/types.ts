@@ -5,7 +5,7 @@ import type {Year} from './history'
 export type Kind='cicada'|'heron'|'dormouse'|'beaver'|'squirrel'|'baker'|'fisher'|'barnaby'|'shrike'|'hare'|'crow'|'cuckoo'
 export type Attack='chorus'|'shiver'|'parade'|'rinse'|'linen'|'tracks'|'scrump'|'surge'|'band'|'lob'|'dive'|'cart'|'fan'|'stamp'|'copy'|'pin'|'sweep'|'wheel'|'call'|'hedge'|'brood'
 export type Enemy=Point&{
- pools?:Point[],blind?:number,detour?:Point[],meter?:boolean,id:number,kind:Kind,hp:number,max:number,r:number,age:number,wait:number,cd:number,cycle:number,attack:Attack|null,
+ impact?:{angle:number,force:number},pools?:Point[],blind?:number,detour?:Point[],meter?:boolean,id:number,kind:Kind,hp:number,max:number,r:number,age:number,wait:number,cd:number,cycle:number,attack:Attack|null,
  wind:number,duration:number,heading:number,target:Point,charge:number,flash:number,pin:number,stun:number,dir:number,walk:number,path:Point[],rays:Ray[],traces:Point[][],load:number,coat:number,alt:boolean,knock:Point,strikes:number
 }
 export type Shot=Point&{letter?:'sealed'|'opened',partner?:boolean,pierce?:boolean,plant?:boolean,chain?:boolean,orbit?:number,id:number,v:Point,r:number,age:number,life:number,mat:Material|null,bounce:number,damage:number,owner:'nell'|Kind,echo:boolean,tool:number,hits:number[],curve:number,start:Point,travel:number,returning:boolean,homing:number,bee:boolean}

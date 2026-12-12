@@ -36,6 +36,9 @@ export function damage(g:Game,e:Enemy,n:number,a:number,m:Material|null,contact?
  n=openDamage(g,e,n)
  if(n<=0)return
  }
+ // Sum pellets within one simulation step, never once per paint.
+ const total=n+(e.flash===4?e.impact?.force||0:0)
+ e.impact={angle:a,force:total}
  e.flash=4;e.hp-=n
  if(e.hp<.00001)e.hp=0
  if(e.r<14)e.knock=along(a,m==='ink'?4:1.3)

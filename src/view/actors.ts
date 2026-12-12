@@ -205,12 +205,20 @@ function target(v:Pixel,p:Point,r:number,part:number){
  v.ring(p.x,p.y,r-2,pale,1,1-part)
  v.rect(p.x-3,p.y,7,1,danger);v.rect(p.x,p.y-3,1,7,danger)
 }
-function enemy(v:Pixel,e:Enemy,t:number,g:Game){
+function enemy(v:Pixel,e:Enemy,t:number,g:Game,motion:boolean){
  if(e.wait>0){
  const r=Math.max(7,Math.min(20,6+e.wait/3))
  v.oval(e.x,e.y,r,4,'#3f193b55');v.ring(e.x,e.y,r,'#70254288',1)
  v.diamond(e.x,e.y-5,5,dark);v.diamond(e.x,e.y-5,4,gold);v.rect(e.x,e.y-7,1,3,dark);v.rect(e.x,e.y-3,1,1,dark)
  return}
+ // A hit bends the sprite for four ticks. The announced origin, charge path
+ // and collision center stay registered on the ground even during a critical.
+ const hit=e.impact
+ const flinch=hit&&e.flash&&motion?Math.min(e.r<14?4:2,1+hit.force/11)*[0,-.23,.43,1,.78][e.flash]:0
+ const blink=e.flash===4||!e.wind&&e.flash===3
+ const offset=along(hit?.angle||0,flinch)
+ v.c.save()
+ v.c.translate(Math.round(offset.x),Math.round(offset.y-Math.max(0,flinch)*.6))
  const f=e.wind?(e.kind==='beaver'||e.kind==='dormouse'||e.kind==='heron')&&e.wind<=18?5:3:e.charge||e.stun>5?4:[0,1,0,2][Math.floor(e.walk/4)%4]
  let k=e.kind as string
  if(k==='shrike'&&e.wind)k+=e.attack
@@ -224,14 +232,15 @@ function enemy(v:Pixel,e:Enemy,t:number,g:Game){
  const awake=g.night?.open
  const frame=e.wind?e.wind<14?5:3:e.stun>5?4:[0,1,0,2][Math.floor(t/(awake?4:8))%4]
  v.light(e.x,e.y-8,awake?38:23,awake?'#ffbe5058':'#6beab128')
- v.sprite((awake?'sings':'cicada')+frame,e.x-55,e.y-48,false,e.flash>=3&&!e.wind)
+ v.sprite((awake?'sings':'cicada')+frame,e.x-55,e.y-48,false,blink)
  if(awake){
  v.ring(e.x,e.y-4,21,dark,2)
  v.ring(e.x,e.y-4,21,mint,1,awake/EXPOSURE)
  }
  }
- else if(e.kind==='heron')v.sprite('heron'+(e.wind?e.attack:'')+f,e.x-43,e.y-57,e.dir<0,e.flash>=3&&!e.wind)
- else v.sprite(k+f,e.x-32,e.y-(e.r>=14?44:e.kind==='fisher'||e.kind==='crow'?45:50),e.dir<0,e.flash>=3&&!e.wind)
+ else if(e.kind==='heron')v.sprite('heron'+(e.wind?e.attack:'')+f,e.x-43,e.y-57,e.dir<0,blink)
+ else v.sprite(k+f,e.x-32,e.y-(e.r>=14?44:e.kind==='fisher'||e.kind==='crow'?45:50),e.dir<0,blink)
+ v.c.restore()
  if(e.kind==='hare'){
  v.oval(e.x,e.y+9,10,2,'#42142da6')
  v.line(e.x-6,e.y+9,e.x+6,e.y+9,'#ff467e',1)
@@ -324,7 +333,7 @@ export function board(v:Pixel,x:number,y:number){
  for(let i of [-1,1])v.rect(x+8*i,y+1+i*s*5,2,2,dark)
  }
 }
-export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
+export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void,motion=true){
  const p=g.p
  const layers:{y:number,draw:()=>void}[]=[]
  if(has(g,'poise')&&p.focus){
@@ -551,7 +560,7 @@ export function actors(g:Game,v:Pixel,t:number,drawFx:()=>void){
  })
  continue
  }
- telegraph(v,e,t);add(e,e.wait?0:e.r,()=>enemy(v,e,t,g))
+ telegraph(v,e,t);add(e,e.wait?0:e.r,()=>enemy(v,e,t,g,motion))
  if(e.kind==='hare'&&e.wind&&e.attack==='copy'){
  for(const glyph of testimony(g,e)){
  v.oval(glyph.x,glyph.y,9,9,'#31182ea6')
