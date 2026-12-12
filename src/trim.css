@@ -97,3 +97,17 @@ kbd{font:inherit;line-height:1.1;min-width:1.24em;text-align:center;padding:.02e
 #hud:has(#gun span) #spare{top:11.62cqw}
 #mobile>button.transparent{text-shadow:none}
 }
+/* The ink sits inside two pixel-cut pieces of stationery in the trim layer. */
+#hud #right{top:1.08cqw;right:.35cqw;gap:.16cqw;height:5.78cqw}
+#hud #place,#hud #place small,#hud #boss{color:#462336;-webkit-text-stroke:0;text-shadow:none}
+#hud #place{display:flex;flex-direction:column;align-items:center;justify-content:center;height:4.55cqw;margin-right:.15cqw;margin-top:.15cqw;font-size:2.66cqw;white-space:nowrap}
+#hud #place[data-format=date]{width:19cqw}
+#hud #place[data-format=old]{width:15.9cqw}
+#hud #place[data-format=year]{width:12.15cqw}
+#hud #place[data-format=floor]{width:9.55cqw}
+#hud #place small{font-size:1.02cqw;color:#97422c;line-height:1.02}
+#hud #pause{width:6.18cqw;height:6.18cqw}
+#hud #vitals{top:7.55cqw}
+#hud #boss{top:2.03cqw;white-space:nowrap;line-height:1;color:#442435;font-size:2.4cqw;letter-spacing:.005em}
+#hud #water{top:7cqw}
+#hud #board{right:7.14cqw;bottom:1.97cqw}

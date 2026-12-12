@@ -80,7 +80,7 @@ await browser(async(p,snap)=>{
  await doIt('shop',()=>lab.walk('shop'))
  await doIt('trade',()=>{lab.hud.activate(0);return lab.sync()},false)
  await doIt('reward',()=>lab.walk('reward'))
- const parcel=await doIt('claimed',()=>{let ret=lab.g.dialog.choices.findIndex(c=>c.name.startsWith('Return to sender'));if(!lab.g.dialog.choices[1].icon?.startsWith('relic')&&ret>=0)lab.hud.activate(ret);lab.hud.activate(1);return lab.sync()},false)
+ const parcel=await doIt('claimed',()=>{let ret=lab.g.dialog.choices.findIndex(c=>c.icon==='redirect');if(!lab.g.dialog.choices[1].icon?.startsWith('relic')&&ret>=0)lab.hud.activate(ret);lab.hud.activate(1);return lab.sync()},false)
  if(detour){
  await doIt('entry',()=>lab.walk('post'))
  await doIt('clerk',()=>{lab.hud.activate(0);return lab.fight('egg')})
@@ -100,7 +100,7 @@ await browser(async(p,snap)=>{
  await doIt('rain',()=>{lab.walk('down');return lab.fight('rain')})
  s=await doIt('rainKey',()=>lab.fight())
  if(s.dialog==='rescue')await p.evaluate(()=>lab.hud.activate(0))
- await doIt('rainLoot',()=>{lab.walk('reward');let d=lab.g.dialog;let j=d.choices.findIndex(c=>c.name.startsWith('Return to sender'));if(!d.choices[1].icon?.startsWith('relic')&&j>=0)lab.hud.activate(j);lab.hud.activate(1);return lab.sync()},false)
+ await doIt('rainLoot',()=>{lab.walk('reward');let d=lab.g.dialog;let j=d.choices.findIndex(c=>c.icon==='redirect');if(!d.choices[1].icon?.startsWith('relic')&&j>=0)lab.hud.activate(j);lab.hud.activate(1);return lab.sync()},false)
  await doIt('pump',()=>{lab.walk('works');return lab.fight('boss')})
  await doIt('shrike',()=>lab.fight('ring'))
  s=await doIt('settled',()=>lab.fight())

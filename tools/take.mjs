@@ -58,7 +58,7 @@ export function* take(lab,branch){
  const collect=function*(id){
  yield* walk('reward','to-'+id)
  const d=g.dialog
- const ret=d.choices.findIndex(c=>c.name.startsWith('Return to sender'))
+ const ret=d.choices.findIndex(c=>c.icon==='redirect')
  if(id!=='second'&&!d.choices[1].icon?.startsWith('relic')&&ret>=0){
  yield* select('cache',ret,1.72,'redraw-'+id)
  }

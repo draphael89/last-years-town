@@ -1,3 +1,4 @@
+import {courier} from './courier.mjs'
 import {signets} from './signet.mjs'
 import {sparks} from './sparks.mjs'
 import {under} from './summer.mjs'
@@ -46,7 +47,7 @@ for(let coat=0;coat<4;coat++){
  }}
 }
 for(let i=0;i<types.length;i++)for(let j=0;j<5;j++)for(let t=0;t<3;t++)add(['tool','kick','load'][t]+i+'-'+j,press(i,j,t))
-sparks(add);signets(add)
+sparks(add);signets(add);courier(add)
 for(let f=0;f<3;f++){add('crab'+f,hermit(f));add('tiny'+f,hermit(f,1))}
 for(let k of cast)for(let f=0;f<=4;f++){
  add(k+f,animal(k,f))

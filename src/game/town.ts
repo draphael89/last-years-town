@@ -134,7 +134,7 @@ function reward(g:Game){
  if(i!==undefined&&!registered)choices.push(option(benefits[i].name,benefits[i].text,()=>{givePerk(g.p,i);g.cache=true;g.fx('choose',g.p)},'perk'+i))
  if(g.p.hp<g.p.max)choices.push(option('Packed lunch','Mend two hearts.',()=>{heal(g,2);g.cache=true},'lunch'))
  const cost=postage(g)
- if(!g.redrawn&&g.cash>=cost)choices.push(option('Return to sender · '+cost+' stamps','Reopen with a different tool and a guaranteed keepsake.',()=>{g.cash-=cost;g.redrawn=true;reward(g)},'redirect'))
+ if(!g.redrawn&&g.cash>=cost)choices.push(option('Redelivery · '+cost+' stamps','Reopen with a different tool and a guaranteed keepsake.',()=>{g.cash-=cost;g.redrawn=true;reward(g)},'redirect'))
  g.show({id:'cache',title:g.redrawn?'Second delivery':registered?'Registered mail':'Unclaimed parcel',by:'Take one  /  '+g.cash+' stamps',body:'A new tool replaces the one in hand. Keepsakes stack.',choices,cancel:true})
 }
 function rescue(g:Game,id:Resident){

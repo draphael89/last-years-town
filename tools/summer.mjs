@@ -182,7 +182,7 @@ export function under(){
  cottage(a,x,y,j)
  }
  tendril(a,261,253,71,0)
- sign(a,256,45)
+ sign(a,256,52)
  for(let k=0;k<2;k++){
  const d=k? -1:1,x=k?510:1
  for(let y=60;y<=270;y+=6){

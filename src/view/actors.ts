@@ -49,15 +49,23 @@ export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:
  }
  if(p?.reload){
  const {total,first,last}=windowFor(p)
- const x=at.x-15,y=at.y+14,pos=(remaining:number)=>Math.round(30*(1-remaining/total))
+ const low=at.y>241
+ const x=Math.round(at.x)-15,y=Math.round(at.y)+(low?-25:18)
+ const pos=(remaining:number)=>Math.round(30*(1-remaining/total))
  const start=pos(first),stop=pos(last),cursor=pos(p.reload)
- v.rect(x-1,y-1,33,5,dark)
- v.rect(x,y,cursor,3,'#25a890')
- if(!p.spent){
- v.rect(x+start,y,stop-start+1,3,notch(p)?'#fff08b':gold)
- v.rect(x+start,y-2,1,1,gold);v.rect(x+stop,y-2,1,1,gold)
+ const arc=(n:number)=>y+(low?1:-1)*Math.round((n-15)**2/43)
+ const open=notch(p)
+ // Strike the bead, the sound and the accepted key on the same sample.
+ for(let k=0;k<=30;k++)v.rect(x+k-1,arc(k)-2,3,5,dark)
+ for(let k=0;k<=30;k++){
+ const point=arc(k),gate=!p.spent&&k>=start&&k<=stop
+ v.rect(x+k,point-1,1,3,gate?open?'#fff49f':gold:k<=cursor?'#26c0a4':'#674053')
+ if(k<cursor&&!gate)v.rect(x+k,point-1,1,1,'#92ffce')
+ if(!p.spent&&(k===start||k===stop))v.rect(x+k,point-3,1,2,open?pale:gold)
  }
- v.rect(x+cursor-1,y-1,3,5,dark);v.rect(x+cursor,y-1,1,5,pale)
+ v.oval(x+cursor,arc(cursor),3,3,dark)
+ v.oval(x+cursor,arc(cursor),2,2,open?gold:pale)
+ v.rect(x+cursor-1,arc(cursor)-1,2,2,open?'#fffdeb':'#52d3b6')
  }else if(p?.snap){
  v.diamond(at.x-11,at.y-8,4,dark);v.diamond(at.x-11,at.y-8,3,gold);v.rect(at.x-12,at.y-9,2,2,pale)
  }
@@ -245,7 +253,7 @@ export function projectile(v:Pixel,x:number,y:number,m:Material){
 }
 function bullets(g:Game,v:Pixel){
  for(let s of g.shots)if(s.owner==='nell'){
- if(s.letter&&!s.age)continue
+ if(s.letter&&dist(s,g.p)<14)continue
  const c=s.mat||s.echo||s.letter?mint:gold
  const x=s.x,y=s.y
  const unit=along(Math.atan2(s.v.y,s.v.x))

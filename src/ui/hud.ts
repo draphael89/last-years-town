@@ -216,6 +216,7 @@ export class Hud{
  if(this.blocked)return
  const place=g.night?'No. 17':g.room.place==='post'?'Dead Letters':g.room.index?['','Last Year',g.room.place==='mill'?'Millrace':'Cider Walk','Two Years Ago','First Tap'][g.room.index]:'Plum Street'
  html('place','<small>'+(g.room.index?g.room.old?'Spring '+g.room.old.number:'0'+g.room.index:'Spring '+g.book.year+' · '+seasonNames[season(g)])+'</small>'+place)
+ $('place').dataset.format=g.room.index===0?'date':g.room.index===3?'old':g.room.old||g.room.place!=='mill'&&g.room.place!=='summer'?'year':'floor'
  this.trim.draw(g)
  $('vitals').setAttribute('aria-label',p.hp+' of '+p.max+' hearts')
  set('pay',String(g.cash))
@@ -236,12 +237,12 @@ export class Hud{
  const result=p.feedback&&p.result==='gold'?'×1.5':p.feedback&&p.result==='late'?'Late':p.feedback&&p.result==='early'?'Early':''
  html('reloadCue',pending?key(reloadKey):result)
  if(pending||result){
- const dx=p.x>458?-39:19
+ const dx=p.x>458?-41:20,dy=p.reload&&p.y>241?-24:15
  cue.style.left=clamp((p.x+dx)*100/512,1,94)+'%'
  // Keep the threat visible when a projectile would pass behind the key.
- const crowded=g.shots.some(s=>s.owner!=='nell'&&Math.abs(s.x-p.x-dx-8)<18&&Math.abs(s.y-p.y-15)<12)
+ const crowded=g.shots.some(s=>s.owner!=='nell'&&Math.abs(s.x-p.x-dx-8)<18&&Math.abs(s.y-p.y-dy)<12)
  cue.style.opacity=crowded?'.15':'1'
- cue.style.top=((p.y+15)*100/288)+'%'
+ cue.style.top=((p.y+dy)*100/288)+'%'
  cue.dataset.state=pending?notch(p)?'now':'wait':p.result==='gold'?'gold':'miss'
  }
  const boss=g.enemies.find(e=>!e.meter&&(e.kind==='hare'||e.r>13))

@@ -49,7 +49,7 @@ function claim(g:Game,mode:Mode){
  // A replacement sacrifices this parcel's keepsake. Redraw only if both present options are weak.
  const best=()=>Math.max(...g.p.pocket.map(n=>affinity(n,g.charms)))
  if(g.cash>=postage(g)&&(!z.registered||affinity(z.tool,g.charms)<=best()&&affinity(g.p.item,[...g.charms,z.charm])-affinity(g.p.item,g.charms)<2)){
- const n=g.dialog!.choices.findIndex(o=>o.name.includes('Return to sender'))
+ const n=g.dialog!.choices.findIndex(o=>o.icon==='redirect')
  if(n>=0)g.choose(n)
  }
  const {charm,tool,registered}=parcel(g)
