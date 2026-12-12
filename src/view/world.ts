@@ -87,7 +87,7 @@ export class World{
  this.pan=vec(dx,dy)
  if(dx||dy){v.rect(0,0,512,288,'#231c2d');c.translate(dx,dy)}
  this.scene(g,t)
- actors(g,v,t,()=>fx.draw(v))
+ actors(g,v,t,()=>fx.draw(v,g.p))
  const selected=g.action
  for(let a of g.actions){
  if(a.id==='board'||a.id===selected?.id||a.id==='home'||a.id==='move')continue

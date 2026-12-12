@@ -46,7 +46,12 @@ export class Effects{
  case 'ouch':this.pulse(f,33,'#ff7482');this.scatter(f,19,red,2.3,21);shake=3.2;break
  case 'bank':this.scatter(f,8,mint,1.45,13);this.pulse(f,12,'#fff5a9',9);break
  case 'snap':this.scatter(f,11,gold,2.5,12);this.pulse(f,19,'#ffda82',11);break
- case 'steal':this.pulse(f,26,mint[1]);this.scatter(f,16,mint,2.3,19);break
+ case 'steal':this.pulse(f,17,mint[1],10);this.scatter(f,11,mint,2.3,16);this.scatter(f,6,gold,1.67,15,'spark',a+.55,1.9);break
+ case 'reply':
+ this.scatter(f,10,mint,2.7,15,'spark',a,.9)
+ this.scatter(f,7,gold,1.88,13,'spark',a+Math.PI,1.15)
+ if(!reduced)this.kick=along(a+Math.PI,1.46)
+ break
  case 'cut':this.scatter(f,9,gold,1.9,13,'spark',a+Math.PI,1.5);this.pulse(f,12,'#ffe790bc',8);break
  case 'jump':this.scatter(f,11,['#fce09e','#fff2b2','#c9935a'],1,18,'dust',a+Math.PI,2.5);break
  case 'step':if(o==='land'){this.scatter(f,13,['#ebd898','#d2a867','#fff0b2'],1.52,16,'dust',a+Math.PI,2.6);break}this.scatter(f,2,['#ebd898','#d2a867'],.56,10,'dust',a+Math.PI,1.9);break
@@ -80,7 +85,7 @@ export class Effects{
  this.strokes.ground(v)
  v.alpha(.56,()=>{for(const m of this.scars)v.rect(m.x,m.y+7,m.size+1,1,m.col)})
  }
- draw(v:Pixel){
+ draw(v:Pixel,p:Point){
  for(let {p,n,ttl,size,c}of this.rings)v.alpha(n/ttl,()=>v.ring(p.x,p.y,size*(1-(n/ttl)**2),c,1))
  for(const m of this.motes){
  const s=m.size*(m.life/m.ttl>.32?1:.6)
@@ -97,6 +102,6 @@ export class Effects{
  const x=receipt.x+(58-receipt.x)*dx,y=receipt.y+(41-receipt.y)*dy-18*Math.sin(u*Math.PI)
  v.alpha(.86,()=>v.sprite('stamp',x-7,y-5))
  }
- this.strokes.draw(v)
+ this.strokes.draw(v,p)
  }
 }

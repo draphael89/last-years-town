@@ -61,7 +61,7 @@ export function hare(v:Pixel,at:Point,time:number,angle:number,coat:number,item:
  }else if(p?.snap){
  v.diamond(at.x-11,at.y-8,4,dark);v.diamond(at.x-11,at.y-8,3,gold);v.rect(at.x-12,at.y-9,2,2,pale)
  }
- if(p?.stamp){
+ if(p?.stamp&&(!p.tagged||p.dash<7)){
  const x=at.x+(Math.cos(p.angle)>0?-14:14),y=at.y-20
  v.light(at.x,at.y,17,'#27ffd84a')
  if(p.fold){
@@ -245,11 +245,16 @@ export function projectile(v:Pixel,x:number,y:number,m:Material){
 }
 function bullets(g:Game,v:Pixel){
  for(let s of g.shots)if(s.owner==='nell'){
- const c=s.mat||s.echo?mint:gold
+ if(s.letter&&!s.age)continue
+ const c=s.mat||s.echo||s.letter?mint:gold
  const x=s.x,y=s.y
  const unit=along(Math.atan2(s.v.y,s.v.x))
  v.line(x,y,x-s.v.x*1.4,y-s.v.y*1.4,c+'9b',2)
- if(s.mat&&s.tool!==3&&s.tool!==6)v.sprite('charge-'+s.mat,x-6,y-6)
+ if(s.letter){
+ const side=along(Math.atan2(s.v.y,s.v.x)+Math.PI/2,2)
+ for(const d of [-1,1])v.line(x+d*side.x,y+d*side.y,x+d*side.x-s.v.x*1.78,y+d*side.y-s.v.y*1.78,d<0?'#ffdc66':'#6afce0')
+ v.sprite('envelope'+(s.age%8<5?0:1),x-7,y-6,s.v.x<0)
+ }else if(s.mat&&s.tool!==3&&s.tool!==6)v.sprite('charge-'+s.mat,x-6,y-6)
  else if(s.tool===0){
  const q=plus(s,vec(-5*unit.x,-5*unit.y))
  v.line(x-1,y-1,q.x-1,q.y-1,dark,4)

@@ -15,12 +15,14 @@ function view(angle:number){
 // Keep motion samples on the simulation clock. At 120 Hz two paints may draw
 // one frame. At 30 Hz the turn still leaves the correct path on the street.
 export class Strokes{
+ steals:(Point&{dir:number,t:number,mark:string})[]=[]
  laps:Trail[]=[]
  marks:Stroke[]=[]
  feet:Fragment[]=[]
  clears:Fragment[]=[]
- reset(){this.laps=[];this.marks=[];this.feet=[];this.clears=[]}
+ reset(){this.steals=[];this.laps=[];this.marks=[];this.feet=[];this.clears=[]}
  step(){
+ this.steals=this.steals.filter(s=>++s.t<22)
  this.laps=this.laps.filter(f=>++f.t<8)
  this.marks=this.marks.filter(f=>++f.t<(f.key.startsWith('flash')?5:7))
  this.feet=this.feet.filter(f=>++f.t<12)
@@ -34,6 +36,10 @@ export class Strokes{
  }
  strike(f:Fx,reduced:boolean){
  const {k,flip}=view(f.angle)
+ if(f.name==='steal'&&!reduced&&f.tone){
+ const dir=f.amount>1?(Math.round(4*f.angle/Math.PI)+8)%8:-1
+ this.steals.push({x:f.x,y:f.y,dir,t:0,mark:f.tone})
+ }
  if(f.name==='fire'){
  const tool=+f.tone
  const main=f.amount>0
@@ -53,6 +59,12 @@ export class Strokes{
  }
  }
  ground(v:Pixel){
+ for(const h of this.steals){
+ if(h.dir>=0&&h.t<10){
+ const d=along(h.dir*Math.PI/4,Math.min(h.t*1.4,8))
+ v.sprite('harvest'+h.dir+'-'+(h.t>>1),h.x-37+d.x,h.y-37+d.y)
+ }
+ }
  for(const f of this.feet){
  const frame=Math.floor(f.t/3)
  v.alpha((1-f.t/15)*(f.tone==='cut'?.58:.78),()=>v.sprite('dust'+frame,f.x-22,f.y-12))
@@ -69,7 +81,32 @@ export class Strokes{
  v.alpha(Math.min(1,(21-m.t)/10),()=>v.sprite('claim'+frame,m.x-19,m.y-19))
  }
  }
- draw(v:Pixel){
+ draw(v:Pixel,p:Point){
+ for(const m of this.steals){
+ const t=m.t
+ // Keep the pop above Nell when she hooks toward it. Along the top
+ // boundary the badge peels to the side instead of covering her ears.
+ const rise=m.y-27-9*(1-(1-Math.min(1,t/9))**2)-Math.max(0,t-15)*.75
+ const y=Math.round(Math.max(58,Math.min(rise,p.y-30)))
+ const offset=Math.max(0,Math.min(1,(98-m.y)/25))*(m.x>256?-43:43)
+ const x=Math.max(27,Math.min(485,Math.round(m.x+offset)))
+ const wing=[0,1,2,1][Math.floor(t/3)%4]
+ v.alpha(Math.min(1,(22-t)/7),()=>{
+ if(t<7)v.light(x,y,21,'#92f7df59')
+ if(t>0){
+ const spread=Math.min(9,t*3)
+ v.sprite('flap'+wing,x-spread-16,y-9)
+ v.sprite('flap'+wing,x+spread,y-9,true)
+ }
+ v.sprite('mail-'+m.mark,x-12,y-12,false,t===0)
+ const u=Math.min(1,t/4),z=Math.floor(5*Math.sin(Math.PI*Math.min(1,t/15)))
+ if(z){
+ v.line(x,y-17-z,x,y-17+z,'#ffffe1')
+ v.line(x-z+1,y-17,x+z-1,y-17,'#a2ffe8')
+ v.diamond(x,y-17,Math.round(u*2),'#fff7bb')
+ }
+ })
+ }
  for(const m of this.marks){
  const flash=m.key.startsWith('flash'),size=flash?23:20
  const t=m.t

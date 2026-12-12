@@ -172,7 +172,7 @@ export function player(g:Game,input:Pad,angle=facing(g,input)){
  p.momentum=p.moving?Math.min(40,p.momentum+1):Math.max(0,p.momentum-6)
  if(p.moving)p.travel=Math.atan2(input.y,input.x)
  if(p.buffer&&!p.dashCD){
- p.buffer=0;p.dash=24;p.dashCD=p.perks.includes(0)?31:39;p.dashAngle=p.bufferAngle??(p.moving?p.travel:p.angle);p.bufferAngle=undefined;p.bend=undefined;p.cut=false;p.tagged=false;p.bonus=84;p.nextEcho=true;g.fx('jump',p,p.dashAngle);g.stats.dodges++
+ p.buffer=0;p.dash=24;p.dashCD=p.perks.includes(0)?31:39;p.dashAngle=p.bufferAngle??(p.moving?p.travel:p.angle);p.bufferAngle=undefined;p.bend=undefined;p.cut=false;p.address=undefined;p.tagged=false;p.bonus=84;p.nextEcho=true;g.fx('jump',p,p.dashAngle);g.stats.dodges++
  }
  const before=pos(p)
  if(p.dash>0){
@@ -180,7 +180,7 @@ export function player(g:Game,input:Pad,angle=facing(g,input)){
  p.cut=true;p.dashAngle=p.bend;p.bend=undefined
  g.fx('cut',p,p.dashAngle);g.record('cut',p.dash)
  }
- if(p.dash===6)g.fx('step',p,p.dashAngle,'land')
+ if(p.dash===6){p.address=undefined;g.fx('step',p,p.dashAngle,'land')}
  const d=p.dash>20?4.5:p.dash>12?3.6:p.dash>7?2.3:.75
  move(p,along(p.dashAngle,d),g.blocks,6)
  for(const a of g.delays)if(a.kind==='cider'&&dist(a,p)<17)a.left=1

@@ -72,7 +72,7 @@ export class Score{
  if(!this.ctx||!this.prefs.sfx)return
  const now=this.ctx.currentTime
  const close=f.name==='fire'||f.name==='hit'||f.name==='step'||f.name==='crack'||f.name==='tap'||f.name==='splash'||f.name==='burst'||f.name==='water'
- const cue=f.name==='warning'||f.name==='beat'||f.name==='steal'||f.name==='snap'||f.name==='ouch'
+ const cue=f.name==='warning'||f.name==='beat'||f.name==='steal'||f.name==='reply'||f.name==='snap'||f.name==='ouch'
  if(cue&&this.action){
  // Leave space for the next actionable sound. Don't restart the envelope on
  // each overlapping voice. The tails still sound through the room sends.
@@ -113,6 +113,12 @@ export class Score{
  case 'step':if(m==='land'){play(162,71,.137,.107,'sine');play(686,241,.14,.131,'hiss')}else play(460,230,.052,.058,'hiss');break
  case 'cut':play(3700,610,.178,.095,'hiss');play(738,1110,.077,.085,'triangle',.018);play(123,46,.12,.115,'sine');break
  case 'jump':play(800,4300,.23,.16,'hiss');play(220,520,.09,.088);break
+ case 'reply':
+ play(3200,620,.29,.164,'hiss')
+ play(190,64,.256,.178,'sine')
+ play(988,1480,.158,.091,'triangle')
+ play(1490,1980,.129,.111,'sine',.042)
+ break
  case 'steal':{
  const pitch=signature[m as keyof typeof signature]||790
  trill([pitch*.5,pitch*.75,pitch],.13)

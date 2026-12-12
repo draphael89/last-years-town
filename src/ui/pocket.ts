@@ -43,6 +43,8 @@ export function showPocket(g:Game,pix:Pixel,prefs:Prefs,close:()=>void){
  if(g.room.index===1&&g.stage==='clear'){
  for(const [i,route]of routes(g).entries())pair((i?'Millrace · ':'Cider Walk · ')+route.name,route.brief+' or '+tools[route.tool].name+'.','relic'+route.charm)
  }
+ const roll=touch?'Dodge':padActive()?'A':'Space'
+ pair('Return to sender','Cross a shot. Turn and tap '+roll+' again midair. Your reply cuts one shot and you keep the stamp.','mail-feather')
  for(const i of g.charms){
  const pairName=forecast(g,'relic'+i)?.name
  pair(keepsakes[i].name+(pairName?' · '+pairName:''),keepsakes[i].effect,'relic'+i)

@@ -14,7 +14,7 @@ import {shots} from './shots'
 import {think} from './enemies'
 import {interactions,progress,pin,begin} from './town'
 import {tools,type Material} from './items'
-const stats=()=>({dodges:0,hits:0,stolen:0,settled:0,counters:0,rooms:0,snaps:0,reloads:0,bossSnaps:0,bossReloads:0})
+const stats=()=>({dodges:0,hits:0,replies:0,stolen:0,settled:0,counters:0,rooms:0,snaps:0,reloads:0,bossSnaps:0,bossReloads:0})
 export class Game{
  partner:ReturnType<typeof draft>|null=null
  night:Night|null=null
@@ -125,7 +125,7 @@ export class Game{
  this.dialog=null;this.night=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
- Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,bend:undefined,cut:false,bufferAngle:undefined,fireAngle:undefined,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
+ Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,bend:undefined,cut:false,address:undefined,bufferAngle:undefined,fireAngle:undefined,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
  this.p.load=this.p.load.map((_,i)=>magazine(this.p,i))
  this.onChange()
  }

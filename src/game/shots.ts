@@ -89,6 +89,25 @@ function end(g:Game,s:Shot,hits?:number){
  }
 }
 const cause={cicada:'Ida’s chorus',heron:'Hattie’s laundry',beaver:'The miller’s tail wave',dormouse:'A stolen apple pip',cuckoo:'A wrongly addressed egg',squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
+// Only the first real projectile crossed in this jink carries an address.
+// The reply follows the original posting point. A moving sender can escape,
+// and cover still matters. The stamp remains in the player's hand.
+function reply(g:Game){
+ const p=g.p
+ if(!p.address||!p.cut||p.dash<7||g.done)return
+ const heading=aim(p,p.address)
+ p.address=undefined
+ const mail=bolt(g,p,heading,7.6,'nell',null,24)
+ mail.letter='sealed'
+ mail.homing=0
+ mail.life=73
+ g.fx('reply',p,heading)
+ g.stats.replies++
+ g.record('reply',mail.id)
+ // A single beat of emphasis. The dash clock and all hazards pause together.
+ g.freeze=Math.max(g.freeze,1)
+ if(g.stats.replies===1&&(!g.toastT||g.toast.startsWith('Steal and turn')))g.say('Return to sender · keep the stamp',92)
+}
 export function shots(g:Game){
  const p=g.p
  for(const d of g.delays)if(--d.left===0)delayed(g,d)
@@ -159,11 +178,13 @@ export function shots(g:Game){
  if(p.dash>=SAFE){
  if(!p.tagged&&s.mat){
  p.tagged=true
+ p.address=dist(s.start,p)>9?pos(s.start):plus(p,along(a+Math.PI,96))
  light(g,'silk')
  earnTime(g)
  if(!g.pinned)g.pinUsed=false
  if(g.shell===1&&g.screen){g.screen.pips=6;g.screen.ticks=225}
- deliver(p,s.mat,has(g,'silk')?3:1);g.fx('steal',p,a,s.mat);g.stats.stolen++
+ deliver(p,s.mat,has(g,'silk')?3:1);g.fx('steal',p,p.dashAngle,s.mat,2);g.stats.stolen++
+ if(g.stats.stolen===1&&!g.stats.replies&&!g.toastT&&!p.cut)g.say('Steal and turn in one dodge to send a reply',128)
  }
  s.life=0
  }else if(!p.inv){hurt(g,a,cause[s.owner as keyof typeof cause]);s.life=0}
@@ -182,11 +203,22 @@ export function shots(g:Game){
  }else{if(player)g.fx('crack',s,a,'stone');end(g,s)}
  break}
  if(!player)continue
+ if(s.letter==='sealed'){
+ const intercept=g.shots.find(o=>o.owner!=='nell'&&o.life>0&&dist(o,s)<o.r+4)
+ if(intercept){
+ intercept.life=0;s.letter='opened';g.fx('crack',s,a,'bounce');g.record('intercept',intercept.id)
+ }
+ }
  for(const e of g.enemies){
  if(e.wait||e.hp<=0||s.hits.includes(e.id)||dist(e,s)>e.r+s.r)continue
  if(e.kind==='cicada'&&!g.night?.open){
  damage(g,e,0,a,null)
  s.life=0
+ break
+ }
+ if(s.letter){
+ damage(g,e,s.damage,a,null,s)
+ end(g,s,e.id)
  break
  }
  e.strikes++
@@ -213,6 +245,7 @@ export function shots(g:Game){
  }
  }
  }
+ reply(g)
  g.shots=g.shots.filter(s=>s.life>0)
  g.enemies=g.enemies.filter(e=>e.hp>0)
  g.blocks=g.blocks.filter(b=>b.hp>0)
