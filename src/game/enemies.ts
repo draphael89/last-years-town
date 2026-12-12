@@ -11,6 +11,7 @@ import {reserve} from './fortune'
 import {hurt} from './player'
 import {bolt} from './shots'
 const species={
+ heron:{health:430,r:16,speed:.78,reach:97,pattern:['linen','tracks','rinse','tracks'],cd:54},
  dormouse:{health:54,r:9,speed:.87,reach:100,pattern:['scrump','band'],cd:64},
  beaver:{health:60,r:11,speed:.67,reach:126,pattern:['surge','band'],cd:70},
  cuckoo:{health:710,r:15,speed:1.14,reach:127,pattern:['brood','copy','fan'],cd:48},
@@ -22,7 +23,7 @@ const species={
  crow:{health:32,r:8,speed:.84,reach:86,pattern:['call','band'],cd:72},
  shrike:{health:1810,r:17,speed:.86,reach:118,pattern:['pin','sweep','wheel','dive','fan','stamp'],cd:42}
 } as const
-export const durations:Record<Attack,number>={scrump:60,surge:58,band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30,hedge:50,brood:46}
+export const durations:Record<Attack,number>={linen:53,tracks:51,rinse:40,scrump:60,surge:58,band:26,lob:33,dive:36,cart:45,fan:34,stamp:42,copy:30,pin:52,sweep:38,wheel:43,call:30,hedge:50,brood:46}
 export function spawn(g:Game,kind:Kind,point:Point,wait=38,delay=20,load=0,coat=0){
  const spec=species[kind]
  let center=pos(point)
@@ -63,6 +64,13 @@ export function warn(g:Game,e:Enemy,attack:Attack){
  e.attack=attack;e.wind=e.duration=durations[attack]
  e.heading=aim(e,g.p);e.target=pos(g.p);e.dir=Math.cos(e.heading)<0?-1:1
  if(crop){e.target=pos(crop);e.heading=aim(crop,g.p);e.dir=crop.x<e.x?-1:1}
+ if(attack==='tracks'){
+ const pools=e.pools=[pos(g.p)]
+ for(const ticks of [38,78]){
+ const place=g.tracks.at(-ticks)
+ if(place&&pools.every(p=>dist(p,place)>43))pools.push(pos(place))
+ }
+ }
  if(attack==='brood')prepare(g,e)
  if(e.kind==='cuckoo'&&attack==='copy')e.load=g.p.item
  e.path=attack==='dive'||attack==='cart'?lane(g,e):[]
@@ -88,6 +96,8 @@ function release(g:Game,e:Enemy){
  g.delays.push({...pos(point),origin:pos(e),angle:direction,owner:e.kind,total:left,left,kind,power:fast})
  }
  switch(at){
+ case 'linen':case 'rinse':g.fx('water',e);break
+ case 'tracks':for(const p of e.pools||[])g.fx('splash',p);break
  case 'scrump':
  g.apples=g.apples.filter(f=>dist(f,e.target)>1)
  g.fx('puff',e.target,0,'dough')
@@ -133,7 +143,7 @@ function release(g:Game,e:Enemy){
  if(!e.charge){e.stun=9;e.attack=null}
 }
 function travel(g:Game,e:Enemy){
- const spec=species[e.kind],flying=['crow','fisher','shrike','cuckoo'].includes(e.kind)
+ const spec=species[e.kind],flying=['crow','fisher','shrike','cuckoo','heron'].includes(e.kind)
  let factor=!flying&&g.room.wet&&wetAt(e)?.44:1
  const d=dist(g.p,e),a=aim(e,g.p),toward=clamp((d-spec.reach)/48,-1,1)
  const orbit=(Math.floor(e.age/126)+e.id)%2?1:-1

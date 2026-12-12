@@ -245,7 +245,7 @@ export class Hud{
  }
  const boss=g.enemies.find(e=>!e.meter&&(e.kind==='hare'||e.r>13))
  const training=g.stage==='home'&&g.practice.left>0
- html('boss',training?'Collector pace · '+Math.floor(100*pressure(g,g.enemies.find(e=>e.meter)!))+'%':boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
+ html('boss',training?'Collector pace · '+Math.floor(100*pressure(g,g.enemies.find(e=>e.meter)!))+'%':boss?(boss.kind==='hare'?'Nell, Spring '+g.room.old?.number:boss.kind==='heron'?'Hattie, Keeper of Linen':boss.kind==='cuckoo'?'The Unlisted Clerk':boss.kind==='barnaby'?'Barnaby, Turnip Grocer':'The Rate Collector'):'')
  set('water',training?Math.ceil(g.practice.left/60)+'s':boss?.kind==='shrike'?Math.ceil(g.water/60)+'s'+(g.topUp?' +1':''):'')
  $('water').dataset.low=String(!training&&g.water<=300)
  $('water').dataset.fill=String(!!g.topUp)

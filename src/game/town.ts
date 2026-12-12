@@ -46,7 +46,7 @@ function board(g:Game){
 function changeWater(g:Game){
  g.year.wet=!g.year.wet;g.room.wet=g.year.wet
  g.fx('water',LEVER)
- g.say(g.year.wet?'Water to Plum Street · slow grounded tenants':'Pump room flooded · water washes ink away')
+ g.say(g.year.wet?'Flooded street · Hattie takes the wash':'Dry street · Barnaby brings his cart')
  g.record('water',+g.year.wet)
 }
 function kit(g:Game){
@@ -62,7 +62,7 @@ export function interactions(g:Game):Action[]{
  for(let b of g.blocks)if(b.kind==='box')add('move',b,'Push crate',()=>shove(g,b),30)
  add('well',WELL,'Descend the well',()=>g.enter(1,'autumn'),67)
  add('shed',SHED,g.year.boarded?'Pry open':'Board both shutters',()=>board(g),35)
- add('water',LEVER,g.year.wet?'Close sluice':'Flood the trench',()=>changeWater(g),28)
+ add('water',LEVER,g.year.wet?'Drain street · Barnaby':'Flood street · Hattie',()=>changeWater(g),28)
  const meter=g.enemies.find(e=>e.meter)
  if(meter)add('meter',meter,'Read the water meter',()=>letter(g,'Water Department  /  Free test','Seven seconds','Fire at the brass duck for seven seconds. The needle shows whether you can beat the Collector before the tap shuts. Tap reload when the line reaches gold to finish early and hit harder. No stamps charged.'),31)
  add('tools',rack,'Borrow a tool',()=>kit(g),38)
@@ -222,11 +222,11 @@ export function progress(g:Game){
  if(g.enemies.length)return
  if(!g.next){
  g.next=g.time+(j===1||j===4?37:19);g.shots=[];g.delays=[]
- if(j===1||j===4)g.say(j===1?g.pinned||g.year.boarded||g.room.boarded?'“You boarded my porch. My turnips went bad.”':'“I’ve been boiling the same turnip since May.”':'Beat the clock · cross 3 shots for 1s each',177)
+ if(j===1||j===4)g.say(j===1?g.room.wet?'“One pair of boots. Two sets of muddy prints.”':g.pinned||g.year.boarded||g.room.boarded?'“You boarded my porch. My turnips went bad.”':'“I’ve been boiling the same turnip since May.”':'Beat the clock · cross 3 shots for 1s each',177)
  return}
  if(g.time<g.next)return
  if(j===1||j===4){
- const k=j===1?'barnaby':'shrike'
+ const k=j===1?g.room.wet?'heron':'barnaby':'shrike'
  g.stage='boss';spawn(g,k,vec(256,90),47,28)
  g.record('boss',j,k)
  }else resolved(g)

@@ -78,7 +78,7 @@ export function routes(g:Game){
 export const seasonNames=['High water','The late post','A lean harvest','Two Aprils'] as const
 export function season(g:Game){return g.year.plan.seed>>>15&3}
 export const weather=[
- 'High water adds two seconds to the final tank.',
+ 'High water adds 2s. The sluice starts open.',
  'The late post brings second deliveries for five stamps.',
  'A lean harvest. Broth restores two hearts at every stop.',
  'Two Aprils. The first parcel always carries a keepsake.'

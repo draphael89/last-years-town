@@ -80,7 +80,7 @@ function end(g:Game,s:Shot,hits=-1){
  }
  }
 }
-const cause={beaver:'The miller’s tail wave',dormouse:'A stolen apple pip',cuckoo:'A wrongly addressed egg',squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
+const cause={heron:'Hattie’s laundry',beaver:'The miller’s tail wave',dormouse:'A stolen apple pip',cuckoo:'A wrongly addressed egg',squirrel:'The postman’s rubber band',baker:'A splatter of dough',barnaby:'Barnaby’s claim',fisher:'A stray kingfisher quill',crow:'The crow patrol',shrike:'The shrike’s pins',hare:'Last year’s equipment'}
 export function shots(g:Game){
  const p=g.p
  for(const d of g.delays)if(--d.left===0)delayed(g,d)

@@ -28,6 +28,7 @@ export class Game{
  enemies:Enemy[]=[]
  delays:Delay[]=[]
  fxQueue:Fx[]=[]
+ tracks:Point[]=[]
  marks:Point[]=[]
  apples:Fruit[]=[]
  millCD=0
@@ -105,7 +106,8 @@ export class Game{
  const deck=deal(this.year.plan.seed)
  this.stock=deck.shell;this.charms=[deck.charms[0]]
  this.water=this.waterMax=this.refills=0
- this.room={index:0,name:'Plum Street',place:'spring',old:null,wet:false,boarded:false,seed:this.year.plan.seed}
+ this.year.wet=season(this)===0
+ this.room={index:0,name:'Plum Street',place:'spring',old:null,wet:this.year.wet,boarded:false,seed:this.year.plan.seed}
  this.stage='home';this.clearRoom()
  this.blocks=walls(this.year.plan);this.blocks.forEach(b=>b.hp=Infinity)
  this.p.pocket=[0,deck.satchel[0]]
@@ -116,7 +118,7 @@ export class Game{
  clearRoom(){
  this.deferred={reload:false,pin:false,use:false}
  this.spark.fill(0);this.flare.fill(0);this.rafters=0
- this.dialog=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.marks=[];this.millCD=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
+ this.dialog=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
  Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
@@ -197,6 +199,9 @@ export class Game{
  }
  if(input.pin)pin(this)
  player(this,input)
+ if(this.room.index===1&&this.room.wet){
+ this.tracks.push(pos(this.p));if(this.tracks.length>87)this.tracks.shift()
+ }
  terrain(this)
  think(this)
  if(this.nests.length)brood(this)

@@ -37,6 +37,26 @@ export function volley(g:Game,e:Enemy){
  for(let j=0;j<n;j++)rays.push({angle:e.heading+(j-(n-1)/2)*step,speed:speed*quickness(g),material,curve})
  }
  switch(e.attack){
+ case 'linen':{
+ // The clothesline follows the width of Plum Street, pinned to the far edge.
+ // Omit two groups of pegs. A walking escape exists even in the corners.
+ const up=e.target.y<161
+ for(let i=-30;i<=30;i++){
+ const x=e.target.x+i*15
+ if(x<31||x>481||Math.abs(i)===3||Math.abs(i)===4)continue
+ const scallop=6+Math.cos(i*.7)*5
+ const y=up?257-scallop:66+scallop
+ rays.push({angle:up?-Math.PI/2:Math.PI/2,speed:1.44*quickness(g),curve:0,material:'band',origin:vec(x,y)})
+ }
+ break}
+ case 'tracks':{
+ for(const [n,place]of (e.pools||[e.target]).entries()){
+ for(let i=0;i<8;i++){
+ rays.push({origin:place,angle:e.heading+(i+n*.5)*TAU/8,speed:1.22*quickness(g),curve:0,material:'ink'})
+ }
+ }
+ break}
+ case 'rinse':add(7,.26,1.31,'feather',.021);add(6,.26,1.44,'feather',-.021);break
  case 'scrump':{
  // Three groups of tumbling pips come from the marked fruit.
  for(let i=0;i<3;i++)for(let j=-1;j<=1;j++){

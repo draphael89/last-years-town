@@ -97,6 +97,9 @@ export class Score{
  case 'reload':play(620,350,.065,.05,'square');play(2700,900,.15,.12,'hiss',.04);break
  case 'warning':
  if(m==='time'){play(535,370,.187,.27,'triangle');play(218,139,.192,.35);play(815,801,.107,.115,'sine',.115)}
+ else if(m==='linen'){play(360,720,.13,.28,'triangle');play(540,1080,.112,.28,'triangle',.22);play(420,2900,.12,.37,'hiss',.34)}
+ else if(m==='tracks'){for(let j=0;j<3;j++){play(110+j*58,377+j*93,.115,.13,'sine',j*.14);play(580,290,.13,.089,'hiss',j*.14)}}
+ else if(m==='rinse'){play(1250,320,.17,.54,'hiss');play(560,280,.08,.36)}
  else if(m==='scrump'){play(680,980,.095,.17,'sine');play(810,1200,.103,.2,'sine',.17);play(1010,1470,.1,.21,'sine',.37)}
  else if(m==='surge'){play(240,92,.14,.45);play(420,1090,.235,.45,'hiss',.19);play(170,110,.18,.25,'sine',.26)}
  else if(m==='brood'){play(633,610,.17,.18,'sine');play(487,459,.17,.2,'sine',.2)}
