@@ -6,6 +6,14 @@ function method(control:string){
  const root=document.documentElement
  if(root.dataset.control!==control)root.dataset.control=control
 }
+// Keep the direction of a shallow diagonal. A per-axis dead zone snaps it
+// to horizontal or vertical just when the player is lining up a narrow gap.
+export function stick(x=0,y=0,dead=.17){
+ const r=Math.hypot(x,y)
+ if(r<=dead)return vec()
+ const n=Math.min(1,(r-dead)/(1-dead))/r
+ return vec(x*n,y*n)
+}
 export class Input{
  held=new Set<string>()
  pressed=new Set<string>()
@@ -71,20 +79,23 @@ export class Input{
  try{return navigator.getGamepads?.().find(p=>p?.connected)}catch{return null}
  }
  poll(g:Game):Pad{
- const out=idle(),has=(s:string)=>+this.held.has(s),press=(s:string)=>this.pressed.has(s)
+ const out=idle(),press=(s:string)=>this.pressed.has(s),has=(s:string)=>+(this.held.has(s)||press(s))
  let x=has('KeyD')-has('KeyA')+this.left.x,y=has('KeyS')-has('KeyW')+this.left.y
  let rx=has('ArrowRight')-has('ArrowLeft')+this.right.x,ry=has('ArrowDown')-has('ArrowUp')+this.right.y
  const pad=this.controller()
  if(pad){
- const [mx,my,ax,ay]=pad.axes.map(v=>Math.abs(v)<.2?0:v)
+ const move=stick(pad.axes[0],pad.axes[1]),look=stick(pad.axes[2],pad.axes[3],.15)
+ const mx=move.x,my=move.y,ax=look.x,ay=look.y
  if(mx||my||ax||ay||pad.buttons.some(b=>b.pressed)){method('pad');this.pointer=false}
- x+=mx||0;y+=my||0;rx+=ax||0;ry+=ay||0
+ x+=mx+Number(!!pad.buttons[15]?.pressed)-Number(!!pad.buttons[14]?.pressed)
+ y+=my+Number(!!pad.buttons[13]?.pressed)-Number(!!pad.buttons[12]?.pressed)
+ rx+=ax;ry+=ay
  for(let [k,b] of [[0,'Space'],[1,'KeyF'],[2,'KeyE'],[3,'KeyQ'],[4,'KeyR'],[5,'Space'],[8,'KeyI'],[9,'Escape'],[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']] as const){
- if(pad.buttons[k]?.pressed||k===12&&my<-.62||k===13&&my>.62){if(!this.pressedPad.has(k)){this.pressedPad.add(k);if(!this.callback(b))this.pressed.add(b)}}
+ if(pad.buttons[k]?.pressed||k===12&&my<-.62||k===13&&my>.62){if(!this.pressedPad.has(k)){this.pressedPad.add(k);if(!this.callback(b)&&k<12)this.pressed.add(b)}}
  else this.pressedPad.delete(k)
  }
  }
- let twin=Math.hypot(rx,ry)>.2
+ let twin=Math.hypot(rx,ry)>(padActive()?.09:.2)
  if(twin)this.pointer=false
  out.aim=twin?plus(g.p,vec(rx*115,ry*115)):this.pointer?this.cursor:null
  out.shoot=twin||this.stickFire||this.down||press('Fire')||!!has('KeyJ')||!!pad?.buttons[7]?.pressed

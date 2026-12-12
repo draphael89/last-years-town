@@ -137,7 +137,7 @@ export class Hud{
  by='Municipal field notes  /  Spring '+g.book.year
  title='On break'
  body= g.room.index===0?'Board up last year’s houses. Take the well down. One tap per address, even when the Tree grows two of you.': tools[p.item].name+' · '+tools[p.item].effect+' Dodge through a shot to steal its property.'
- extra='<div class="help">'+(touch()?['Left|Run','Right|Hold to fire','Dodge|Cross a shot','Use|Talk or enter','Pin|Board or pry','Swap|Change tool','Load|Tap on gold','Portrait|Open satchel']:padActive()?['Left stick|Move','Right stick|Aim and fire','A|Dodge','X|Use or speak','B|Board or pry','Y|Swap tools','LB|Reload · hit gold for power','RT|Auto-aim and fire']:['WASD|Move','Mouse|Aim and fire','Space|Dodge','E|Use or speak','F|Board or pry','Q|Swap tools','R|Reload · hit gold for power','J|Auto-aim and fire']).map(s=>{let [k,v]=s.split('|');return '<span>'+key(k)+' '+v+'</span>'}).join('')+'</div>'
+ extra='<div class="help">'+(touch()?['Left|Run','Right|Hold to fire','Dodge|Tap again to turn','Use|Talk or enter','Pin|Board or pry','Swap|Change tool','Load|Tap on gold','Portrait|Open satchel']:padActive()?['Left stick|Move','Right stick|Aim and fire','A|Dodge · again to turn','X|Use or speak','B|Board or pry','Y|Swap tools','LB|Reload · hit gold for power','RT|Auto-aim and fire']:['WASD|Move','Mouse|Aim and fire','Space|Dodge · again to turn','E|Use or speak','F|Board or pry','Q|Swap tools','R|Reload · hit gold for power','J|Auto-aim and fire']).map(s=>{let [k,v]=s.split('|');return '<span>'+key(k)+' '+v+'</span>'}).join('')+'</div>'
  extra+='<div class="tiny">'+(p.perks.length?p.perks.map(i=>benefits[i].name).join(' • '):g.shell>=0?shells[g.shell].name+' · '+shells[g.shell].detail:this.writable()?'Local saves • '+g.book.wins+' charters signed':'Local saves unavailable')+'</div>'
  opts=[['Resume','']]
  if(g.room.index!==0)opts.push(['End this year','Return to a new spring. This counts as a loss.'])
@@ -280,7 +280,7 @@ export class Hud{
  const saying=g.toastT&&!turning
  set('toast',saying?text:'')
  const duet=g.night&&g.stage==='boss'?onGrip(g.night,p)>=0?key('Space')+' Dodge toward the other key':directions(g.night):''
- let tip=duet|| (training?'Hit gold on reload · fill the green bar':quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?key('J')+' Fire at the brass duck to test your tools':''):
+ let tip=duet|| (training?'Hit gold on reload · fill the green bar':quiet?(g.time<340?key('WASD')+' Move '+key('Mouse')+' Fire '+key('Space')+' Dodge '+key('I')+' Bag':g.time<620?key('I')+' '+keepsakes[g.charms[0]].name+' · '+keepsakes[g.charms[0]].brief:g.time<945?key('J')+' Fire at the brass duck to test your tools':g.time<1290?key('Space')+' Turn + tap again in midair to jink':''):
  g.room.index===1&&g.time<258&&g.book.year<=2?key('Space')+' Cross a shot to steal it':
  g.stage==='clear'&&g.room.index===1?'←  '+routes(g)[0].name+'   '+key('I')+' Compare   '+routes(g)[1].name+'  →':
  g.stage==='tenant'?g.room.old?.boarded?'Pry the boards off No. 9 · top left':'Meet the other Nell at the north door':g.stage==='clear'&&g.room.index<4?g.room.index===3&&g.partner?'← Root stairs · Well for the Collector':'Spend stamps at the shell queue':'')

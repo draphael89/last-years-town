@@ -84,6 +84,7 @@ export class Score{
  case 'hit':if(this.ctx.currentTime-this.lastHit<.022)break;this.lastHit=this.ctx.currentTime;play(610,134,.144,.075);play(2700,890,.158,.081,'hiss');play(143,53,.125,.123,'sine');break
  case 'crack':play(1440,990,.027,.065);break
  case 'step':play(460,230,.053,.058,'hiss');break
+ case 'cut':play(3700,610,.178,.095,'hiss');play(738,1110,.077,.085,'triangle',.018);play(123,46,.12,.115,'sine');break
  case 'jump':play(800,4300,.23,.16,'hiss');play(220,520,.09,.088);break
  case 'steal':{
  const pitch=signature[m as keyof typeof signature]||790

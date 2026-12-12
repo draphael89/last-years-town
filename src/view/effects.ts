@@ -47,6 +47,7 @@ export class Effects{
  case 'bank':this.scatter(f,8,mint,1.45,13);this.pulse(f,12,'#fff5a9',9);break
  case 'snap':this.scatter(f,11,gold,2.5,12);this.pulse(f,19,'#ffda82',11);break
  case 'steal':this.pulse(f,26,mint[1]);this.scatter(f,16,mint,2.3,19);break
+ case 'cut':this.scatter(f,9,gold,1.9,13,'spark',a+Math.PI,1.5);this.pulse(f,12,'#ffe790bc',8);break
  case 'jump':this.scatter(f,11,['#fce09e','#fff2b2','#c9935a'],1,18,'dust',a+Math.PI,2.5);break
  case 'step':if(o==='land'){this.scatter(f,13,['#ebd898','#d2a867','#fff0b2'],1.52,16,'dust',a+Math.PI,2.6);break}this.scatter(f,2,['#ebd898','#d2a867'],.56,10,'dust',a+Math.PI,1.9);break
  case 'stomp':case 'puff':this.scatter(f,14,o==='land'?warm:red,1.5,12);this.pulse(f,22,'#ff5f6caa');shake=1.8*f.amount;break

@@ -9,7 +9,7 @@ import {hero} from './types'
 import {dist,nearest,pos,vec,type Point} from './math'
 import {archive,draft,fresh,type Book,type Resident} from './history'
 import {walls,START,choosePlan,type Barrier,WELL} from '../world/geometry'
-import {facing,magazine,player} from './player'
+import {facing,magazine,player,queueDodge,queueFire} from './player'
 import {shots} from './shots'
 import {think} from './enemies'
 import {interactions,progress,pin,begin} from './town'
@@ -125,7 +125,7 @@ export class Game{
  this.dialog=null;this.night=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.tracks=[];this.marks=[];this.millCD=0;this.shore=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
- Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
+ Object.assign(this.p,START,{walk:0,moving:false,travel:-Math.PI/2,dash:0,dashCD:0,bend:undefined,cut:false,bufferAngle:undefined,fireAngle:undefined,reload:0,angle:-Math.PI/2,cd:0,inv:0,kick:0,hurt:0,buffer:0,shoot:0,bonus:0,nextEcho:false,momentum:0,focus:0,snap:false,spent:false,swapCD:0,swapQueued:false,feedback:0,result:''})
  this.p.load=this.p.load.map((_,i)=>magazine(this.p,i))
  this.onChange()
  }
@@ -179,8 +179,8 @@ export class Game{
  if(this.transition>0){this.transition--;return}
  if(this.freeze){
  this.freeze--
- if(input.dodge)this.p.buffer=6
- if(input.shoot)this.p.shoot=6
+ if(input.dodge)queueDodge(this.p,input)
+ if(input.shoot)queueFire(this,input)
  if(input.swap)this.p.swapQueued=true
  for(const key of ['pin','use','reload'] as const)this.deferred[key]||=input[key]
  return

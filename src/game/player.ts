@@ -79,6 +79,22 @@ function fire(g:Game){
  if(m)discharge(p)
  if(!p.load[t]){missedStrip(g);reload(g)}
 }
+export function queueDodge(p:Hero,input:Pad){
+ const directional=Math.hypot(input.x,input.y)>.12
+ const angle=directional?Math.atan2(input.y,input.x):input.aim?aim(p,input.aim):p.angle
+ if(p.dash>=7){
+ // Only an intentional second press on a different heading can turn
+ // the final part of a jump. Its invulnerability clock never restarts.
+ if(directional&&p.bend===undefined&&!p.cut&&Math.cos(angle-p.dashAngle)<.78)p.bend=angle
+ return
+ }
+ p.buffer=6;p.bufferAngle=angle
+}
+export function queueFire(g:Game,input:Pad,angle=facing(g,input)){
+ const p=g.p
+ p.shoot=p.dash>0&&p.dash<=9?p.dash+1:6
+ p.fireAngle=angle
+}
 // Resolve the aim once so a same-sample turn and plank use the same direction.
 export function facing(g:Game,input:Pad){
  const p=g.p
@@ -88,14 +104,15 @@ export function facing(g:Game,input:Pad){
  const target=nearest(p,active.filter(e=>clearLine(p,e,g.blocks)))||nearest(p,active)
  if(target)return aim(p,target)
  }
+ if(!input.aim&&!input.shoot&&p.shoot>1&&p.fireAngle!==undefined)return p.fireAngle
  if(!input.aim&&!input.shoot&&Math.hypot(input.x,input.y)>.09)return Math.atan2(input.y,input.x)
  return p.angle
 }
 export function player(g:Game,input:Pad,angle=facing(g,input)){
  const p=g.p
  for(const k of ['cd','kick','inv','hurt','dashCD','dash','buffer','shoot','bonus','swapCD','feedback']as const)if(p[k]>0)p[k]--
- if(input.shoot)p.shoot=6
- if(input.dodge)p.buffer=6
+ if(input.shoot)queueFire(g,input,angle)
+ if(input.dodge)queueDodge(p,input)
  p.angle=angle
  if(input.swap)p.swapQueued=true
  if(p.swapQueued&&p.pocket.length>1&&p.dash<=0){
@@ -144,10 +161,14 @@ export function player(g:Game,input:Pad,angle=facing(g,input)){
  p.momentum=p.moving?Math.min(40,p.momentum+1):Math.max(0,p.momentum-6)
  if(p.moving)p.travel=Math.atan2(input.y,input.x)
  if(p.buffer&&!p.dashCD){
- p.buffer=0;p.dash=24;p.dashCD=p.perks.includes(0)?31:39;p.dashAngle=p.moving?p.travel:p.angle;p.tagged=false;p.bonus=84;p.nextEcho=true;g.fx('jump',p,p.dashAngle);g.stats.dodges++
+ p.buffer=0;p.dash=24;p.dashCD=p.perks.includes(0)?31:39;p.dashAngle=p.bufferAngle??(p.moving?p.travel:p.angle);p.bufferAngle=undefined;p.bend=undefined;p.cut=false;p.tagged=false;p.bonus=84;p.nextEcho=true;g.fx('jump',p,p.dashAngle);g.stats.dodges++
  }
  const before=pos(p)
  if(p.dash>0){
+ if(p.bend!==undefined&&p.dash<=14&&!p.cut){
+ p.cut=true;p.dashAngle=p.bend;p.bend=undefined
+ g.fx('cut',p,p.dashAngle);g.record('cut',p.dash)
+ }
  if(p.dash===6)g.fx('step',p,p.dashAngle,'land')
  const d=p.dash>20?4.5:p.dash>12?3.6:p.dash>7?2.3:.75
  move(p,along(p.dashAngle,d),g.blocks,6)
