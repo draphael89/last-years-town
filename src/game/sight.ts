@@ -43,7 +43,8 @@ export function flank(e:Enemy,p:Point,blocks:Barrier[]){
  }
  e.blind=(e.blind||0)+1
  if(e.blind<24)return
- if(!e.detour?.length&&(e.blind-24)%32===0)e.detour=pathToSight(e,p,blocks,e.r)
+ if(e.detour?.length&&dist(e,e.detour[0])>22)e.detour=undefined
+ if(!e.detour?.length&&(e.blind===24||e.blind%17===0))e.detour=pathToSight(e,p,blocks,e.r)
  if(!e.detour?.length)return
  while(e.detour.length&&dist(e,e.detour[0])<1.2)e.detour.shift()
  if(e.detour.length)return along(aim(e,e.detour[0]),Math.min(1.4,dist(e,e.detour[0])))

@@ -8,7 +8,7 @@ export type Enemy=Point&{
  blind?:number,detour?:Point[],meter?:boolean,id:number,kind:Kind,hp:number,max:number,r:number,age:number,wait:number,cd:number,cycle:number,attack:Attack|null,
  wind:number,duration:number,heading:number,target:Point,charge:number,flash:number,pin:number,stun:number,dir:number,walk:number,path:Point[],rays:Ray[],traces:Point[][],load:number,coat:number,alt:boolean,knock:Point,strikes:number
 }
-export type Shot=Point&{id:number,v:Point,r:number,age:number,life:number,mat:Material|null,bounce:number,damage:number,owner:'nell'|Kind,echo:boolean,tool:number,hits:number[],curve:number,start:Point,travel:number,returning:boolean,homing:number,bee:boolean}
+export type Shot=Point&{pierce?:boolean,plant?:boolean,chain?:boolean,orbit?:number,id:number,v:Point,r:number,age:number,life:number,mat:Material|null,bounce:number,damage:number,owner:'nell'|Kind,echo:boolean,tool:number,hits:number[],curve:number,start:Point,travel:number,returning:boolean,homing:number,bee:boolean}
 export type Delay=Point&{kind:'echo'|'cider'|'lob'|'enemyEcho'|'barbs'|'seal'|'wind'|'sickle',left:number,total:number,angle:number,origin:Point,owner:Shot['owner'],power:number}
 export type FxName='fire'|'crack'|'hit'|'snap'|'puff'|'tap'|'jump'|'step'|'burst'|'defeat'|'ouch'|'heart'|'steal'|'reload'|'ready'|'warning'|'release'|'nail'|'pry'|'choose'|'drop'|'clear'|'spring'|'paper'|'water'|'bank'|'stomp'|'splash'|'start'|'victory'|'speak'
 export type Fx=Point&{name:FxName,angle:number,tone:string,amount:number,material?:Material|null}

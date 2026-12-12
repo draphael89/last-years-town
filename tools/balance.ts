@@ -1,7 +1,7 @@
 import {Game} from '../src/game/game'
 import {fresh} from '../src/game/history'
 import {choice} from './pilot'
-import {equip} from '../src/game/player'
+import {equip,notch} from '../src/game/player'
 import {prng} from '../src/game/math'
 import {parcel,has,keepsakes,season,postage} from '../src/game/fortune'
 import {idle} from '../src/game/types'
@@ -10,6 +10,8 @@ import {tools} from '../src/game/items'
 import {writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
+const trace=process.env.BB_TRACE?.split(',')
+const timed=!!process.env.BB_GOLD
 const modes=['stationary-rich','circle-rich','reactive-poor','reactive-rich','reactive-starter','ordinary','adapt']as const
 type Mode=typeof modes[number]
 function affinity(n:number,charms:number[]){
@@ -53,7 +55,7 @@ function claim(g:Game,mode:Mode){
  const {charm,tool,registered}=parcel(g)
  const afterArtifact=registered?Math.max(...g.p.pocket.map(n=>affinity(n,[...g.charms,charm]))):best()
  g.choose(affinity(tool,g.charms)>afterArtifact+1?0:1)
- const target=g.p.pocket.toSorted((a,b)=>affinity(b,g.charms)-affinity(a,g.charms))[0]
+ const target=g.p.pocket.slice().sort((a,b)=>affinity(b,g.charms)-affinity(a,g.charms))[0]
  equip(g,target,false)
 }
 function run(seed:number,mode:Mode,route:number,forcedTool?:number){
@@ -70,6 +72,7 @@ function run(seed:number,mode:Mode,route:number,forcedTool?:number){
  let pad=idle(),win=false,last=0,bossTicks=0,tank=0,left=0,direct=0,echo=0,damage=0
  for(let i=0;i<15500;i++){
  if(g.done)break
+ if(trace&&i%500===0)console.log(i,g.room.place,g.p.hp,Math.round(g.p.x),Math.round(g.p.y),g.enemies.map(e=>[e.kind,Math.round(e.x),Math.round(e.y),e.hp,e.blind,e.detour?.length,e.cycle]))
  if(g.dialog){g.choose(0);continue}
  if(g.stage==='clear'){
  const j=g.room.index
@@ -79,10 +82,13 @@ function run(seed:number,mode:Mode,route:number,forcedTool?:number){
  g.enter(j+1 as 2|3|4,j===1?route?'mill':'orchard':j===2?'rain':'works')
  continue
  }
- if(i%(skill===2?7:10)===0)pad=choice(g,skill)
+ if(i%(skill===2?7:10)===0){
+ pad=choice(g,skill)
+ if(timed&&skill===2)pad.reload=notch(g.p)
+ }
  const before=g.enemies.find(e=>e.kind==='shrike'&&!e.wait)
  const startHp=before?.hp||0
- g.step(pad);pad.dodge=false
+ g.step(pad);pad.dodge=pad.reload=false
  if(before){
  bossTicks++;tank=g.waterMax;left=g.water
  if(startHp>before.hp)damage+=startHp-before.hp
@@ -90,7 +96,12 @@ function run(seed:number,mode:Mode,route:number,forcedTool?:number){
  g.fxQueue.length=0
  last=i
  }
- return {mode,seed,route,start,tank:tank/60,boss:+(bossTicks/60).toFixed(2),left:+(left/60).toFixed(2),direct,echo,damage:Math.round(damage),end:g.p.item,season:season(g),relics:g.charms,win,dead:g.lastHit==='dry',stuck:!win&&!g.done,hits:g.stats.hits,sec:+(last/60).toFixed(1),rooms:g.stats.rooms,steals:g.stats.stolen}
+ if(!win&&!g.done)console.warn('Simulation stalled',seed,mode,route,g.room.place,g.blocks)
+ return {mode,seed,route,snaps:g.stats.snaps,start,tank:tank/60,boss:+(bossTicks/60).toFixed(2),left:+(left/60).toFixed(2),direct,echo,damage:Math.round(damage),end:g.p.item,season:season(g),relics:g.charms,win,dead:g.lastHit==='dry',stuck:!win&&!g.done,hits:g.stats.hits,sec:+(last/60).toFixed(1),rooms:g.stats.rooms,steals:g.stats.stolen}
+}
+if(trace){
+ console.log(run(+trace[0],trace[1] as Mode,+trace[2]))
+ process.exit(0)
 }
 const n=Number(process.argv[2]||12)
 const base=Number(process.argv[3]||535157),rnd=prng(base)
@@ -122,6 +133,6 @@ for(let j=0;j<tools.length;j++){
  forced.push({tool:tools[j].short,orchard:list[0],mill:list[1]})
 }
 console.table(forced)
-writeFileSync(out+'/balance-'+base+'.json',JSON.stringify({n,base,rows,forced,all},null,1))
+writeFileSync(out+'/balance-'+base+(timed?'-gold':'')+'.json',JSON.stringify({n,base,timed,rows,forced,all},null,1))
 assert(!all.some(r=>r.stuck))
 

@@ -204,6 +204,7 @@ function bullets(g:Game,v:Pixel){
  v.line(x-1,y-1,q.x-1,q.y-1,dark,4)
  v.line(x,y,q.x,q.y,c,2);v.line(q.x-unit.y*2,q.y+unit.x*2,q.x+unit.y*2,q.y-unit.x*2,pale)
  v.rect(x,y,2,2,pale)
+ if(s.pierce)v.line(x,y,x-unit.x*17,y-unit.y*17,mint,2)
  }else if(s.tool===1){
  const slant=unit.x>=0?-1:1
  v.rect(x-3,y-3,7,7,dark);v.rect(x-2,y-2,5,5,s.echo?mint:'#fff1bc')
@@ -212,7 +213,7 @@ function bullets(g:Game,v:Pixel){
  }else if(s.tool===3){
  v.diamond(x,y,3,dark);v.diamond(x,y,2,c);v.rect(x-1,y-1,2,1,pale)
  }else if(s.tool===4){
- v.oval(x,y,5,4,dark);v.oval(x,y,4,3,c);v.diamond(x,y,2,'#784036');v.line(x-1,y,x+1,y,pale)
+ v.oval(x,y,5,4,dark);v.oval(x,y,4,3,s.chain?mint:c);v.diamond(x,y,2,'#784036');v.line(x-1,y,x+1,y,pale)
  }else{
  v.oval(x,y,3,3,dark);v.oval(x,y,2,2,c)
  v.rect(x-1,y-1,2,2,pale)
@@ -224,6 +225,7 @@ function bullets(g:Game,v:Pixel){
  v.rect(s.x,s.y,2,2,pale)
  }
  if(s.bee){
+ if(s.orbit!==undefined){v.line(s.x,s.y,s.x-s.v.x*3,s.y-s.v.y*3,mint,1);v.ring(s.x,s.y,5,'#aafabdb5')}
  v.rect(s.x-2,s.y,1,2,dark);v.rect(s.x+1,s.y,1,2,dark)
  const dy=s.age%6<3?-3:-1
  v.rect(s.x-3,s.y+dy,2,2,'#d2ffef');v.rect(s.x+1,s.y+dy,2,2,'#d2ffef')

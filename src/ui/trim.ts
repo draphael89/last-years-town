@@ -70,7 +70,12 @@ export class Trim{
  v.rect(z,29,2,3,cream)
  }
  v.sprite('stamp',51,36)
- for(let i=0;i<g.charms.length;i++)v.sprite('relic'+g.charms[i],80+Math.min(15,Math.floor(94/g.charms.length))*i,35)
+ for(let i=0;i<g.charms.length;i++){
+ const id=g.charms[i],px=80+Math.min(15,Math.floor(94/g.charms.length))*i
+ const glow=g.spark[id]>0
+ if(glow){v.light(px+8,43,13,'#ffbe3a93');v.rect(px+4,51,8,1,green)}
+ v.sprite('relic'+id,px,glow&&!quiet?33:35)
+ }
  v.sprite('pause',481,6)
  const boss=g.enemies.find(e=>!e.meter&&(e.kind==='hare'||e.r>13))
  if(g.stage==='home'&&g.practice.left){
@@ -108,6 +113,7 @@ export class Trim{
  if(loaded){v.line(x+2,y+13,x+1,y+18,gold,2);v.rect(x+2,y+13,2,2,cream);v.rect(x,y+19,4,1,orange)}
  else v.rect(x+1,y+15,2,3,'#88565c')
  }
+ if(g.flare[p.item])v.light(24,y+9,19,'#7afbe561')
  if(!mobile&&!g.toastT&&g.stage!=='clear'&&g.stage!=='tenant'){
  const ready=!g.pinUsed||g.screen||g.pinned
  v.alpha(ready?1:.6,()=>v.sprite('nail',485,265))

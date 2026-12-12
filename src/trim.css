@@ -42,6 +42,9 @@ kbd{font:inherit;line-height:1.1;min-width:1.24em;text-align:center;padding:.02e
 #stamp{left:9.78cqw;top:13.3cqw;bottom:auto}
 }
 
+#gun{white-space:nowrap}
+#gun span{color:#ffe19a;font-size:1.74cqw;margin-left:.33cqw}
+#gun[data-lit=true] span{color:#89ffdf}
 #spare{bottom:2.19cqw;left:20.25cqw;font-size:1.9cqw;line-height:1;color:#ffe8b8}
 #spare[data-next=true],#reloadCue[data-state=gold]{color:#91ffdd}
 #spare[data-next=true] kbd,#reloadCue[data-state=gold] kbd{background:#91ffdd}

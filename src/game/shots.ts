@@ -1,6 +1,8 @@
+import {activate,pairFor,light} from './tandem'
+import {magazine} from './player'
 import {testHit} from './practice'
 import {SPLASH} from './patterns'
-import {dust} from './terrain'
+import {dust,plant} from './terrain'
 import {has,earnTime,boost} from './fortune'
 import {wetAt} from '../world/geometry'
 import {footprint} from './carpentry'
@@ -15,12 +17,13 @@ export function bolt(g:Game,p:Point,a:number,speed:number,owner:Shot['owner'],ma
  const s:Shot={start:pos(p),travel:0,returning:false,homing:owner==='nell'&&has(g,'star')?.061:0,bee:false,...pos(p),id:g.serial++,age:0,v:along(a,speed),owner,mat,damage,life:405,r:owner==='nell'?2.5:3.2,bounce:0,echo:false,tool:0,hits:[],curve:0}
  g.shots.push(s);return s
 }
-export function swarm(g:Game,origin:Point,n=3,power=9){
+export function swarm(g:Game,origin:Point,n=3,power=9,crown=false){
  const target=nearest(origin,g.enemies.filter(e=>e.hp>0&&!e.wait))
  const angle=target?aim(origin,target):g.p.angle
  for(let j=0;j<n;j++){
  const bee=bolt(g,origin,angle+(j-(n-1)/2)*.45,4.24,'nell',null,power)
- bee.homing=.16;bee.bee=true;bee.life=80;bee.tool=7
+ bee.homing=.16;bee.bee=true;bee.life=crown?140:80;bee.tool=7
+ if(crown)bee.orbit=j*TAU/n
  }
  g.fx('tap',origin,0,'honey')
 }
@@ -69,6 +72,7 @@ function delayed(g:Game,d:Delay){
 function end(g:Game,s:Shot,hits=-1){
  s.life=0
  if(s.owner==='nell'){
+ if(s.plant&&plant(g,s))activate(g,2,s)
  if(s.mat==='dough')blast(g,s,15,34,hits)
  if(s.tool===2){
  if(hits>=0)blast(g,s,18,31,hits)
@@ -86,9 +90,29 @@ export function shots(g:Game){
  const player=s.owner==='nell'
  s.age++
  if(--s.life<=0){end(g,s);continue}
+ if(s.orbit!==undefined){
+ if(s.age<=60){
+ const a=s.orbit+s.age*.082
+ const next=plus(p,along(a,Math.min(23,s.age*4)))
+ s.v=along(a+Math.PI/2,2)
+ Object.assign(s,next)
+ const block=g.shots.find(o=>o.owner!=='nell'&&o.life&&dist(o,s)<8)
+ if(block){s.life=block.life=0;g.fx('crack',s,a,'bounce');light(g,'wax')}
+ continue
+ }
+ const foe=nearest(s,g.enemies.filter(e=>!e.wait))
+ s.v=along(foe?aim(s,foe):p.angle,4.24);s.orbit=undefined
+ }
  if(player&&s.tool===5&&s.age>=27&&!s.returning){s.returning=true;s.hits=[]}
  if(player&&s.returning){
- if(dist(s,p)<8){s.life=0;g.fx('tap',p,0,'return');continue}
+ if(dist(s,p)<8){
+ s.life=0;g.fx('tap',p,0,'return')
+ if(p.dash&&pairFor(g,5)&&p.load[5]<magazine(p,5)){
+ p.load[5]++
+ if(p.item===5)p.reload=0
+ activate(g,5,p)
+ }
+ continue}
  s.v=along(aim(s,p),6.7)
  }else if(s.homing>0&&s.age>3){
  const target=nearest(s,g.enemies.filter(e=>e.wait<=0&&!s.hits.includes(e.id)),s.bee?265:115)
@@ -114,9 +138,12 @@ export function shots(g:Game){
  if(!player&&s.mat==='ink'&&g.room.wet&&wetAt(s)){
  s.life=0;g.fx('splash',s,a);g.record('washed',s.id);break
  }
+ if(player&&s.tool===3&&g.screen&&!g.rafters&&pairFor(g,3)&&footprint(s,g.screen)){
+ swarm(g,s,3,10);g.rafters=12;activate(g,3,s)
+ }
  if(!player&&g.screen&&footprint(s,g.screen)){
  g.fx('crack',s,a,'wood');s.life=0
- if(has(g,'wattle'))swarm(g,s,3,13)
+ if(has(g,'wattle')){swarm(g,s,3,13);light(g,'wattle')}
  if(--g.screen.pips<=0){g.fx('burst',g.screen,0,'box',12);g.screen=null}
  break
  }
@@ -124,6 +151,7 @@ export function shots(g:Game){
  if(p.dash>=SAFE){
  if(!p.tagged&&s.mat){
  p.tagged=true
+ light(g,'silk')
  earnTime(g)
  if(!g.pinned)g.pinUsed=false
  if(g.shell===1&&g.screen){g.screen.pips=6;g.screen.ticks=225}
@@ -149,13 +177,26 @@ export function shots(g:Game){
  for(const e of g.enemies){
  if(e.wait||e.hp<=0||s.hits.includes(e.id)||dist(e,s)>e.r+s.r)continue
  e.strikes++
- const applied=boost(g,s,s.travel,dist(p,e),e.pin>0)
+ const close=dist(p,e)
+ if(close<=74)light(g,'briar')
+ if(s.travel>=95)light(g,'kite')
+ if(e.pin>0)light(g,'shellac')
+ if(s.homing&&s.tool!==7&&!s.bee)light(g,'star')
+ const applied=boost(g,s,s.travel,close,e.pin>0)
+ if(s.tool===4&&!s.chain&&e.pin&&pairFor(g,4)){
+ const next=nearest(e,g.enemies.filter(q=>q!==e&&q.hp>0&&!q.wait&&!s.hits.includes(q.id)))
+ if(next){
+ const copy=bolt(g,e,aim(e,next),6.4,'nell','ink',13)
+ copy.tool=4;copy.hits=[...s.hits,e.id];copy.chain=true
+ activate(g,4,e)
+ }
+ }
  damage(g,e,applied,a,s.tool===4||has(g,'shellac')&&e.strikes%5===0?'ink':s.mat)
  if(e.hp>0&&has(g,'comb')&&e.strikes%6===0&&s.tool!==7){
- swarm(g,p)
+ light(g,'comb');swarm(g,p)
  }
  s.hits.push(e.id)
- if(s.tool!==4&&s.tool!==5){end(g,s,e.id);break}
+ if(!s.pierce&&s.tool!==4&&s.tool!==5){end(g,s,e.id);break}
  }
  }
  }

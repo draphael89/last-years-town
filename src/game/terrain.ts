@@ -89,9 +89,16 @@ function interrupt(g:Game,at?:Point){
  if(!at){g.p.stamp='band';g.p.counter=Math.max(g.p.counter,2)}
  }
 }
+export function plant(g:Game,at:Point){
+ const options=[at,...[0,1,2,3,4,5].map(i=>plus(at,along(i*Math.PI/3,19)))]
+ const pos=options.find(q=>canStand(q,g.blocks,8))
+ if(!pos)return false
+ g.apples.push({x:pos.x,y:pos.y,branch:{x:at.x,y:at.y+19},age:0})
+ return true
+}
 export function terrain(g:Game){
  const p=g.p
- if(hasTrees(g)){
+ if(g.apples.length){
  for(const f of g.apples){
  if(++f.age===32)g.fx('step',f,0,'land')
  if(f.age<32||!p.dash||dist(f,p)>20)continue

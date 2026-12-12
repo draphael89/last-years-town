@@ -44,6 +44,7 @@ export class Effects{
  case 'burst':if(o==='flour'){this.scatter(f,37,['#fdf6c9','#f5ddbb','#d2b8aa'],4.3,26,'dust');this.pulse(f,f.amount,'#fffcd7');shake=1.8;break}
  this.scatter(f,18,o==='box'?warm:gold,2.5,16);this.scatter(f,9,warm,1.3,37,'chip');this.pulse(f,f.amount,'#f9d16f');shake=1.55;break
  case 'ouch':this.pulse(f,33,'#ff7482');this.scatter(f,19,red,2.3,21);shake=3.2;break
+ case 'bank':this.scatter(f,8,mint,1.45,13);this.pulse(f,12,'#fff5a9',9);break
  case 'snap':this.scatter(f,11,gold,2.5,12);this.pulse(f,19,'#ffda82',11);break
  case 'steal':this.pulse(f,26,mint[1]);this.scatter(f,16,mint,2.3,19);break
  case 'jump':this.scatter(f,11,['#fce09e','#fff2b2','#c9935a'],1,18,'dust',a+Math.PI,2.5);break

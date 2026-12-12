@@ -1,4 +1,5 @@
 import type {Game} from './game'
+import {light,activate,pairFor} from './tandem'
 import {clearLine} from './sight'
 import {has} from './fortune'
 import {dist,aim,along,vec,nearest,plus,pos} from './math'
@@ -44,6 +45,16 @@ function fire(g:Game){
  const last=!p.load[t],boost=(last&&has(g,'pea')?3:1)*(p.bonus&&has(g,'bobbin')?2:1)*(p.snap?1.5:1)*(has(g,'poise')&&p.focus>=20?1.8:1)
  const power=w.power*boost*(m?(p.perks.includes(3)?3.5:1.75):1)
  const echo=has(g,'amber')
+ const rolling=p.momentum>=22
+ const long=t===0&&rolling&&pairFor(g,0)&&(magazine(p)-p.load[t])%4===0
+ if(rolling)light(g,'flywheel')
+ if(first)light(g,'reed')
+ if(last)light(g,'pea')
+ if(p.bonus)light(g,'bobbin')
+ if(p.focus>=20)light(g,'poise')
+ if(long)activate(g,t,p)
+ if(t===1&&echo)activate(g,t,p)
+ if(p.nextEcho&&echo)light(g,'amber')
  g.fx('fire',origin,a,String(t),m||boost>1?2:1,m)
  if(m)g.stats.counters++
  if(m&&g.shell===2)g.delays.push({...pos(origin),left:30,total:30,kind:'echo',angle:a,owner:'nell',power:power*.9,origin:pos(origin)})
@@ -52,6 +63,8 @@ function fire(g:Game){
  const b=a+(i-(n-1)*.5)*(t===3?.132:t===6?.7:.136)
  let shot=bolt(g,origin,b,w.speed*(m==='band'?1.25:1),'nell',m,power)
  shot.tool=t;shot.bounce=m==='band'?2:first&&p.perks.includes(5)?1:0
+ if(long){shot.pierce=true;shot.bounce=Math.max(1,shot.bounce)}
+ if(t===2&&last&&i===Math.floor(n/2)&&pairFor(g,t))shot.plant=true
  if(t===3)shot.life=30
  if(t===2)shot.life=42
  if(t===5)shot.life=105
@@ -85,6 +98,7 @@ export function player(g:Game,input:Pad){
  if(found){
  found.life=0;p.stamp=found.mat;p.counter=has(g,'silk')?3:2;p.swapCD=60
  g.stats.stolen++;g.fx('steal',p,0,p.stamp||'')
+ light(g,'clasp')
  g.say('Magpie clasp · '+p.counter+' charged shots',56)
  }
  }
@@ -98,7 +112,12 @@ export function player(g:Game,input:Pad){
  else if(g.practice.left)g.practice.gold++
  if(g.room.index===4&&g.stage==='boss')g.stats.bossSnaps++
  p.reload=1;p.snap=true;g.fx('snap',p);g.record('snap')
- if(has(g,'wax'))swarm(g,p,5,13)
+ if(has(g,'wax')){
+ const crown=p.item===6
+ light(g,'wax')
+ if(crown)activate(g,p.item,p)
+ swarm(g,p,5,13,crown)
+ }
  }
  p.spent=true
  }

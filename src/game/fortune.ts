@@ -21,7 +21,7 @@ export const keepsakes=[
  {id:'amber',name:'Amber button',effect:'Carbon Copy echoes twice. Your first shot after a dodge repeats.',brief:'Echo after dodging'},
  {id:'silk',name:'River silk',effect:'Cross one shot. Use its trick for three shots of your own.',brief:'Steal three uses'},
  {id:'clock',name:'Borrowed minute',effect:'The reservoir lasts 6s longer. Hostile shots travel 10% slower.',brief:'Slower threats · 6s more water'},
- {id:'bobbin',name:'Red bobbin',effect:'For one second after a dodge, shots do double damage.',brief:'Dodge then fire ×2'},
+ {id:'bobbin',name:'Red bobbin',effect:'Shots deal double damage for a second after landing.',brief:'Dodge then fire ×2'},
  {id:'comb',name:'Honeycomb',effect:'Every sixth hit on one target calls three homing bees.',brief:'Six hits call bees'},
  {id:'shellac',name:'Shellac',effect:'Striking a pinned foe doubles damage. Every fifth hit pins.',brief:'Pinned targets take ×2'},
  {id:'star',name:'Lodestar',effect:'Your rounds bend toward nearby targets. Bursts reach 50% farther.',brief:'Seeking shots · larger bursts'},

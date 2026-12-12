@@ -44,6 +44,9 @@ export class Game{
  screen:Screen|null=null
  stock:number[]=[]
  charms:number[]=[]
+ spark=Array<number>(keepsakes.length).fill(0)
+ flare=Array<number>(tools.length).fill(0)
+ rafters=0
  outside:Outside|null=null
  visited=false
  nests:Nest[]=[]
@@ -112,6 +115,7 @@ export class Game{
  }
  clearRoom(){
  this.deferred={reload:false,pin:false,use:false}
+ this.spark.fill(0);this.flare.fill(0);this.rafters=0
  this.dialog=null;this.screen=null;this.tea=false;this.redrawn=false;this.time=0;this.topUp=0;this.freeze=0;this.waveAt=0;this.wave=0;this.next=0;this.marks=[];this.millCD=0;this.apples=[];this.nests=[];this.pinned=0;this.pinUsed=false;this.pried=false;this.staged=false;this.cache=false
  this.shots=[];this.delays=[];this.enemies=[]
  this.entered++;this.transition=16;this.bannerT=this.toastT=0
@@ -174,11 +178,15 @@ export class Game{
  if(this.deferred.use||this.deferred.reload||this.deferred.pin){
  input={...input,use:input.use||this.deferred.use,pin:input.pin||this.deferred.pin,reload:input.reload||this.deferred.reload}
  this.deferred={reload:false,pin:false,use:false}
+ this.spark.fill(0);this.flare.fill(0);this.rafters=0
  }
  this.time++
  if(this.screen&&--this.screen.ticks<=0){this.fx('pry',this.screen);this.screen=null}
  if(this.room.index>0)this.elapsed++
  if(this.topUp)this.topUp--
+ for(const n of this.charms)if(this.spark[n])this.spark[n]--
+ for(let i=0;i<this.flare.length;i++)if(this.flare[i])this.flare[i]--
+ if(this.rafters)this.rafters--
  if(this.bannerT)this.bannerT--
  if(this.toastT)this.toastT--
  if(input.use&&this.p.dash>0&&this.p.dash<=6)this.deferred.use=true

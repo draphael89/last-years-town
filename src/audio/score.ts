@@ -91,6 +91,7 @@ export class Score{
  break}
  case 'ouch':play(340,70,.19,.26,'sawtooth');play(770,110,.35,.29,'hiss');break
  case 'defeat':play(160,48,.31,.25);play(990,160,.34,.26,'hiss');if(m==='nell')trill([392,330,294,220],.22);else if(f.amount>1)trill([392,494,587,784],.152);else play(609,1104,.058,.102);break
+ case 'bank':trill([659,989,1318],.052);break
  case 'snap':trill([880,1760],.14);play(1610,680,.106,.092,'square');break
  case 'ready':play(1300,910,.075,.066,'square');play(3200,1800,.11,.055,'hiss',.026);break
  case 'reload':play(620,350,.065,.05,'square');play(2700,900,.15,.12,'hiss',.04);break

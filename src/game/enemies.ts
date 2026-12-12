@@ -178,6 +178,9 @@ export function think(g:Game){
  }
  if(e.wind){if(!--e.wind)release(g,e);continue}
  if(!e.pin)travel(g,e)
+ // A direct charge into the same tree would keep knocking the fisher
+ // off its route. Finish rounding the bank before committing to a run.
+ if(e.kind==='fisher'&&e.detour?.length&&e.cycle%2===0)e.cd=Math.max(e.cd,9)
  if(--e.cd<=0){
  const pattern=species[e.kind].pattern
  if(e.kind==='shrike'&&e.hp<=e.max*.57){

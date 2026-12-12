@@ -1,3 +1,4 @@
+import {forecast,pairFor} from '../game/tandem'
 import {pressure} from '../game/practice'
 import {padActive} from './input'
 import {pinAction} from '../game/carpentry'
@@ -134,12 +135,17 @@ export class Hud{
  opts=[['Back to Plum Street','See who came home.'],['Quick descent','R  ·  Straight to last year’s town.']]
  }else if(g.dialog){
  by=g.dialog.by;title=g.dialog.title;body=g.dialog.body
- opts=g.dialog.choices.map(c=>[c.name,c.description])
+ opts=g.dialog.choices.map(c=>{
+ const link=forecast(g,c.icon)
+ return link?[c.name+' · '+link.name,c.description]:[c.name,c.description]
+ })
  }
  const panel=document.createElement('section');panel.className='panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label',title)
  panel.innerHTML='<div class="tiny">'+by+'</div><h1>'+title+'</h1><p>'+body+'</p>'+extra
  for(let [i,[s,t]]of opts.entries()){
  const btn=document.createElement('button');btn.className='button pick'
+ const match=forecast(g,g.dialog?.choices[i]?.icon)
+ if(match){btn.dataset.link=match.name;btn.title=match.rule}
  btn.innerHTML='<b>'+(i+1)+'</b><span>'+s+(t?'<small>'+t+'</small>':'')+'</span>'
  btn.onclick=()=>this.activate(i);btn.onpointermove=()=>{if(this.selected!==i){this.selected=i;this.highlight()}}
  panel.append(btn)
@@ -170,7 +176,9 @@ export class Hud{
  $('vitals').setAttribute('aria-label',p.hp+' of '+p.max+' hearts')
  set('pay',String(g.cash))
  $('satchel').style.width=(16+g.charms.length*3.1)+'cqw'
- set('gun',tools[p.item].short)
+ const pair=pairFor(g)
+ html('gun',tools[p.item].short+(pair?' <span>'+pair.name+'</span>':''))
+ $('gun').dataset.lit=String(!!g.flare[p.item])
  $('slot').setAttribute('aria-label',tools[p.item].short+' '+p.load[p.item]+' of '+magazine(p))
  set('stamp',p.stamp?stampName[p.stamp]:'')
  const alt=p.pocket.find(id=>id!==p.item)
